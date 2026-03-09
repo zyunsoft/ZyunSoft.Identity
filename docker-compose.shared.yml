@@ -1,0 +1,4 @@
+networks:
+  identity-shared:
+    external: true
+    name: ${NETWORK_NAME}

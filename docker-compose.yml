@@ -1,0 +1,37 @@
+services:
+  identity-dev:
+    container_name: zyunsoft_identity_dev
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+      args:
+        DOTNET_VERSION: ${DOTNET_VERSION}
+        NODE_MAJOR: ${NODE_MAJOR}
+    working_dir: /workspace
+    command: dotnet watch --project src/ZyunSoft.Identity.Service/ZyunSoft.Identity.Service.csproj run --no-launch-profile
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${DEV_ASPNETCORE_ENVIRONMENT}
+      ASPNETCORE_URLS: ${ASPNETCORE_URLS}
+      Logging__LogLevel__Default: ${LOG_LEVEL_DEFAULT}
+      Logging__LogLevel__Microsoft.AspNetCore: ${LOG_LEVEL_ASPNETCORE}
+      AllowedHosts: ${ALLOWED_HOSTS}
+    labels:
+      - traefik.enable=true
+      - traefik.constraint-label=platform
+      - traefik.docker.network=${NETWORK_NAME}
+      - traefik.http.routers.platform-identity-dev.rule=Host(`${DEV_IDENTITY_HOST}`)
+      - traefik.http.routers.platform-identity-dev.entrypoints=web
+      - traefik.http.routers.platform-identity-dev.service=platform-identity-dev
+      - traefik.http.routers.platform-identity-dev-secure.rule=Host(`${DEV_IDENTITY_HOST}`)
+      - traefik.http.routers.platform-identity-dev-secure.entrypoints=websecure
+      - traefik.http.routers.platform-identity-dev-secure.tls=true
+      - traefik.http.routers.platform-identity-dev-secure.tls.certresolver=le
+      - traefik.http.routers.platform-identity-dev-secure.service=platform-identity-dev
+      - traefik.http.services.platform-identity-dev.loadbalancer.server.port=8080
+    stdin_open: true
+    tty: true
+    volumes:
+      - .:/workspace
+    networks:
+      - identity-shared
