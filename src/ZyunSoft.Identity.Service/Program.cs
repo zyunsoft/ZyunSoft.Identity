@@ -1,26 +1,26 @@
-var builder = WebApplication.CreateBuilder(args);
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddAuthorization();
 builder.Services.AddOpenApi();
 
-var app = builder.Build();
+WebApplication app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+	_ = app.MapOpenApi();
 }
 
 app.UseHttpsRedirection();
 
 app.UseAuthorization();
 
-app.MapGet("/health", () =>
+app.MapGet("/health", static () =>
 {
-    return Results.Ok(new
-    {
-        service = "ZyunSoft.Identity.Service",
-        status = "ok1111"
-    });
+	return Results.Ok(new
+	{
+		service = "ZyunSoft.Identity.Service",
+		status = "Статусний"
+	});
 })
 .WithName("Health");
 
