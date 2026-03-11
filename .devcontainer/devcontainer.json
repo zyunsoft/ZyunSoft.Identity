@@ -6,9 +6,7 @@
   ],
   "service": "identity-dev",
   "workspaceFolder": "/workspace",
-  "shutdownAction": "stopCompose",
   "remoteUser": "root",
-  "forwardPorts": [8080],
   "postCreateCommand": "PATH_TO_SCRIPT=.devcontainer/post-create.sh && chmod +x $PATH_TO_SCRIPT && $PATH_TO_SCRIPT",
   "customizations": {
     "vscode": {
@@ -26,9 +24,5 @@
         "cweijan.vscode-database-client2"
       ]
     }
-  },
-  "mounts": [
-    "source=${localEnv:HOME}/.codex,target=/root/.codex",
-    "source=${localEnv:HOME}/.ssh,target=/root/.ssh"
-  ]
+  }
 }

@@ -31,6 +31,8 @@ services:
     tty: true
     volumes:
       - .:/workspace
+      - ~/.codex:/root/.codex
+      - ~/.ssh:/root/.ssh:ro
     networks:
       - identity-shared
       - identity-private

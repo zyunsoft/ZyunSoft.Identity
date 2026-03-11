@@ -1,5 +1,7 @@
 **/bin/
 **/obj/
+node_modules
+.yarn/install-state.gz
 .env.local
 .npmrc
 NuGet.config
