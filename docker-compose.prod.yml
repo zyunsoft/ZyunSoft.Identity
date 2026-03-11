@@ -7,6 +7,8 @@ services:
       - .env
       - path: .env.local
         required: false
+    environment:
+      DataProtection__KeysPath: /var/aspnet/data-protection-keys
     labels:
       - traefik.enable=true
       - traefik.constraint-label=platform
@@ -23,3 +25,8 @@ services:
     networks:
       - identity-shared
       - identity-private
+    volumes:
+      - identity-prod-data-protection-keys:/var/aspnet/data-protection-keys
+
+volumes:
+  identity-prod-data-protection-keys:

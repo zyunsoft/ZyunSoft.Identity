@@ -1,0 +1,25 @@
+@page
+@using Microsoft.Extensions.Localization
+@using ZyunSoft.Identity.Service.Infrastructure.Localization
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+	Layout = null;
+	Response.StatusCode = StatusCodes.Status500InternalServerError;
+
+	string title = Localizer["ServerErrorTitle"].Value;
+	string detail = Localizer["ServerErrorDetail"].Value;
+}
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.Name">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>@title</title>
+</head>
+<body>
+	<main>
+		<h1>@title</h1>
+		<p>@detail</p>
+	</main>
+</body>
+</html>

@@ -1,27 +1,49 @@
+using Microsoft.Extensions.Options;
+
+using ZyunSoft.Identity.Service.Dependencies;
+
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddAuthentication();
 builder.Services.AddAuthorization();
-builder.Services.AddOpenApi();
+builder.Services.AddHealthChecks();
+
+builder.Services.AddRazorPages()
+	.AddRazorPagesOptions(options =>
+	{
+		options.RootDirectory = "/Presentation/Http/Razor/Pages";
+	});
+
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+builder.Services.AddIdentityService(builder.Configuration);
 
 WebApplication app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-	_ = app.MapOpenApi();
+	_ = app.UseSwagger();
+	_ = app.UseSwaggerUI();
+}
+else
+{
+	_ = app.UseExceptionHandler("/Errors/Server");
 }
 
-app.UseHttpsRedirection();
+app.UseRouting();
 
+IOptions<RequestLocalizationOptions> localizationOptions =
+	app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>();
+
+app.UseRequestLocalization(localizationOptions.Value);
+app.UseAuthentication();
 app.UseAuthorization();
+app.UseStatusCodePagesWithReExecute("/Errors/Client", "?statusCode={0}");
 
-app.MapGet("/health", static () =>
-{
-	return Results.Ok(new
-	{
-		service = "ZyunSoft.Identity.Service",
-		status = "Статусний"
-	});
-})
-.WithName("Health");
+app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
+app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
+
+app.MapStaticAssets();
+app.MapRazorPages();
 
 app.Run();

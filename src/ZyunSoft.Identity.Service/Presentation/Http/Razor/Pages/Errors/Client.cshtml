@@ -1,0 +1,32 @@
+@page
+@using Microsoft.Extensions.Localization
+@using ZyunSoft.Identity.Service.Infrastructure.Localization
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+	Layout = null;
+
+	int statusCode = StatusCodes.Status400BadRequest;
+	if (int.TryParse(Request.Query["statusCode"], out int parsedStatusCode))
+	{
+		statusCode = parsedStatusCode;
+	}
+
+	Response.StatusCode = statusCode;
+
+	string title = Localizer["ClientErrorTitle"].Value;
+	string detail = string.Format(Localizer["ClientErrorDetail"].Value, statusCode);
+}
+<!DOCTYPE html>
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.Name">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>@title</title>
+</head>
+<body>
+	<main>
+		<h1>@title</h1>
+		<p>@detail</p>
+	</main>
+</body>
+</html>
