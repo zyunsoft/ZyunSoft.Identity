@@ -1,48 +1,55 @@
-DOTNET_VERSION ?= 10.0
-NODE_MAJOR ?= 25
+include .env
+-include .env.local
+
+.EXPORT_ALL_VARIABLES:
+
 COMPOSE ?= docker compose
-SERVICE_IMAGE ?= zyunsoft/identity-service:dev
-NUGET_SOURCE ?= https://api.nuget.org/v3/index.json
-NUGET_API_KEY ?=
-ENV_FILES ?= --env-file .env --env-file .env.local
 DEV_COMPOSE_FILES ?= -f docker-compose.shared.yml -f docker-compose.yml
 PROD_COMPOSE_FILES ?= -f docker-compose.shared.yml -f docker-compose.prod.yml
 
-.PHONY: start-dev stop-dev dev-shell publish-client build-service-image push-service-image remove-service-image publish-service pull-service up-service deploy-service stop-service
+.PHONY: dev-start dev-stop dev-down dev-shell dev-inspect db-migrate client-publish service-build-image service-push-image service-remove-image service-publish service-pull service-up service-deploy service-stop
 
-start-dev: stop-service
-	$(COMPOSE) $(ENV_FILES) $(DEV_COMPOSE_FILES) up -d --build identity-dev
+dev-start: dev-stop
+	$(COMPOSE) $(DEV_COMPOSE_FILES) up -d --build --force-recreate identity-dev
 
-stop-dev:
-	$(COMPOSE) $(ENV_FILES) $(DEV_COMPOSE_FILES) stop identity-dev
+dev-stop:
+	$(COMPOSE) $(DEV_COMPOSE_FILES) stop identity-dev
 
-dev-shell: start-dev
-	$(COMPOSE) $(ENV_FILES) $(DEV_COMPOSE_FILES) exec identity-dev bash
+dev-down:
+	$(COMPOSE) $(DEV_COMPOSE_FILES) down
 
-publish-service: build-service-image push-service-image remove-service-image
+dev-shell: dev-start
+	$(COMPOSE) $(DEV_COMPOSE_FILES) exec identity-dev bash
 
-build-service-image:
-	docker build --target runtime -t $(SERVICE_IMAGE) .
+dev-inspect:
+	docker inspect zyunsoft_identity_dev --format '{{ index .Config.Labels "traefik.http.routers.platform-identity-dev-secure.rule" }}'
 
-push-service-image:
-	docker push $(SERVICE_IMAGE)
+db-migrate:
+	$(COMPOSE) --profile migrations -f docker-compose.shared.yml run --rm --no-deps flyway
 
-remove-service-image:
-	docker rmi $(SERVICE_IMAGE)
+service-publish: service-build-image service-push-image service-remove-image
 
-deploy-service: pull-service up-service
+service-build-image:
+	docker build --target runtime -t "$(SERVICE_IMAGE)" .
 
-pull-service:
-	$(COMPOSE) $(ENV_FILES) $(PROD_COMPOSE_FILES) pull
+service-push-image:
+	docker push "$(SERVICE_IMAGE)"
 
-up-service:
-	$(COMPOSE) $(ENV_FILES) $(PROD_COMPOSE_FILES) up -d
+service-remove-image:
+	docker rmi "$(SERVICE_IMAGE)"
 
-stop-service:
-	$(COMPOSE) $(ENV_FILES) $(PROD_COMPOSE_FILES) stop identity-prod
+service-deploy: service-pull service-up
 
-publish-client:
-	rm -rf ./.packages
-	mkdir -p ./.packages
-	$(COMPOSE) $(ENV_FILES) $(DEV_COMPOSE_FILES) run --rm identity-dev dotnet pack src/ZyunSoft.Identity.ApiClient/ZyunSoft.Identity.ApiClient.csproj -c Release -o /workspace/.packages
-	$(COMPOSE) $(ENV_FILES) $(DEV_COMPOSE_FILES) run --rm identity-dev dotnet nuget push "/workspace/.packages/*.nupkg" --source $(NUGET_SOURCE) --api-key $(NUGET_API_KEY) --skip-duplicate
+service-pull:
+	$(COMPOSE) $(PROD_COMPOSE_FILES) pull
+
+service-up:
+	$(COMPOSE) $(PROD_COMPOSE_FILES) up -d --force-recreate
+
+service-stop:
+	$(COMPOSE) $(PROD_COMPOSE_FILES) stop identity-prod
+
+client-publish: dev-start
+	rm -f ./.packages/*.nupkg
+	$(COMPOSE) $(DEV_COMPOSE_FILES) exec identity-dev dotnet pack src/ZyunSoft.Identity.ApiClient/ZyunSoft.Identity.ApiClient.csproj -c Release -o /workspace/.packages
+	$(COMPOSE) $(DEV_COMPOSE_FILES) exec identity-dev dotnet nuget push "/workspace/.packages/*.nupkg" --source "$(NUGET_SOURCE)" --api-key "$(NUGET_API_KEY)" --skip-duplicate

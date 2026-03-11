@@ -9,13 +9,11 @@ services:
         DOTNET_VERSION: ${DOTNET_VERSION}
         NODE_MAJOR: ${NODE_MAJOR}
     working_dir: /workspace
-    command: dotnet watch --project src/ZyunSoft.Identity.Service/ZyunSoft.Identity.Service.csproj run --no-launch-profile
-    environment:
-      ASPNETCORE_ENVIRONMENT: ${DEV_ASPNETCORE_ENVIRONMENT}
-      ASPNETCORE_URLS: ${ASPNETCORE_URLS}
-      Logging__LogLevel__Default: ${LOG_LEVEL_DEFAULT}
-      Logging__LogLevel__Microsoft.AspNetCore: ${LOG_LEVEL_ASPNETCORE}
-      AllowedHosts: ${ALLOWED_HOSTS}
+    command: sleep infinity
+    env_file:
+      - .env
+      - path: .env.local
+        required: false
     labels:
       - traefik.enable=true
       - traefik.constraint-label=platform
@@ -35,3 +33,4 @@ services:
       - .:/workspace
     networks:
       - identity-shared
+      - identity-private

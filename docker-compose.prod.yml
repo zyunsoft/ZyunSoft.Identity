@@ -3,12 +3,10 @@ services:
     image: ${SERVICE_IMAGE}
     container_name: zyunsoft_identity_prod
     restart: unless-stopped
-    environment:
-      ASPNETCORE_ENVIRONMENT: ${PROD_ASPNETCORE_ENVIRONMENT}
-      ASPNETCORE_URLS: ${ASPNETCORE_URLS}
-      Logging__LogLevel__Default: ${LOG_LEVEL_DEFAULT}
-      Logging__LogLevel__Microsoft.AspNetCore: ${LOG_LEVEL_ASPNETCORE}
-      AllowedHosts: ${ALLOWED_HOSTS}
+    env_file:
+      - .env
+      - path: .env.local
+        required: false
     labels:
       - traefik.enable=true
       - traefik.constraint-label=platform
@@ -24,3 +22,4 @@ services:
       - traefik.http.services.platform-identity.loadbalancer.server.port=8080
     networks:
       - identity-shared
+      - identity-private
