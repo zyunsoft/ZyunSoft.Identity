@@ -29,7 +29,7 @@ COPY src/ZyunSoft.Identity.ApiClient/ZyunSoft.Identity.ApiClient.csproj src/Zyun
 COPY src/ZyunSoft.Identity.Service/ZyunSoft.Identity.Service.csproj src/ZyunSoft.Identity.Service/
 RUN dotnet restore ZyunSoft.Identity.sln
 
-COPY src ./src
+COPY . .
 RUN dotnet publish src/ZyunSoft.Identity.Service/ZyunSoft.Identity.Service.csproj \
     -c Release \
     -o /app/publish \

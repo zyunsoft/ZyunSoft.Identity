@@ -1,0 +1,11 @@
+.git
+.devcontainer
+.packages
+.yarn
+node_modules
+**/bin
+**/obj
+.env
+.env.local
+.npmrc
+NuGet.config
