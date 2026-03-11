@@ -33,6 +33,7 @@ services:
       - .:/workspace
       - ~/.codex:/root/.codex
       - ~/.ssh:/root/.ssh:ro
+      - /var/run/docker.sock:/var/run/docker.sock
     networks:
       - identity-shared
       - identity-private
