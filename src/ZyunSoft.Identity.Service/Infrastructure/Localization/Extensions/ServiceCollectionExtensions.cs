@@ -2,9 +2,9 @@ using System.Globalization;
 
 using Microsoft.AspNetCore.Localization;
 
-namespace ZyunSoft.Identity.Service.Infrastructure.Localization;
+namespace ZyunSoft.Identity.Service.Infrastructure.Localization.Extensions;
 
-internal static class LocalizationServiceCollectionExtensions
+internal static class ServiceCollectionExtensions
 {
 	private const string DefaultLanguage = "uk";
 
@@ -22,7 +22,7 @@ internal static class LocalizationServiceCollectionExtensions
 				.AddSupportedCultures(supportedCultures)
 				.AddSupportedUICultures(supportedCultures);
 
-			options.DefaultRequestCulture = new RequestCulture(DefaultLanguage);
+			options.DefaultRequestCulture = new(DefaultLanguage);
 			options.SupportedCultures = cultures;
 			options.SupportedUICultures = cultures;
 			options.FallBackToParentCultures = true;

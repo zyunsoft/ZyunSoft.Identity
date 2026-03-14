@@ -28,7 +28,7 @@ internal static class ServiceCollectionExtensions
 		{
 			ConnectionFactory factory = new()
 			{
-				Uri = new Uri(rabbitMqConnectionString)
+				Uri = new(rabbitMqConnectionString)
 			};
 
 			return factory.CreateConnectionAsync().GetAwaiter().GetResult();

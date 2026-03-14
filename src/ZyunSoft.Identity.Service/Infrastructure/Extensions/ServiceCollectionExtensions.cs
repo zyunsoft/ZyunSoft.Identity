@@ -1,8 +1,8 @@
 using ZyunSoft.Identity.Service.Infrastructure.Cache.Extensions;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Extensions;
-using ZyunSoft.Identity.Service.Infrastructure.Localization;
+using ZyunSoft.Identity.Service.Infrastructure.Localization.Extensions;
 using ZyunSoft.Identity.Service.Infrastructure.Messaging.Extensions;
-using ZyunSoft.Identity.Service.Infrastructure.Security;
+using ZyunSoft.Identity.Service.Infrastructure.Security.Extensions;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Extensions;
 

@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.DataProtection;
 
-namespace ZyunSoft.Identity.Service.Infrastructure.Security;
+namespace ZyunSoft.Identity.Service.Infrastructure.Security.Extensions;
 
-internal static class SecurityServiceCollectionExtensions
+internal static class ServiceCollectionExtensions
 {
 	private const string KeysPathConfigurationKey = "DataProtection:KeysPath";
 	private const string DefaultKeysPath = "/var/aspnet/data-protection-keys";
@@ -21,7 +21,7 @@ internal static class SecurityServiceCollectionExtensions
 		_ = Directory.CreateDirectory(dataProtectionKeysPath);
 
 		_ = services.AddDataProtection()
-			.PersistKeysToFileSystem(new DirectoryInfo(dataProtectionKeysPath));
+			.PersistKeysToFileSystem(new(dataProtectionKeysPath));
 
 		return services;
 	}
