@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Vite.AspNetCore;
 
 using ZyunSoft.Identity.Service.Extensions;
+using ZyunSoft.Identity.Service.Presentation.Http.Extensions;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -50,9 +51,7 @@ app.UseAuthorization();
 app.UseStatusCodePagesWithReExecute("/Errors/Client", "?statusCode={0}");
 
 app.MapControllers();
-app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
-app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
-
+app.MapIdentityHealthChecks(app.Environment);
 app.MapRazorPages();
 
 app.Run();
