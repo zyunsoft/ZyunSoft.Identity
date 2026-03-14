@@ -14,8 +14,6 @@ services:
       - .env
       - path: .env.local
         required: false
-    environment:
-      DataProtection__KeysPath: /var/aspnet/data-protection-keys
     labels:
       - traefik.enable=true
       - traefik.constraint-label=platform

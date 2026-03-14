@@ -27,7 +27,7 @@
   <Target Name="BuildFrontendAssets"
           BeforeTargets="ComputeFilesToPublish"
           Condition="'$(DesignTimeBuild)' != 'true'">
-    <Message Text="Building frontend assets with Yarn..." Importance="high" />
+    <Message Text="Збираю frontend-ресурси через Yarn..." Importance="high" />
     <Exec WorkingDirectory="$(FrontendRoot)" Command="yarn build" />
   </Target>
 </Project>
