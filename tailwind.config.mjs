@@ -2,7 +2,7 @@
 export default {
 	darkMode: "class",
 	content: [
-		"./src/frontend/**/*.{html,js,ts,jsx,tsx}",
+		"./src/frontend/**/*.{ts}",
 		"./src/ZyunSoft.Identity.Service/Presentation/Http/Razor/**/*.cshtml",
 	],
 	theme: {
