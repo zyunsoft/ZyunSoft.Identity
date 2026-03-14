@@ -20,17 +20,14 @@ builder.Services.AddRazorPages()
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddViteServices(options =>
-{
-	options.Base = "/";
-	options.Manifest = "manifest.json";
-});
+builder.Services.AddViteServices();
 builder.Services.AddIdentityServiceDependencies(builder.Configuration);
 
 WebApplication app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
+	_ = app.UseViteDevelopmentServer(false);
 	_ = app.UseSwagger();
 	_ = app.UseSwaggerUI();
 }
@@ -45,6 +42,7 @@ IOptions<RequestLocalizationOptions> localizationOptions =
 	app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>();
 
 app.UseRequestLocalization(localizationOptions.Value);
+app.UseWebSockets();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();

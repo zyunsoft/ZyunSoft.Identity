@@ -1,10 +1,28 @@
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
+const devIdentityHost = process.env.DEV_IDENTITY_HOST ?? "identity-dev.localhost";
+const devViteHost = process.env.DEV_VITE_HOST ?? "vite-identity-dev.localhost";
+
 export default defineConfig({
 	base: "/",
 	plugins: [tailwindcss()],
 	publicDir: "./public",
+	server: {
+		host: "0.0.0.0",
+		port: 5173,
+		strictPort: true,
+		origin: `https://${devViteHost}`,
+		allowedHosts: [devIdentityHost, devViteHost],
+		cors: {
+			origin: [`https://${devIdentityHost}`],
+		},
+		hmr: {
+			host: devViteHost,
+			clientPort: 443,
+			protocol: "wss",
+		},
+	},
 	build: {
 		outDir: "./src/ZyunSoft.Identity.Service/wwwroot",
 		manifest: "manifest.json",

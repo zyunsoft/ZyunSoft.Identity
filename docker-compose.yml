@@ -27,6 +27,15 @@ services:
       - traefik.http.routers.platform-identity-dev-secure.tls.certresolver=le
       - traefik.http.routers.platform-identity-dev-secure.service=platform-identity-dev
       - traefik.http.services.platform-identity-dev.loadbalancer.server.port=8080
+      - traefik.http.routers.platform-identity-vite-dev.rule=Host(`${DEV_VITE_HOST}`)
+      - traefik.http.routers.platform-identity-vite-dev.entrypoints=web
+      - traefik.http.routers.platform-identity-vite-dev.service=platform-identity-vite-dev
+      - traefik.http.routers.platform-identity-vite-dev-secure.rule=Host(`${DEV_VITE_HOST}`)
+      - traefik.http.routers.platform-identity-vite-dev-secure.entrypoints=websecure
+      - traefik.http.routers.platform-identity-vite-dev-secure.tls=true
+      - traefik.http.routers.platform-identity-vite-dev-secure.tls.certresolver=le
+      - traefik.http.routers.platform-identity-vite-dev-secure.service=platform-identity-vite-dev
+      - traefik.http.services.platform-identity-vite-dev.loadbalancer.server.port=5173
     stdin_open: true
     tty: true
     volumes:
