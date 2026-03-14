@@ -1,11 +1,15 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
+using Npgsql;
+
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Extensions;
 
 internal static class ServiceCollectionExtensions
 {
 	private const string PostgresConnectionStringName = "Postgres";
-	private static readonly string[] ReadyTags = ["ready"];
+	private const string HealthCheckName = "postgres";
+	private static readonly string[] HealthCheckTags = ["ready"];
+	private static readonly TimeSpan HealthCheckTimeout = TimeSpan.FromSeconds(5);
 
 	internal static IServiceCollection AddDataDependencies(this IServiceCollection services, IConfiguration configuration)
 	{
@@ -13,18 +17,23 @@ internal static class ServiceCollectionExtensions
 		if (string.IsNullOrWhiteSpace(postgresConnectionString))
 		{
 			_ = services.AddHealthChecks().AddCheck(
-				"postgres",
+				HealthCheckName,
 				static () => HealthCheckResult.Unhealthy("Рядок підключення 'Postgres' не налаштований."),
-				tags: ReadyTags);
+				tags: HealthCheckTags);
 
 			return services;
 		}
 
-		_ = services.AddHealthChecks().AddNpgSql(
-			postgresConnectionString,
-			name: "postgres",
-			failureStatus: HealthStatus.Unhealthy,
-			tags: ReadyTags);
+		_ = services.AddSingleton(_ => new NpgsqlDataSourceBuilder(postgresConnectionString).Build());
+
+		_ = services
+			.AddHealthChecks()
+			.AddNpgSql(
+				dbDataSourceFactory: sp => sp.GetRequiredService<NpgsqlDataSource>(),
+				name: HealthCheckName,
+				failureStatus: HealthStatus.Unhealthy,
+				tags: HealthCheckTags,
+				timeout: HealthCheckTimeout);
 
 		return services;
 	}

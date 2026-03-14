@@ -7,7 +7,9 @@ namespace ZyunSoft.Identity.Service.Infrastructure.Messaging.Extensions;
 internal static class ServiceCollectionExtensions
 {
 	private const string RabbitMqConnectionStringName = "RabbitMQ";
-	private static readonly string[] ReadyTags = ["ready"];
+	private const string HealthCheckName = "rabbitmq";
+	private static readonly string[] HealthCheckTags = ["ready"];
+	private static readonly TimeSpan HealthCheckTimeout = TimeSpan.FromSeconds(5);
 
 	internal static IServiceCollection AddMessagingDependencies(this IServiceCollection services, IConfiguration configuration)
 	{
@@ -15,9 +17,9 @@ internal static class ServiceCollectionExtensions
 		if (string.IsNullOrWhiteSpace(rabbitMqConnectionString))
 		{
 			_ = services.AddHealthChecks().AddCheck(
-				"rabbitmq",
+				HealthCheckName,
 				static () => HealthCheckResult.Unhealthy("Рядок підключення 'RabbitMQ' не налаштований."),
-				tags: ReadyTags);
+				tags: HealthCheckTags);
 
 			return services;
 		}
@@ -32,11 +34,14 @@ internal static class ServiceCollectionExtensions
 			return factory.CreateConnectionAsync().GetAwaiter().GetResult();
 		});
 
-		_ = services.AddHealthChecks().AddRabbitMQ(
-			sp => sp.GetRequiredService<IConnection>(),
-			name: "rabbitmq",
-			failureStatus: HealthStatus.Unhealthy,
-			tags: ReadyTags);
+		_ = services
+			.AddHealthChecks()
+			.AddRabbitMQ(
+				factory: sp => sp.GetRequiredService<IConnection>(),
+				name: HealthCheckName,
+				failureStatus: HealthStatus.Unhealthy,
+				tags: HealthCheckTags,
+				timeout: HealthCheckTimeout);
 
 		return services;
 	}
