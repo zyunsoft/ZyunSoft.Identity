@@ -2,7 +2,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
 const devIdentityHost = process.env.DEV_IDENTITY_HOST ?? "identity-dev.localhost";
-const devViteHost = process.env.DEV_VITE_HOST ?? "vite-identity-dev.localhost";
+const devViteHost = process.env.Vite__Server__Host ?? "vite-identity-dev.localhost";
 
 export default defineConfig({
 	base: "/",
