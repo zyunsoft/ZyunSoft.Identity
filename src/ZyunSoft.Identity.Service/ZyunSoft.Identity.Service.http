@@ -1,6 +1,10 @@
-@ZyunSoft.Identity.Service_HostAddress = http://localhost:5203
+# @host = {{$dotenv DEV_IDENTITY_HOST}}
+@host = {{$processEnv DEV_IDENTITY_HOST}}
 
-GET {{ZyunSoft.Identity.Service_HostAddress}}/health
+###
+GET {{host}}/health/ready
 Accept: application/json
 
 ###
+#GET https://httpbin.org/get
+#X-Debug: {{host}}
