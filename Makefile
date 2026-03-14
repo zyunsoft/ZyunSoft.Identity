@@ -12,9 +12,6 @@ PROD_COMPOSE_FILES ?= -f docker-compose.shared.yml -f docker-compose.prod.yml
 dev-up: dev-stop
 	$(COMPOSE) $(DEV_COMPOSE_FILES) up -d --build --force-recreate identity-dev
 
-dev-stop:
-	$(COMPOSE) $(DEV_COMPOSE_FILES) stop identity-dev
-
 dev-down:
 	$(COMPOSE) $(DEV_COMPOSE_FILES) down
 
