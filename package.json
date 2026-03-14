@@ -13,11 +13,10 @@
 		"format": "npx prettier --write ."
 	},
 	"devDependencies": {
-		"@tailwindcss/postcss": "^4.2.1",
+		"@tailwindcss/vite": "^4.2.1",
 		"@types/alpinejs": "^3.13.11",
 		"autoprefixer": "^10.4.27",
 		"postcss": "^8.5.8",
-		"postcss-font-display": "^0.3.0",
 		"prettier": "^3.8.1",
 		"prettier-plugin-tailwindcss": "^0.7.2",
 		"tailwindcss": "^4.2.1",

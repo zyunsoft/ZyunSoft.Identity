@@ -2,13 +2,13 @@ using System.Globalization;
 
 using Microsoft.AspNetCore.Localization;
 
-namespace ZyunSoft.Identity.Service.Dependencies;
+namespace ZyunSoft.Identity.Service.Infrastructure.Localization;
 
-internal static class LocalizationDependency
+internal static class LocalizationServiceCollectionExtensions
 {
 	private const string DefaultLanguage = "uk";
 
-	internal static IServiceCollection AddIdentityLocalization(this IServiceCollection services)
+	internal static IServiceCollection AddLocalizationDependencies(this IServiceCollection services)
 	{
 		string[] supportedCultures = [DefaultLanguage, "en"];
 

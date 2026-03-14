@@ -5,13 +5,6 @@ __metadata:
   version: 8
   cacheKey: 10c0
 
-"@alloc/quick-lru@npm:^5.2.0":
-  version: 5.2.0
-  resolution: "@alloc/quick-lru@npm:5.2.0"
-  checksum: 10c0/7b878c48b9d25277d0e1a9b8b2f2312a314af806b4129dc902f2bc29ab09b58236e53964689feec187b28c80d2203aff03829754773a707a8a5987f1b7682d92
-  languageName: node
-  linkType: hard
-
 "@emnapi/core@npm:^1.7.1, @emnapi/core@npm:^1.8.1":
   version: 1.8.1
   resolution: "@emnapi/core@npm:1.8.1"
@@ -664,16 +657,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tailwindcss/postcss@npm:^4.2.1":
+"@tailwindcss/vite@npm:^4.2.1":
   version: 4.2.1
-  resolution: "@tailwindcss/postcss@npm:4.2.1"
+  resolution: "@tailwindcss/vite@npm:4.2.1"
   dependencies:
-    "@alloc/quick-lru": "npm:^5.2.0"
     "@tailwindcss/node": "npm:4.2.1"
     "@tailwindcss/oxide": "npm:4.2.1"
-    postcss: "npm:^8.5.6"
     tailwindcss: "npm:4.2.1"
-  checksum: 10c0/c9869a10c284241b2e51ba25750ae711d1ac3187356093c3a047eb8139124e73412036de7a11ad5c145360a312dcdebde59849f6d65e6296cba525186a8243f6
+  peerDependencies:
+    vite: ^5.2.0 || ^6 || ^7
+  checksum: 10c0/44ee3bddffec12f3433b9d589e643f8a75edc78171766bc968ce5e95b4228c76b44e80cf9ddd5edb4edc11df658790099a98e23f976f9a38d812ddbeb443b3f9
   languageName: node
   linkType: hard
 
@@ -1098,14 +1091,13 @@ __metadata:
   dependencies:
     "@fontsource-variable/montserrat": "npm:^5.2.8"
     "@fontsource-variable/oswald": "npm:^5.2.8"
-    "@tailwindcss/postcss": "npm:^4.2.1"
+    "@tailwindcss/vite": "npm:^4.2.1"
     "@types/alpinejs": "npm:^3.13.11"
     alpinejs: "npm:^3.15.8"
     autoprefixer: "npm:^10.4.27"
     htmx.org: "npm:^2.0.8"
     iconify-icon: "npm:^3.0.2"
     postcss: "npm:^8.5.8"
-    postcss-font-display: "npm:^0.3.0"
     prettier: "npm:^3.8.1"
     prettier-plugin-tailwindcss: "npm:^0.7.2"
     tailwindcss: "npm:^4.2.1"
@@ -1473,15 +1465,6 @@ __metadata:
   version: 4.0.3
   resolution: "picomatch@npm:4.0.3"
   checksum: 10c0/9582c951e95eebee5434f59e426cddd228a7b97a0161a375aed4be244bd3fe8e3a31b846808ea14ef2c8a2527a6eeab7b3946a67d5979e81694654f939473ae2
-  languageName: node
-  linkType: hard
-
-"postcss-font-display@npm:^0.3.0":
-  version: 0.3.0
-  resolution: "postcss-font-display@npm:0.3.0"
-  peerDependencies:
-    postcss: ^8.3.0
-  checksum: 10c0/e8922aac74b4bec8796f439927b8665c516cff7834f3933b30ca702983b67f637f0c137cafaec9c758e65230685e7988c9e1a0b5affee870e980916689731bd2
   languageName: node
   linkType: hard
 

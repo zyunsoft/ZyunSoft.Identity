@@ -29,9 +29,11 @@ FROM dev AS build
 WORKDIR /src
 
 COPY Directory.Build.props Directory.Packages.props ZyunSoft.Identity.sln ./
+COPY package.json yarn.lock .yarnrc.yml ./
 COPY src/ZyunSoft.Identity.ApiClient/ZyunSoft.Identity.ApiClient.csproj src/ZyunSoft.Identity.ApiClient/
 COPY src/ZyunSoft.Identity.Service/ZyunSoft.Identity.Service.csproj src/ZyunSoft.Identity.Service/
 RUN dotnet restore ZyunSoft.Identity.sln
+RUN yarn install --immutable
 
 COPY . .
 RUN dotnet publish src/ZyunSoft.Identity.Service/ZyunSoft.Identity.Service.csproj \

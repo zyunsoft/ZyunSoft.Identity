@@ -3,8 +3,6 @@
 @using ZyunSoft.Identity.Service.Infrastructure.Localization
 @inject IStringLocalizer<SharedResource> Localizer
 @{
-	Layout = null;
-
 	int statusCode = StatusCodes.Status400BadRequest;
 	if (int.TryParse(Request.Query["statusCode"], out int parsedStatusCode))
 	{
@@ -15,18 +13,11 @@
 
 	string title = Localizer["ClientErrorTitle"].Value;
 	string detail = string.Format(Localizer["ClientErrorDetail"].Value, statusCode);
+
+	ViewData["Title"] = title;
 }
-<!DOCTYPE html>
-<html lang="@System.Globalization.CultureInfo.CurrentUICulture.Name">
-<head>
-	<meta charset="utf-8" />
-	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-	<title>@title</title>
-</head>
-<body>
-	<main>
-		<h1>@title</h1>
-		<p>@detail</p>
-	</main>
-</body>
-</html>
+
+<section>
+	<h2>@title</h2>
+	<p>@detail</p>
+</section>

@@ -1,13 +1,33 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <RootNamespace>ZyunSoft.Identity.Service</RootNamespace>
+    <FrontendRoot>$(MSBuildProjectDirectory)\..\..</FrontendRoot>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="AspNetCore.HealthChecks.NpgSql" />
+    <PackageReference Include="AspNetCore.HealthChecks.Rabbitmq" />
+    <PackageReference Include="AspNetCore.HealthChecks.Redis" />
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="FluentValidation" />
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Polly" />
+    <PackageReference Include="RabbitMQ.Client" />
+    <PackageReference Include="StackExchange.Redis" />
     <PackageReference Include="Swashbuckle.AspNetCore" />
+    <PackageReference Include="Vite.AspNetCore" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\ZyunSoft.Identity.ApiClient\ZyunSoft.Identity.ApiClient.csproj" />
   </ItemGroup>
+
+  <Target Name="BuildFrontendAssets"
+          BeforeTargets="ComputeFilesToPublish"
+          Condition="'$(DesignTimeBuild)' != 'true'">
+    <Message Text="Building frontend assets with Yarn..." Importance="high" />
+    <Exec WorkingDirectory="$(FrontendRoot)" Command="yarn build" />
+  </Target>
 </Project>

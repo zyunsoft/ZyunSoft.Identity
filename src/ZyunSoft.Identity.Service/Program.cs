@@ -1,6 +1,8 @@
 using Microsoft.Extensions.Options;
 
-using ZyunSoft.Identity.Service.Dependencies;
+using Vite.AspNetCore;
+
+using ZyunSoft.Identity.Service.Extensions;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -17,7 +19,12 @@ builder.Services.AddRazorPages()
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddIdentityService(builder.Configuration);
+builder.Services.AddViteServices(options =>
+{
+	options.Base = "dist";
+	options.Manifest = ".vite/manifest.json";
+});
+builder.Services.AddIdentityServiceDependencies(builder.Configuration);
 
 WebApplication app = builder.Build();
 
