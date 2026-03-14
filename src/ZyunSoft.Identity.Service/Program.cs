@@ -22,7 +22,7 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddViteServices(options =>
 {
 	options.Base = "/";
-	options.Manifest = ".vite/manifest.json";
+	options.Manifest = "manifest.json";
 });
 builder.Services.AddIdentityServiceDependencies(builder.Configuration);
 
@@ -44,6 +44,7 @@ IOptions<RequestLocalizationOptions> localizationOptions =
 	app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>();
 
 app.UseRequestLocalization(localizationOptions.Value);
+app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseStatusCodePagesWithReExecute("/Errors/Client", "?statusCode={0}");
@@ -52,7 +53,6 @@ app.MapControllers();
 app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
 app.MapHealthChecks("/health/ready", new() { Predicate = check => check.Tags.Contains("ready") });
 
-app.MapStaticAssets();
 app.MapRazorPages();
 
 app.Run();

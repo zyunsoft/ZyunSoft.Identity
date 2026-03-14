@@ -7,9 +7,9 @@ COMPOSE ?= docker compose
 DEV_COMPOSE_FILES ?= -f docker-compose.shared.yml -f docker-compose.yml
 PROD_COMPOSE_FILES ?= -f docker-compose.shared.yml -f docker-compose.prod.yml
 
-.PHONY: dev-start dev-stop dev-down dev-shell dev-inspect db-migrate client-publish service-build-image service-push-image service-remove-image service-publish service-pull service-up service-deploy service-stop
+.PHONY: dev-up dev-stop dev-down dev-shell dev-inspect db-migrate client-publish service-build-image service-push-image service-remove-image service-publish service-pull service-up service-deploy service-stop
 
-dev-start: dev-stop
+dev-up: dev-stop
 	$(COMPOSE) $(DEV_COMPOSE_FILES) up -d --build --force-recreate identity-dev
 
 dev-stop:
@@ -18,7 +18,7 @@ dev-stop:
 dev-down:
 	$(COMPOSE) $(DEV_COMPOSE_FILES) down
 
-dev-shell: dev-start
+dev-shell: dev-up
 	$(COMPOSE) $(DEV_COMPOSE_FILES) exec identity-dev bash
 
 dev-inspect:
@@ -46,10 +46,10 @@ service-pull:
 service-up:
 	$(COMPOSE) $(PROD_COMPOSE_FILES) up -d --force-recreate
 
-service-stop:
-	$(COMPOSE) $(PROD_COMPOSE_FILES) stop identity-prod
+service-down:
+	$(COMPOSE) $(PROD_COMPOSE_FILES) down identity-prod
 
-client-publish: dev-start
+client-publish: dev-up
 	rm -f ./.packages/*.nupkg
 	$(COMPOSE) $(DEV_COMPOSE_FILES) exec identity-dev dotnet pack src/ZyunSoft.Identity.ApiClient/ZyunSoft.Identity.ApiClient.csproj -c Release -o /workspace/.packages
 	$(COMPOSE) $(DEV_COMPOSE_FILES) exec identity-dev dotnet nuget push "/workspace/.packages/*.nupkg" --source "$(NUGET_SOURCE)" --api-key "$(NUGET_API_KEY)" --skip-duplicate

@@ -7,7 +7,7 @@ export default defineConfig({
 	publicDir: "./public",
 	build: {
 		outDir: "./src/ZyunSoft.Identity.Service/wwwroot",
-		manifest: true,
+		manifest: "manifest.json",
 		emptyOutDir: true,
 		rollupOptions: {
 			input: ["./src/frontend/main.ts"],
