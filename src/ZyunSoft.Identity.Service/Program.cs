@@ -21,7 +21,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddViteServices(options =>
 {
-	options.Base = "dist";
+	options.Base = "/";
 	options.Manifest = ".vite/manifest.json";
 });
 builder.Services.AddIdentityServiceDependencies(builder.Configuration);

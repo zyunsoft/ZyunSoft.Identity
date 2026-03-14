@@ -2,12 +2,11 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-	base: "/dist/",
+	base: "/",
 	plugins: [tailwindcss()],
-	root: "src",
 	publicDir: "./public",
 	build: {
-		outDir: "../src/ZyunSoft.Identity.Service/wwwroot/dist",
+		outDir: "./src/ZyunSoft.Identity.Service/wwwroot",
 		manifest: true,
 		emptyOutDir: true,
 		rollupOptions: {
