@@ -13,17 +13,8 @@ internal static class ServiceCollectionExtensions
 
 	internal static IServiceCollection AddMessagingDependencies(this IServiceCollection services, IConfiguration configuration)
 	{
-		var rabbitMqConnectionString = configuration.GetConnectionString(RabbitMqConnectionStringName);
-		if (string.IsNullOrWhiteSpace(rabbitMqConnectionString))
-		{
-			_ = services.AddHealthChecks().AddCheck(
-				HealthCheckName,
-				static () => HealthCheckResult.Unhealthy("Рядок підключення 'RabbitMQ' не налаштований."),
-				tags: HealthCheckTags);
-
-			return services;
-		}
-
+		var rabbitMqConnectionString = configuration.GetConnectionString(RabbitMqConnectionStringName)
+			?? throw new InvalidOperationException($"Рядок підключення '{RabbitMqConnectionStringName}' не знайдено.");
 		_ = services.AddSingleton(_ =>
 		{
 			ConnectionFactory factory = new()

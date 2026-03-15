@@ -13,17 +13,8 @@ internal static class ServiceCollectionExtensions
 
 	internal static IServiceCollection AddCacheDependencies(this IServiceCollection services, IConfiguration configuration)
 	{
-		var redisConnectionString = configuration.GetConnectionString(RedisConnectionStringName);
-		if (string.IsNullOrWhiteSpace(redisConnectionString))
-		{
-			_ = services.AddHealthChecks().AddCheck(
-				HealthCheckName,
-				static () => HealthCheckResult.Unhealthy("Рядок підключення 'Redis' не налаштований."),
-				tags: HealthCheckTags);
-
-			return services;
-		}
-
+		var redisConnectionString = configuration.GetConnectionString(RedisConnectionStringName)
+			?? throw new InvalidOperationException($"Рядок підключення '{RedisConnectionStringName}' не знайдено.");
 		_ = services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisConnectionString));
 
 		_ = services

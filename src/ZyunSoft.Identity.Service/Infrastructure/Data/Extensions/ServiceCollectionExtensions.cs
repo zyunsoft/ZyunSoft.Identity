@@ -13,17 +13,8 @@ internal static class ServiceCollectionExtensions
 
 	internal static IServiceCollection AddDataDependencies(this IServiceCollection services, IConfiguration configuration)
 	{
-		var postgresConnectionString = configuration.GetConnectionString(PostgresConnectionStringName);
-		if (string.IsNullOrWhiteSpace(postgresConnectionString))
-		{
-			_ = services.AddHealthChecks().AddCheck(
-				HealthCheckName,
-				static () => HealthCheckResult.Unhealthy("Рядок підключення 'Postgres' не налаштований."),
-				tags: HealthCheckTags);
-
-			return services;
-		}
-
+		var postgresConnectionString = configuration.GetConnectionString(PostgresConnectionStringName)
+			?? throw new InvalidOperationException($"Рядок підключення '{PostgresConnectionStringName}' не знайдено.");
 		_ = services.AddSingleton(_ => new NpgsqlDataSourceBuilder(postgresConnectionString).Build());
 
 		_ = services
