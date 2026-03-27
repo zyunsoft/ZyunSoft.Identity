@@ -13,8 +13,8 @@
     <PackageVersion Include="Npgsql" Version="10.0.2" />
     <PackageVersion Include="Polly" Version="8.6.6" />
     <PackageVersion Include="RabbitMQ.Client" Version="7.2.1" />
-    <PackageVersion Include="StackExchange.Redis" Version="2.12.1" />
-    <PackageVersion Include="Swashbuckle.AspNetCore" Version="10.1.5" />
+    <PackageVersion Include="StackExchange.Redis" Version="2.12.8" />
+    <PackageVersion Include="Swashbuckle.AspNetCore" Version="10.1.7" />
     <PackageVersion Include="Vite.AspNetCore" Version="2.4.1" />
   </ItemGroup>
 </Project>

@@ -1,5 +1,9 @@
 <!DOCTYPE html>
 <html lang="uk" class="h-full">
+@{
+	var currentPage = ViewContext.ActionDescriptor.RouteValues["page"];
+	var isHomePage = string.Equals(currentPage, "/Index", StringComparison.OrdinalIgnoreCase);
+}
 <head>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,7 +16,14 @@
 		<header class="topbar">
 			<div class="topbar-inner">
 				<div class="brand-lockup">
-					<a href="/" class="brand-title">Zyun ID</a>
+					@if (isHomePage)
+					{
+						<span class="brand-title" aria-current="page">Zyun ID</span>
+					}
+					else
+					{
+						<a asp-page="/Index" class="brand-title">Zyun ID</a>
+					}
 				</div>
 			</div>
 		</header>
