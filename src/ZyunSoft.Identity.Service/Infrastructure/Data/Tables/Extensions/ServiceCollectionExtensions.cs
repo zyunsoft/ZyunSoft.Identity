@@ -1,0 +1,23 @@
+using ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Projects.Extensions;
+
+namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Extensions;
+
+/// <summary>
+/// Розширення для реєстрації table-залежностей.
+/// </summary>
+internal static class ServiceCollectionExtensions
+{
+	/// <summary>
+	/// Додає table-рівень залежностей.
+	/// </summary>
+	/// <param name="services">Колекція сервісів.</param>
+	/// <returns>Колекція сервісів.</returns>
+	internal static IServiceCollection AddDataTablesDependencies(this IServiceCollection services)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+
+		_ = services.AddDataTablesProjectsDependencies();
+
+		return services;
+	}
+}

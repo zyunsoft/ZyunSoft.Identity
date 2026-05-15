@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZyunSoft.Identity.Service",
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZyunSoft.Identity.ApiClient", "src\ZyunSoft.Identity.ApiClient\ZyunSoft.Identity.ApiClient.csproj", "{B6B32BD2-CEF9-4DD6-9986-F73D04FB1898}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZyunSoft.Identity.Contracts", "src\ZyunSoft.Identity.Contracts\ZyunSoft.Identity.Contracts.csproj", "{AB547A9D-3243-4B1E-B51F-2B6FBC21E225}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -43,6 +45,18 @@ Global
 		{B6B32BD2-CEF9-4DD6-9986-F73D04FB1898}.Release|x64.Build.0 = Release|Any CPU
 		{B6B32BD2-CEF9-4DD6-9986-F73D04FB1898}.Release|x86.ActiveCfg = Release|Any CPU
 		{B6B32BD2-CEF9-4DD6-9986-F73D04FB1898}.Release|x86.Build.0 = Release|Any CPU
+		{AB547A9D-3243-4B1E-B51F-2B6FBC21E225}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{AB547A9D-3243-4B1E-B51F-2B6FBC21E225}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{AB547A9D-3243-4B1E-B51F-2B6FBC21E225}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{AB547A9D-3243-4B1E-B51F-2B6FBC21E225}.Debug|x64.Build.0 = Debug|Any CPU
+		{AB547A9D-3243-4B1E-B51F-2B6FBC21E225}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{AB547A9D-3243-4B1E-B51F-2B6FBC21E225}.Debug|x86.Build.0 = Debug|Any CPU
+		{AB547A9D-3243-4B1E-B51F-2B6FBC21E225}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{AB547A9D-3243-4B1E-B51F-2B6FBC21E225}.Release|Any CPU.Build.0 = Release|Any CPU
+		{AB547A9D-3243-4B1E-B51F-2B6FBC21E225}.Release|x64.ActiveCfg = Release|Any CPU
+		{AB547A9D-3243-4B1E-B51F-2B6FBC21E225}.Release|x64.Build.0 = Release|Any CPU
+		{AB547A9D-3243-4B1E-B51F-2B6FBC21E225}.Release|x86.ActiveCfg = Release|Any CPU
+		{AB547A9D-3243-4B1E-B51F-2B6FBC21E225}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -50,5 +64,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{7AAD782D-D025-4CF5-B4C9-8F85652DEE07} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{B6B32BD2-CEF9-4DD6-9986-F73D04FB1898} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{AB547A9D-3243-4B1E-B51F-2B6FBC21E225} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

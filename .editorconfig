@@ -106,7 +106,7 @@ csharp_new_line_before_open_brace = all
 csharp_new_line_between_query_expression_clauses = true
 
 # Уникаємо однорядкових операторів
-csharp_style_allow_embedded_statements_on_same_line = false:error
+csharp_style_allow_embedded_statements_on_same_line = false:suggestion
 
 # Порожні рядки
 csharp_style_blank_lines_between_members = true:error
@@ -133,6 +133,9 @@ dotnet_analyzer_diagnostic.severity = warning
 # -----------------------------------------------------------------------------
 # ЧИСТОТА API (для шарів DDD Application/Domain)
 # -----------------------------------------------------------------------------
+
+# Вимикаємо IDE0046 - тернарники шкодять читабельності в DDD/validation
+dotnet_diagnostic.IDE0046.severity = none
 
 # Ніяких директив using всередині просторів імен
 dotnet_diagnostic.CA1200.severity = error
