@@ -4,7 +4,7 @@ namespace ZyunSoft.Identity.Service.Domain.Shared.Enums;
 /// Провайдер аутентифікації користувача.
 /// </summary>
 [Flags]
-public enum Provider
+public enum Provider : long
 {
 	/// <summary>
 	/// Немає провайдера.

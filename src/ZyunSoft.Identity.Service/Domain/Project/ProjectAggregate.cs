@@ -1,9 +1,9 @@
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ProjectExternalId;
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ProjectFingerprint;
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ProjectId;
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ProjectName;
+using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ExternalId;
+using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Fingerprint;
+using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Id;
+using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Name;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.RequiredProviders;
-using ZyunSoft.Identity.Service.Domain.User.ValueObjects.UserId;
+using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
 
 namespace ZyunSoft.Identity.Service.Domain.Project;
 
@@ -15,40 +15,40 @@ public sealed class ProjectAggregate
 	/// <summary>
 	/// Внутрішній ідентифікатор проєкта.
 	/// </summary>
-	public ProjectId Id { get; }
+	public ProjectIdVO Id { get; }
 
 	/// <summary>
 	/// Зовнішній UUID ідентифікатор проєкта.
 	/// </summary>
-	public ProjectExternalId ExternalId { get; }
+	public ProjectExternalIdVO ExternalId { get; }
 
 	/// <summary>
 	/// Назва проєкта.
 	/// </summary>
-	public ProjectName Name { get; private set; }
+	public ProjectNameVO Name { get; private set; }
 
 	/// <summary>
 	/// Ідентифікатор власника проєкта.
 	/// </summary>
-	public UserId OwnerId { get; private set; }
+	public UserIdVO OwnerId { get; private set; }
 
 	/// <summary>
 	/// Фінгерпрінт проєкта.
 	/// </summary>
-	public ProjectFingerprint Fingerprint { get; private set; }
+	public ProjectFingerprintVO Fingerprint { get; private set; }
 
 	/// <summary>
 	/// Обов'язкові провайдери для проєкта.
 	/// </summary>
-	public RequiredProviders RequiredProviders { get; private set; }
+	public RequiredProvidersVO RequiredProviders { get; private set; }
 
 	internal ProjectAggregate(
-		ProjectId id,
-		ProjectExternalId externalId,
-		ProjectName name,
-		UserId ownerId,
-		ProjectFingerprint fingerprint,
-		RequiredProviders requiredProviders)
+		ProjectIdVO id,
+		ProjectExternalIdVO externalId,
+		ProjectNameVO name,
+		UserIdVO ownerId,
+		ProjectFingerprintVO fingerprint,
+		RequiredProvidersVO requiredProviders)
 	{
 		ArgumentNullException.ThrowIfNull(id);
 		ArgumentNullException.ThrowIfNull(externalId);
@@ -74,14 +74,14 @@ public sealed class ProjectAggregate
 	/// <param name="requiredProviders">Обов'язкові провайдери для проєкта.</param>
 	/// <returns>Новий агрегат проєкта.</returns>
 	public static ProjectAggregate Create(
-		ProjectName name,
-		UserId ownerId,
-		ProjectFingerprint fingerprint,
-		RequiredProviders requiredProviders)
+	ProjectNameVO name,
+	UserIdVO ownerId,
+	ProjectFingerprintVO fingerprint,
+	RequiredProvidersVO requiredProviders)
 	{
 		return new ProjectAggregate(
-			id: new ProjectId(),
-			ProjectExternalId.NewId(),
+			id: new ProjectIdVO(),
+			ProjectExternalIdVO.NewId(),
 			name,
 			ownerId,
 			fingerprint,
@@ -92,7 +92,7 @@ public sealed class ProjectAggregate
 	/// Змінює назву проєкта.
 	/// </summary>
 	/// <param name="name">Нова назва проєкта.</param>
-	public void Rename(ProjectName name)
+	public void Rename(ProjectNameVO name)
 	{
 		ArgumentNullException.ThrowIfNull(name);
 		Name = name;
@@ -102,7 +102,7 @@ public sealed class ProjectAggregate
 	/// Змінює власника проєкта.
 	/// </summary>
 	/// <param name="ownerId">Новий власник проєкта.</param>
-	public void ChangeOwner(UserId ownerId)
+	public void ChangeOwner(UserIdVO ownerId)
 	{
 		ArgumentNullException.ThrowIfNull(ownerId);
 		OwnerId = ownerId;
@@ -112,7 +112,7 @@ public sealed class ProjectAggregate
 	/// Оновлює фінгерпрінт проєкта.
 	/// </summary>
 	/// <param name="fingerprint">Новий фінгерпрінт проєкта.</param>
-	public void UpdateFingerprint(ProjectFingerprint fingerprint)
+	public void UpdateFingerprint(ProjectFingerprintVO fingerprint)
 	{
 		ArgumentNullException.ThrowIfNull(fingerprint);
 		Fingerprint = fingerprint;
@@ -122,7 +122,7 @@ public sealed class ProjectAggregate
 	/// Оновлює обов'язкові провайдери для проєкта.
 	/// </summary>
 	/// <param name="requiredProviders">Новий набір обов'язкових провайдерів.</param>
-	public void UpdateRequiredProviders(RequiredProviders requiredProviders)
+	public void UpdateRequiredProviders(RequiredProvidersVO requiredProviders)
 	{
 		ArgumentNullException.ThrowIfNull(requiredProviders);
 		RequiredProviders = requiredProviders;

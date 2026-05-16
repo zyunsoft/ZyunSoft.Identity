@@ -2,7 +2,7 @@ using ZyunSoft.Identity.Contracts.Features.Auth.ByProject;
 using ZyunSoft.Identity.Service.Application.Mapping;
 using ZyunSoft.Identity.Service.Domain.Auth.Services;
 using ZyunSoft.Identity.Service.Domain.Project;
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ProjectExternalId;
+using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ExternalId;
 
 namespace ZyunSoft.Identity.Service.Application.Features.Auth.ByProject;
 
@@ -22,7 +22,7 @@ public sealed class AuthByProjectUseCase(
 	{
 		ArgumentNullException.ThrowIfNull(input);
 
-		ProjectExternalId projectExternalId = new(input.ProjectUuid);
+		ProjectExternalIdVO projectExternalId = new(input.ProjectUuid);
 		ProjectAggregate? project = await projectRepository.FindByExternalIdAsync(projectExternalId);
 		if (project is null)
 		{

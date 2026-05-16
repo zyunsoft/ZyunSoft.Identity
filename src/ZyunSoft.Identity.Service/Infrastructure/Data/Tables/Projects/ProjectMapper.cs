@@ -1,11 +1,11 @@
 using ZyunSoft.Identity.Service.Domain.Project;
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ProjectExternalId;
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ProjectFingerprint;
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ProjectId;
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ProjectName;
+using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ExternalId;
+using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Fingerprint;
+using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Id;
+using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Name;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.RequiredProviders;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
-using ZyunSoft.Identity.Service.Domain.User.ValueObjects.UserId;
+using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Projects;
 
@@ -24,12 +24,12 @@ internal static class ProjectMapper
 		ArgumentNullException.ThrowIfNull(model);
 
 		return new ProjectAggregate(
-			new ProjectId(model.Id),
-			new ProjectExternalId(model.ExternalId),
-			new ProjectName(model.Name),
-			new UserId(model.OwnerId),
-			new ProjectFingerprint(model.Fingerprint),
-			new RequiredProviders((Provider)model.RequiredProviders));
+			new ProjectIdVO(model.Id),
+			new ProjectExternalIdVO(model.ExternalId),
+			new ProjectNameVO(model.Name),
+			new UserIdVO(model.OwnerId),
+			new ProjectFingerprintVO(model.Fingerprint),
+			new RequiredProvidersVO((Provider)model.RequiredProviders));
 	}
 
 	/// <summary>

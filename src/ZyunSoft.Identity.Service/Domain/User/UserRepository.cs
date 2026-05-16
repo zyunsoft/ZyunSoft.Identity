@@ -1,7 +1,8 @@
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
+using ZyunSoft.Identity.Service.Domain.Shared.Enums;
 using ZyunSoft.Identity.Service.Domain.User.Exceptions;
-using ZyunSoft.Identity.Service.Domain.User.ValueObjects.UserExternalId;
-using ZyunSoft.Identity.Service.Domain.User.ValueObjects.UserId;
+using ZyunSoft.Identity.Service.Domain.User.ValueObjects.ExternalId;
+using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
+using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Nickname;
 
 namespace ZyunSoft.Identity.Service.Domain.User;
 
@@ -16,7 +17,7 @@ public abstract class UserRepository
 	/// <param name="id">Внутрішній ідентифікатор користувача.</param>
 	/// <returns>Користувач.</returns>
 	/// <exception cref="UserNotFoundException">Виникає, коли користувача не знайдено.</exception>
-	public abstract Task<UserAggregate> GetByIdAsync(UserId id);
+	public abstract Task<UserAggregate> GetByIdAsync(UserIdVO id);
 
 	/// <summary>
 	/// Отримує користувача за зовнішнім UUID ідентифікатором.
@@ -24,7 +25,7 @@ public abstract class UserRepository
 	/// <param name="externalId">Зовнішній UUID ідентифікатор користувача.</param>
 	/// <returns>Користувач.</returns>
 	/// <exception cref="UserNotFoundException">Виникає, коли користувача не знайдено.</exception>
-	public abstract Task<UserAggregate> GetByExternalIdAsync(UserExternalId externalId);
+	public abstract Task<UserAggregate> GetByExternalIdAsync(UserExternalIdVO externalId);
 
 	/// <summary>
 	/// Отримує користувача за нікнеймом.
@@ -32,14 +33,23 @@ public abstract class UserRepository
 	/// <param name="nickname">Нікнейм користувача.</param>
 	/// <returns>Користувач.</returns>
 	/// <exception cref="UserNotFoundException">Виникає, коли користувача не знайдено.</exception>
-	public abstract Task<UserAggregate> GetByNicknameAsync(NicknameValueObject nickname);
+	public abstract Task<UserAggregate> GetByNicknameAsync(UserNicknameVO nickname);
+
+	/// <summary>
+	/// Отримує користувача за зовнішнім акаунтом.
+	/// </summary>
+	/// <param name="provider">Провайдер зовнішнього акаунта.</param>
+	/// <param name="providerId">Ідентифікатор користувача у провайдера.</param>
+	/// <returns>Користувач.</returns>
+	/// <exception cref="UserNotFoundException">Виникає, коли користувача не знайдено.</exception>
+	public abstract Task<UserAggregate> GetByProviderAsync(Provider provider, string providerId);
 
 	/// <summary>
 	/// Знаходить користувача за внутрішнім ідентифікатором.
 	/// </summary>
 	/// <param name="id">Внутрішній ідентифікатор користувача.</param>
 	/// <returns>Користувач або null.</returns>
-	public async Task<UserAggregate?> FindByIdAsync(UserId id)
+	public async Task<UserAggregate?> FindByIdAsync(UserIdVO id)
 	{
 		try
 		{
@@ -56,7 +66,7 @@ public abstract class UserRepository
 	/// </summary>
 	/// <param name="externalId">Зовнішній UUID ідентифікатор користувача.</param>
 	/// <returns>Користувач або null.</returns>
-	public async Task<UserAggregate?> FindByExternalIdAsync(UserExternalId externalId)
+	public async Task<UserAggregate?> FindByExternalIdAsync(UserExternalIdVO externalId)
 	{
 		try
 		{
@@ -73,11 +83,29 @@ public abstract class UserRepository
 	/// </summary>
 	/// <param name="nickname">Нікнейм користувача.</param>
 	/// <returns>Користувач або null.</returns>
-	public async Task<UserAggregate?> FindByNicknameAsync(NicknameValueObject nickname)
+	public async Task<UserAggregate?> FindByNicknameAsync(UserNicknameVO nickname)
 	{
 		try
 		{
 			return await GetByNicknameAsync(nickname);
+		}
+		catch (UserNotFoundException)
+		{
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// Знаходить користувача за зовнішнім акаунтом.
+	/// </summary>
+	/// <param name="provider">Провайдер зовнішнього акаунта.</param>
+	/// <param name="providerId">Ідентифікатор користувача у провайдера.</param>
+	/// <returns>Користувач або null.</returns>
+	public async Task<UserAggregate?> FindByProviderAsync(Provider provider, string providerId)
+	{
+		try
+		{
+			return await GetByProviderAsync(provider, providerId);
 		}
 		catch (UserNotFoundException)
 		{

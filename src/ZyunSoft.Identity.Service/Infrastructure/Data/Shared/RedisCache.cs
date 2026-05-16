@@ -122,6 +122,21 @@ internal abstract class RedisCache<TModel>(
 	}
 
 	/// <summary>
+	/// Видаляє ключ з кешу.
+	/// </summary>
+	/// <param name="key">Повний ключ кешу.</param>
+	protected async Task RemoveKeyAsync(string key)
+	{
+		try
+		{
+			_ = await database.KeyDeleteAsync(key);
+		}
+		catch (RedisException)
+		{
+		}
+	}
+
+	/// <summary>
 	/// Формує повний ключ кешу.
 	/// </summary>
 	/// <param name="key">Локальний ключ.</param>

@@ -2,12 +2,15 @@ using Dapper;
 
 using Npgsql;
 
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
+using ZyunSoft.Identity.Service.Domain.Shared.Enums;
 using ZyunSoft.Identity.Service.Domain.User;
 using ZyunSoft.Identity.Service.Domain.User.Exceptions;
-using ZyunSoft.Identity.Service.Domain.User.ValueObjects.UserExternalId;
-using ZyunSoft.Identity.Service.Domain.User.ValueObjects.UserId;
+using ZyunSoft.Identity.Service.Domain.User.ValueObjects.ExternalId;
+using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
+using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Shared;
+using ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Users.Mapping;
+using ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Users.Models;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Users;
 
@@ -26,6 +29,14 @@ internal sealed class UserPersistence(
 			permissions AS Permissions
 		FROM users
 		WHERE id = @Id;
+
+		SELECT
+			user_id AS UserId,
+			provider AS Provider,
+			provider_id AS ProviderId
+		FROM user_external_accounts
+		WHERE user_id = @Id
+		ORDER BY provider, provider_id;
 		""";
 
 	private const string SelectByExternalIdSql = """
@@ -36,6 +47,18 @@ internal sealed class UserPersistence(
 			permissions AS Permissions
 		FROM users
 		WHERE external_id = @ExternalId;
+
+		SELECT
+			user_id AS UserId,
+			provider AS Provider,
+			provider_id AS ProviderId
+		FROM user_external_accounts
+		WHERE user_id = (
+			SELECT id
+			FROM users
+			WHERE external_id = @ExternalId
+		)
+		ORDER BY provider, provider_id;
 		""";
 
 	private const string SelectByNicknameSql = """
@@ -46,6 +69,43 @@ internal sealed class UserPersistence(
 			permissions AS Permissions
 		FROM users
 		WHERE nickname = @Nickname;
+
+		SELECT
+			user_id AS UserId,
+			provider AS Provider,
+			provider_id AS ProviderId
+		FROM user_external_accounts
+		WHERE user_id = (
+			SELECT id
+			FROM users
+			WHERE nickname = @Nickname
+		)
+		ORDER BY provider, provider_id;
+		""";
+
+	private const string SelectByProviderSql = """
+		SELECT
+			u.id AS Id,
+			u.external_id AS ExternalId,
+			u.nickname AS Nickname,
+			u.permissions AS Permissions
+		FROM users u
+		INNER JOIN user_external_accounts a ON a.user_id = u.id
+		WHERE a.provider = @Provider
+			AND a.provider_id = @ProviderId;
+
+		SELECT
+			user_id AS UserId,
+			provider AS Provider,
+			provider_id AS ProviderId
+		FROM user_external_accounts
+		WHERE user_id = (
+			SELECT user_id
+			FROM user_external_accounts
+			WHERE provider = @Provider
+				AND provider_id = @ProviderId
+		)
+		ORDER BY provider, provider_id;
 		""";
 
 	private const string InsertSql = """
@@ -84,8 +144,29 @@ internal sealed class UserPersistence(
 			permissions = EXCLUDED.permissions;
 		""";
 
+	private const string DeleteExternalAccountsSql = """
+		DELETE FROM user_external_accounts
+		WHERE user_id = @UserId
+			AND provider = @Provider
+			AND provider_id = @ProviderId;
+		""";
+
+	private const string InsertExternalAccountSql = """
+		INSERT INTO user_external_accounts (
+			user_id,
+			provider,
+			provider_id
+		)
+		VALUES (
+			@UserId,
+			@Provider,
+			@ProviderId
+		)
+		ON CONFLICT (user_id, provider, provider_id) DO NOTHING;
+		""";
+
 	/// <inheritdoc />
-	public override async Task<UserAggregate> GetByIdAsync(UserId id)
+	public override async Task<UserAggregate> GetByIdAsync(UserIdVO id)
 	{
 		ArgumentNullException.ThrowIfNull(id);
 
@@ -96,7 +177,7 @@ internal sealed class UserPersistence(
 	}
 
 	/// <inheritdoc />
-	public override async Task<UserAggregate> GetByExternalIdAsync(UserExternalId externalId)
+	public override async Task<UserAggregate> GetByExternalIdAsync(UserExternalIdVO externalId)
 	{
 		ArgumentNullException.ThrowIfNull(externalId);
 
@@ -107,7 +188,7 @@ internal sealed class UserPersistence(
 	}
 
 	/// <inheritdoc />
-	public override async Task<UserAggregate> GetByNicknameAsync(NicknameValueObject nickname)
+	public override async Task<UserAggregate> GetByNicknameAsync(UserNicknameVO nickname)
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
 
@@ -118,56 +199,94 @@ internal sealed class UserPersistence(
 	}
 
 	/// <inheritdoc />
+	public override async Task<UserAggregate> GetByProviderAsync(Provider provider, string providerId)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+
+		return await GetByCachedOrSqlAsync(
+			await userCache.FindByProviderAsync(provider, providerId),
+			SelectByProviderSql,
+			new
+			{
+				Provider = (long)provider,
+				ProviderId = providerId.Trim()
+			});
+	}
+
+	/// <inheritdoc />
 	public override async Task SaveAsync(UserAggregate user)
 	{
 		ArgumentNullException.ThrowIfNull(user);
 
 		UserModel model = UserMapper.ToModel(user);
-		if (!await ShouldSaveAsync(model))
+		UserModel? storedModel = model.Id == 0 ? null : await userCache.FindByIdAsync(model.Id);
+		if (storedModel is null && model.Id != 0)
+		{
+			storedModel = await LoadUserModelAsync(SelectByIdSql, new { model.Id }, throwIfNotFound: false);
+		}
+
+		if (storedModel is not null && AreEqual(storedModel, model))
 		{
 			return;
 		}
 
 		await using NpgsqlConnection connection = connectionFactory.CreateConnection();
+
+		await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync();
 
 		if (model.Id == 0)
 		{
 			var generatedId = await connection.QuerySingleAsync<long>(
 				InsertSql,
-				model);
+				model,
+				transaction);
 
-			UserModel persistedModel = model with { Id = generatedId };
-			await userCache.StoreAsync(persistedModel);
-			return;
+			model = model with { Id = generatedId };
 		}
-
-		_ = await connection.ExecuteAsync(
-			InsertWithIdSql,
-			model);
-
-		await userCache.StoreAsync(model);
-	}
-
-	private async Task<bool> ShouldSaveAsync(UserModel model)
-	{
-		ArgumentNullException.ThrowIfNull(model);
-
-		if (model.Id == 0)
+		else
 		{
-			return true;
+			_ = await connection.ExecuteAsync(
+				InsertWithIdSql,
+				model,
+				transaction);
 		}
 
-		UserModel? cachedModel = await userCache.FindByIdAsync(model.Id);
-		return cachedModel is null || cachedModel != model;
+		await SyncExternalAccountsAsync(connection, transaction, model, storedModel);
+		await transaction.CommitAsync();
+
+		await userCache.StoreAsync(model, storedModel);
 	}
 
 	private async Task<UserAggregate> GetBySqlAsync(string sql, object parameters)
 	{
-		await using NpgsqlConnection connection = connectionFactory.CreateConnection();
-		UserModel? model = await connection.QuerySingleOrDefaultAsync<UserModel>(sql, parameters) ?? throw new UserNotFoundException();
+		UserModel model = await LoadUserModelAsync(sql, parameters, throwIfNotFound: true)
+			?? throw new UserNotFoundException();
 		await userCache.StoreAsync(model);
 
 		return UserMapper.ToDomain(model);
+	}
+
+	private async Task<UserModel?> LoadUserModelAsync(
+		string sql,
+		object parameters,
+		bool throwIfNotFound)
+	{
+		await using NpgsqlConnection connection = connectionFactory.CreateConnection();
+		using SqlMapper.GridReader reader = await connection.QueryMultipleAsync(sql, parameters);
+		IEnumerable<UserModel> userModels = await reader.ReadAsync<UserModel>();
+		UserModel? model = userModels.SingleOrDefault();
+		if (model is null)
+		{
+			if (throwIfNotFound)
+			{
+				throw new UserNotFoundException();
+			}
+
+			return null;
+		}
+
+		IReadOnlyCollection<UserExternalAccountModel> externalAccounts = [.. await reader.ReadAsync<UserExternalAccountModel>()];
+		return model with { ExternalAccounts = externalAccounts };
 	}
 
 	private async Task<UserAggregate> GetByCachedOrSqlAsync(UserModel? cachedModel, string sql, object parameters)
@@ -179,4 +298,85 @@ internal sealed class UserPersistence(
 
 		return await GetBySqlAsync(sql, parameters);
 	}
+
+	private static async Task SyncExternalAccountsAsync(
+		NpgsqlConnection connection,
+		NpgsqlTransaction transaction,
+		UserModel model,
+		UserModel? storedModel)
+	{
+		UserExternalAccountModel[] currentExternalAccounts = [.. model.ExternalAccounts.Select(account => account with { UserId = model.Id })];
+
+		IReadOnlyCollection<UserExternalAccountModel> storedExternalAccounts = storedModel?.ExternalAccounts ?? [];
+
+		HashSet<ExternalAccountKey> currentKeys = [.. currentExternalAccounts.Select(ToExternalAccountKey)];
+		HashSet<ExternalAccountKey> storedKeys = [.. storedExternalAccounts.Select(ToExternalAccountKey)];
+
+		if (currentKeys.SetEquals(storedKeys))
+		{
+			return;
+		}
+
+		UserExternalAccountModel[] accountsToDelete = [.. storedExternalAccounts
+			.Where(account => !currentKeys.Contains(ToExternalAccountKey(account)))
+			.OrderBy(account => account.Provider)
+			.ThenBy(account => account.ProviderId, StringComparer.Ordinal)];
+
+		UserExternalAccountModel[] accountsToInsert = [.. currentExternalAccounts
+			.Where(account => !storedKeys.Contains(ToExternalAccountKey(account)))
+			.OrderBy(account => account.Provider)
+			.ThenBy(account => account.ProviderId, StringComparer.Ordinal)];
+
+		if (accountsToDelete.Length > 0)
+		{
+			_ = await connection.ExecuteAsync(
+				DeleteExternalAccountsSql,
+				accountsToDelete,
+				transaction);
+		}
+
+		if (accountsToInsert.Length > 0)
+		{
+			_ = await connection.ExecuteAsync(
+				InsertExternalAccountSql,
+				accountsToInsert,
+				transaction);
+		}
+	}
+
+	private static bool AreEqual(UserModel left, UserModel right)
+	{
+		return left.Id == right.Id
+			&& left.ExternalId == right.ExternalId
+			&& string.Equals(left.Nickname, right.Nickname, StringComparison.Ordinal)
+			&& left.Permissions == right.Permissions
+			&& AreEqualExternalAccounts(left.ExternalAccounts, right.ExternalAccounts);
+	}
+
+	private static bool AreEqualExternalAccounts(
+		IReadOnlyCollection<UserExternalAccountModel> left,
+		IReadOnlyCollection<UserExternalAccountModel> right)
+	{
+		if (left.Count != right.Count)
+		{
+			return false;
+		}
+
+		UserExternalAccountModel[] leftOrdered = [.. left
+			.OrderBy(account => account.Provider)
+			.ThenBy(account => account.ProviderId, StringComparer.Ordinal)];
+
+		UserExternalAccountModel[] rightOrdered = [.. right
+			.OrderBy(account => account.Provider)
+			.ThenBy(account => account.ProviderId, StringComparer.Ordinal)];
+
+		return leftOrdered.SequenceEqual(rightOrdered);
+	}
+
+	private static ExternalAccountKey ToExternalAccountKey(UserExternalAccountModel account)
+	{
+		return new ExternalAccountKey(account.Provider, account.ProviderId);
+	}
+
+	private readonly record struct ExternalAccountKey(long Provider, string ProviderId);
 }

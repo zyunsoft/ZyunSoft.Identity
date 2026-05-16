@@ -1,6 +1,6 @@
 using ZyunSoft.Identity.Service.Domain.Project.Exceptions;
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ProjectExternalId;
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ProjectId;
+using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ExternalId;
+using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Id;
 
 namespace ZyunSoft.Identity.Service.Domain.Project;
 
@@ -15,7 +15,7 @@ public abstract class ProjectRepository
 	/// <param name="id">Унікальний ідентифікатор проєкта.</param>
 	/// <returns>Проєкт.</returns>
 	/// <exception cref="ProjectNotFoundException">Виникає, коли проєкт не знайдено.</exception>
-	public abstract Task<ProjectAggregate> GetByIdAsync(ProjectId id);
+	public abstract Task<ProjectAggregate> GetByIdAsync(ProjectIdVO id);
 
 	/// <summary>
 	/// Отримує проєкт за його зовнішнім UUID ідентифікатором.
@@ -23,14 +23,14 @@ public abstract class ProjectRepository
 	/// <param name="externalId">Зовнішній UUID ідентифікатор проєкта.</param>
 	/// <returns>Проєкт.</returns>
 	/// <exception cref="ProjectNotFoundException">Виникає, коли проєкт не знайдено.</exception>
-	public abstract Task<ProjectAggregate> GetByExternalIdAsync(ProjectExternalId externalId);
+	public abstract Task<ProjectAggregate> GetByExternalIdAsync(ProjectExternalIdVO externalId);
 
 	/// <summary>
 	/// Знаходить проєкт за його унікальним ідентифікатором.
 	/// </summary>
 	/// <param name="id">Унікальний ідентифікатор проєкта.</param>
 	/// <returns>Проєкт або null.</returns>
-	public async Task<ProjectAggregate?> FindByIdAsync(ProjectId id)
+	public async Task<ProjectAggregate?> FindByIdAsync(ProjectIdVO id)
 	{
 		try
 		{
@@ -47,7 +47,7 @@ public abstract class ProjectRepository
 	/// </summary>
 	/// <param name="externalId">Зовнішній UUID ідентифікатор проєкта.</param>
 	/// <returns>Проєкт або null.</returns>
-	public async Task<ProjectAggregate?> FindByExternalIdAsync(ProjectExternalId externalId)
+	public async Task<ProjectAggregate?> FindByExternalIdAsync(ProjectExternalIdVO externalId)
 	{
 		try
 		{

@@ -4,8 +4,8 @@ using Npgsql;
 
 using ZyunSoft.Identity.Service.Domain.Project;
 using ZyunSoft.Identity.Service.Domain.Project.Exceptions;
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ProjectExternalId;
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ProjectId;
+using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ExternalId;
+using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Id;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Shared;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Projects;
@@ -90,7 +90,7 @@ internal sealed class ProjectPersistence(
 		""";
 
 	/// <inheritdoc />
-	public override async Task<ProjectAggregate> GetByIdAsync(ProjectId id)
+	public override async Task<ProjectAggregate> GetByIdAsync(ProjectIdVO id)
 	{
 		ArgumentNullException.ThrowIfNull(id);
 
@@ -101,7 +101,7 @@ internal sealed class ProjectPersistence(
 	}
 
 	/// <inheritdoc />
-	public override async Task<ProjectAggregate> GetByExternalIdAsync(ProjectExternalId externalId)
+	public override async Task<ProjectAggregate> GetByExternalIdAsync(ProjectExternalIdVO externalId)
 	{
 		ArgumentNullException.ThrowIfNull(externalId);
 
