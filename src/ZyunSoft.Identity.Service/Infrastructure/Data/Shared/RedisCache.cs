@@ -17,6 +17,15 @@ internal abstract class RedisCache<TModel>(
 {
 	protected static readonly JsonSerializerOptions JsonSerializerOptions = new(JsonSerializerDefaults.Web);
 
+	private const string GetModelByAliasScript = """
+		local alias = redis.call('GET', KEYS[1])
+		if not alias then
+			return nil
+		end
+
+		return redis.call('GET', ARGV[1] .. alias)
+		""";
+
 	private readonly IDatabase database = connectionMultiplexer.GetDatabase();
 	private readonly CacheOptions options = cacheOptions.Value;
 
@@ -45,40 +54,32 @@ internal abstract class RedisCache<TModel>(
 	/// Отримує модель через alias-ключ.
 	/// </summary>
 	/// <param name="aliasKey">Повний alias-ключ.</param>
-	/// <param name="modelKeyFactory">Фабрика ключа головного запису.</param>
+	/// <param name="modelKeyPrefix">Префікс ключа головного запису.</param>
 	/// <returns>Модель або null.</returns>
-	protected async Task<TModel?> GetModelByAliasAsync(string aliasKey, Func<long, string> modelKeyFactory)
+	protected async Task<TModel?> GetModelByAliasAsync(string aliasKey, string modelKeyPrefix)
 	{
-		ArgumentNullException.ThrowIfNull(modelKeyFactory);
+		ArgumentNullException.ThrowIfNull(modelKeyPrefix);
 
-		var aliasValue = await GetAliasAsync(aliasKey);
-		if (aliasValue is null)
-		{
-			return default;
-		}
-
-		var modelKey = modelKeyFactory(aliasValue.Value);
-		return await GetModelAsync(modelKey);
-	}
-
-	/// <summary>
-	/// Отримує alias-значення з кешу.
-	/// </summary>
-	/// <param name="key">Повний ключ кешу.</param>
-	/// <returns>Ідентифікатор головного запису або null.</returns>
-	protected async Task<long?> GetAliasAsync(string key)
-	{
 		try
 		{
-			RedisValue value = await database.StringGetAsync(key);
+			RedisResult result = await database.ScriptEvaluateAsync(
+				GetModelByAliasScript,
+				[aliasKey],
+				[modelKeyPrefix]);
 
-			return long.TryParse(value.ToString(), CultureInfo.InvariantCulture, out var id)
-				? id
-				: null;
+			if (result.IsNull)
+			{
+				return default;
+			}
+
+			var json = result.ToString();
+			return string.IsNullOrEmpty(json)
+				? default
+				: JsonSerializer.Deserialize<TModel>(json, JsonSerializerOptions);
 		}
 		catch (RedisException)
 		{
-			return null;
+			return default;
 		}
 	}
 

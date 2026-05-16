@@ -7,7 +7,7 @@ namespace ZyunSoft.Identity.Service.Domain.Project;
 /// <summary>
 /// Репозиторій для керування проєктами.
 /// </summary>
-public interface IProjectRepository
+public abstract class ProjectRepository
 {
 	/// <summary>
 	/// Отримує проєкт за його унікальним ідентифікатором.
@@ -15,7 +15,7 @@ public interface IProjectRepository
 	/// <param name="id">Унікальний ідентифікатор проєкта.</param>
 	/// <returns>Проєкт.</returns>
 	/// <exception cref="ProjectNotFoundException">Виникає, коли проєкт не знайдено.</exception>
-	Task<ProjectAggregate> GetByIdAsync(ProjectId id);
+	public abstract Task<ProjectAggregate> GetByIdAsync(ProjectId id);
 
 	/// <summary>
 	/// Отримує проєкт за його зовнішнім UUID ідентифікатором.
@@ -23,12 +23,46 @@ public interface IProjectRepository
 	/// <param name="externalId">Зовнішній UUID ідентифікатор проєкта.</param>
 	/// <returns>Проєкт.</returns>
 	/// <exception cref="ProjectNotFoundException">Виникає, коли проєкт не знайдено.</exception>
-	Task<ProjectAggregate> GetByExternalIdAsync(ProjectExternalId externalId);
+	public abstract Task<ProjectAggregate> GetByExternalIdAsync(ProjectExternalId externalId);
+
+	/// <summary>
+	/// Знаходить проєкт за його унікальним ідентифікатором.
+	/// </summary>
+	/// <param name="id">Унікальний ідентифікатор проєкта.</param>
+	/// <returns>Проєкт або null.</returns>
+	public async Task<ProjectAggregate?> FindByIdAsync(ProjectId id)
+	{
+		try
+		{
+			return await GetByIdAsync(id);
+		}
+		catch (ProjectNotFoundException)
+		{
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// Знаходить проєкт за його зовнішнім UUID ідентифікатором.
+	/// </summary>
+	/// <param name="externalId">Зовнішній UUID ідентифікатор проєкта.</param>
+	/// <returns>Проєкт або null.</returns>
+	public async Task<ProjectAggregate?> FindByExternalIdAsync(ProjectExternalId externalId)
+	{
+		try
+		{
+			return await GetByExternalIdAsync(externalId);
+		}
+		catch (ProjectNotFoundException)
+		{
+			return null;
+		}
+	}
 
 	/// <summary>
 	/// Зберігає проєкт у репозиторії.
 	/// </summary>
 	/// <param name="project">Проєкт для збереження.</param>
 	/// <returns>Завдання збереження проєкта.</returns>
-	Task SaveAsync(ProjectAggregate project);
+	public abstract Task SaveAsync(ProjectAggregate project);
 }

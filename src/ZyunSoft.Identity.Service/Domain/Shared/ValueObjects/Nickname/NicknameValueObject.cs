@@ -7,7 +7,7 @@ namespace ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
 /// <summary>
 /// Значення для нікнейма користувача.
 /// </summary>
-public sealed partial record NicknameValueObject
+public partial record NicknameValueObject
 {
 	private const int MinLength = 3;
 	private const int MaxLength = 20;

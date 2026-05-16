@@ -17,7 +17,7 @@ internal static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 
 		_ = services.AddSingleton<ProjectCache>();
-		_ = services.AddScoped<IProjectRepository, ProjectPersistence>();
+		_ = services.AddScoped<ProjectRepository, ProjectPersistence>();
 
 		return services;
 	}

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Microsoft.Extensions.Options;
 
 using StackExchange.Redis;
@@ -15,27 +17,27 @@ internal sealed class ProjectCache(
 	: RedisCache<ProjectModel>(connectionMultiplexer, cacheOptions)
 {
 	/// <summary>
-	/// Отримує модель проєкта за внутрішнім ідентифікатором.
+	/// Знаходить модель проєкта за внутрішнім ідентифікатором.
 	/// </summary>
 	/// <param name="id">Внутрішній ідентифікатор проєкта.</param>
 	/// <returns>Модель проєкта або null.</returns>
-	internal Task<ProjectModel?> GetByIdAsync(long id)
+	internal Task<ProjectModel?> FindByIdAsync(long id)
 	{
-		var projectsIdKey = BuildProjectsIdKey(id);
+		var idKey = BuildProjectsIdKey(id);
 
-		return GetModelAsync(projectsIdKey);
+		return GetModelAsync(idKey);
 	}
 
 	/// <summary>
-	/// Отримує модель проєкта за зовнішнім UUID.
+	/// Знаходить модель проєкта за зовнішнім UUID.
 	/// </summary>
 	/// <param name="externalId">Зовнішній UUID ідентифікатор проєкта.</param>
 	/// <returns>Модель проєкта або null.</returns>
-	internal Task<ProjectModel?> GetByExternalIdAsync(Guid externalId)
+	internal Task<ProjectModel?> FindByExternalIdAsync(Guid externalId)
 	{
-		var projectsExternalIdKey = BuildProjectsExternalIdKey(externalId);
+		var externalIdKey = BuildProjectsExternalIdKey(externalId);
 
-		return GetModelByAliasAsync(projectsExternalIdKey, BuildProjectsIdKey);
+		return GetModelByAliasAsync(externalIdKey, "projects:id:");
 	}
 
 	/// <summary>
@@ -47,17 +49,17 @@ internal sealed class ProjectCache(
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
-		var projectsIdKey = BuildProjectsIdKey(model.Id);
-		var projectsExternalIdKey = BuildProjectsExternalIdKey(model.ExternalId);
+		var idKey = BuildProjectsIdKey(model.Id);
+		var externalIdKey = BuildProjectsExternalIdKey(model.ExternalId);
 
 		await Task.WhenAll(
-			StoreModelAsync(projectsIdKey, model),
-			StoreAliasAsync(projectsExternalIdKey, model.Id));
+			StoreModelAsync(idKey, model),
+			StoreAliasAsync(externalIdKey, model.Id));
 	}
 
 	private string BuildProjectsIdKey(long id)
 	{
-		return ComposeKey($"projects:id:{id}");
+		return ComposeKey("projects:id:") + id.ToString(CultureInfo.InvariantCulture);
 	}
 
 	private string BuildProjectsExternalIdKey(Guid externalId)

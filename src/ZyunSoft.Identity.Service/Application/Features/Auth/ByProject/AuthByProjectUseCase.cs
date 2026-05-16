@@ -2,7 +2,6 @@ using ZyunSoft.Identity.Contracts.Features.Auth.ByProject;
 using ZyunSoft.Identity.Service.Application.Mapping;
 using ZyunSoft.Identity.Service.Domain.Auth.Services;
 using ZyunSoft.Identity.Service.Domain.Project;
-using ZyunSoft.Identity.Service.Domain.Project.Exceptions;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ProjectExternalId;
 
 namespace ZyunSoft.Identity.Service.Application.Features.Auth.ByProject;
@@ -11,7 +10,7 @@ namespace ZyunSoft.Identity.Service.Application.Features.Auth.ByProject;
 /// Use case автентифікації проєкта.
 /// </summary>
 public sealed class AuthByProjectUseCase(
-	IProjectRepository projectRepository,
+	ProjectRepository projectRepository,
 	IFingerprintService fingerprintService)
 {
 	/// <summary>
@@ -24,13 +23,8 @@ public sealed class AuthByProjectUseCase(
 		ArgumentNullException.ThrowIfNull(input);
 
 		ProjectExternalId projectExternalId = new(input.ProjectUuid);
-		ProjectAggregate project;
-
-		try
-		{
-			project = await projectRepository.GetByExternalIdAsync(projectExternalId);
-		}
-		catch (ProjectNotFoundException)
+		ProjectAggregate? project = await projectRepository.FindByExternalIdAsync(projectExternalId);
+		if (project is null)
 		{
 			return new AuthByProjectResult(false);
 		}

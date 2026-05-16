@@ -15,7 +15,7 @@ namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Projects;
 /// </summary>
 internal sealed class ProjectPersistence(
 	DatabaseConnectionFactory connectionFactory,
-	ProjectCache projectCache) : IProjectRepository
+	ProjectCache projectCache) : ProjectRepository
 {
 	private const string SelectByIdSql = """
 		SELECT
@@ -90,39 +90,37 @@ internal sealed class ProjectPersistence(
 		""";
 
 	/// <inheritdoc />
-	public async Task<ProjectAggregate> GetByIdAsync(ProjectId id)
+	public override async Task<ProjectAggregate> GetByIdAsync(ProjectId id)
 	{
 		ArgumentNullException.ThrowIfNull(id);
 
-		ProjectModel? cachedModel = await projectCache.GetByIdAsync(id.Value);
-		if (cachedModel is not null)
-		{
-			return ProjectMapper.ToDomain(cachedModel);
-		}
-
-		return await GetBySqlAsync(SelectByIdSql, new { Id = id.Value });
+		return await GetByCachedOrSqlAsync(
+			await projectCache.FindByIdAsync(id.Value),
+			SelectByIdSql,
+			new { Id = id.Value });
 	}
 
 	/// <inheritdoc />
-	public async Task<ProjectAggregate> GetByExternalIdAsync(ProjectExternalId externalId)
+	public override async Task<ProjectAggregate> GetByExternalIdAsync(ProjectExternalId externalId)
 	{
 		ArgumentNullException.ThrowIfNull(externalId);
 
-		ProjectModel? cachedModel = await projectCache.GetByExternalIdAsync(externalId.Value);
-		if (cachedModel is not null)
-		{
-			return ProjectMapper.ToDomain(cachedModel);
-		}
-
-		return await GetBySqlAsync(SelectByExternalIdSql, new { ExternalId = externalId.Value });
+		return await GetByCachedOrSqlAsync(
+			await projectCache.FindByExternalIdAsync(externalId.Value),
+			SelectByExternalIdSql,
+			new { ExternalId = externalId.Value });
 	}
 
 	/// <inheritdoc />
-	public async Task SaveAsync(ProjectAggregate project)
+	public override async Task SaveAsync(ProjectAggregate project)
 	{
 		ArgumentNullException.ThrowIfNull(project);
 
 		ProjectModel model = ProjectMapper.ToModel(project);
+		if (!await ShouldSaveAsync(model))
+		{
+			return;
+		}
 
 		await using NpgsqlConnection connection = connectionFactory.CreateConnection();
 
@@ -144,6 +142,19 @@ internal sealed class ProjectPersistence(
 		await projectCache.StoreAsync(model);
 	}
 
+	private async Task<bool> ShouldSaveAsync(ProjectModel model)
+	{
+		ArgumentNullException.ThrowIfNull(model);
+
+		if (model.Id == 0)
+		{
+			return true;
+		}
+
+		ProjectModel? cachedModel = await projectCache.FindByIdAsync(model.Id);
+		return cachedModel is null || cachedModel != model;
+	}
+
 	private async Task<ProjectAggregate> GetBySqlAsync(string sql, object parameters)
 	{
 		await using NpgsqlConnection connection = connectionFactory.CreateConnection();
@@ -151,5 +162,15 @@ internal sealed class ProjectPersistence(
 		await projectCache.StoreAsync(model);
 
 		return ProjectMapper.ToDomain(model);
+	}
+
+	private async Task<ProjectAggregate> GetByCachedOrSqlAsync(ProjectModel? cachedModel, string sql, object parameters)
+	{
+		if (cachedModel is not null)
+		{
+			return ProjectMapper.ToDomain(cachedModel);
+		}
+
+		return await GetBySqlAsync(sql, parameters);
 	}
 }
