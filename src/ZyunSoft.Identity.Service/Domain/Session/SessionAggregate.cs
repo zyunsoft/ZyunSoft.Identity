@@ -1,8 +1,8 @@
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Id;
 using ZyunSoft.Identity.Service.Domain.Session.Exceptions;
-using ZyunSoft.Identity.Service.Domain.Session.ValueObjects.Fingerprint;
 using ZyunSoft.Identity.Service.Domain.Session.ValueObjects.Id;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Fingerprint;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
 
 namespace ZyunSoft.Identity.Service.Domain.Session;
@@ -35,7 +35,7 @@ public sealed class SessionAggregate
 	/// <summary>
 	/// Фінгерпрінт сесії.
 	/// </summary>
-	public SessionFingerprintVO Fingerprint { get; private set; }
+	public FingerprintVO Fingerprint { get; private set; }
 
 	/// <summary>
 	/// Дата створення сесії.
@@ -52,7 +52,7 @@ public sealed class SessionAggregate
 		UserIdVO userId,
 		ProjectIdVO projectId,
 		Provider provider,
-		SessionFingerprintVO fingerprint,
+		FingerprintVO fingerprint,
 		DateTimeOffset createdAt,
 		DateTimeOffset expiresAt)
 	{
@@ -89,7 +89,7 @@ public sealed class SessionAggregate
 		UserIdVO userId,
 		ProjectIdVO projectId,
 		Provider provider,
-		SessionFingerprintVO fingerprint,
+		FingerprintVO fingerprint,
 		DateTimeOffset? expiresAt = null,
 		DateTimeOffset? createdAt = null)
 	{

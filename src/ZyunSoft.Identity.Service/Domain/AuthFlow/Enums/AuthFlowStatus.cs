@@ -1,0 +1,32 @@
+namespace ZyunSoft.Identity.Service.Domain.AuthFlow.Enums;
+
+/// <summary>
+/// Статус auth flow.
+/// </summary>
+public enum AuthFlowStatus : long
+{
+	/// <summary>
+	/// Очікує завершення.
+	/// </summary>
+	Pending = 1,
+
+	/// <summary>
+	/// Успішно завершено.
+	/// </summary>
+	Succeeded = 2,
+
+	/// <summary>
+	/// Завершено з помилкою.
+	/// </summary>
+	Failed = 3,
+
+	/// <summary>
+	/// Скасовано.
+	/// </summary>
+	Cancelled = 4,
+
+	/// <summary>
+	/// Прострочено.
+	/// </summary>
+	Expired = 5
+}

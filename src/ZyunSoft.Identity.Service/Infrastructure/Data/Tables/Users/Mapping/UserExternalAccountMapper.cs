@@ -1,6 +1,6 @@
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProviderIdentity;
 using ZyunSoft.Identity.Service.Domain.User.Entities.ExternalAccount;
-using ZyunSoft.Identity.Service.Domain.User.Entities.ExternalAccount.ValueObjects.Identity;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Users.Models;
 
@@ -22,7 +22,7 @@ internal static class UserExternalAccountMapper
 
 		return new UserExternalAccountEntity(
 			new UserIdVO(model.UserId),
-			new UserExternalAccountIdentityVO((Provider)model.Provider, model.ProviderId));
+			new ProviderIdentityVO((Provider)model.Provider, model.ProviderId));
 	}
 
 	/// <summary>
@@ -37,8 +37,8 @@ internal static class UserExternalAccountMapper
 		return new UserExternalAccountModel
 		{
 			UserId = entity.UserId.Value,
-			Provider = (long)entity.Account.Provider,
-			ProviderId = entity.Account.ProviderId
+			Provider = (long)entity.ProviderIdentity.Provider,
+			ProviderId = entity.ProviderIdentity.ProviderId
 		};
 	}
 }

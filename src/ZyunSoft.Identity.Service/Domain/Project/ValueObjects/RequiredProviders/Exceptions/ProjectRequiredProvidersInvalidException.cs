@@ -5,4 +5,4 @@ namespace ZyunSoft.Identity.Service.Domain.Project.ValueObjects.RequiredProvider
 /// <summary>
 /// Маска обов'язкових провайдерів містить невідомі значення.
 /// </summary>
-public sealed class RequiredProvidersInvalidException : DomainException;
+public sealed class ProjectRequiredProvidersInvalidException : DomainException;

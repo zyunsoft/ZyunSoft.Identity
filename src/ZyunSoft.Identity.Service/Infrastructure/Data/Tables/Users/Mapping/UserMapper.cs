@@ -1,7 +1,7 @@
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Domain.User;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.ExternalId;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
-using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Permissions;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Users.Models;
 
@@ -24,7 +24,7 @@ internal static class UserMapper
 		return new UserAggregate(
 			new UserIdVO(model.Id),
 			new UserExternalIdVO(model.ExternalId),
-			new UserNicknameVO(model.Nickname),
+			new NicknameVO(model.Nickname),
 			new UserPermissionsVO((UserPermissions)model.Permissions),
 			model.ExternalAccounts.Select(UserExternalAccountMapper.ToDomain));
 	}

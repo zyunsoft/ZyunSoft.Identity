@@ -3,11 +3,11 @@ using Dapper;
 using Npgsql;
 
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Domain.User;
 using ZyunSoft.Identity.Service.Domain.User.Exceptions;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.ExternalId;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
-using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Shared;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Users.Mapping;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Users.Models;
@@ -188,7 +188,7 @@ internal sealed class UserPersistence(
 	}
 
 	/// <inheritdoc />
-	public override async Task<UserAggregate> GetByNicknameAsync(UserNicknameVO nickname)
+	public override async Task<UserAggregate> GetByNicknameAsync(NicknameVO nickname)
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
 

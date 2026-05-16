@@ -1,8 +1,8 @@
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ExternalId;
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Fingerprint;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Id;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Name;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.RequiredProviders;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Fingerprint;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
 
 namespace ZyunSoft.Identity.Service.Domain.Project;
@@ -35,20 +35,20 @@ public sealed class ProjectAggregate
 	/// <summary>
 	/// Фінгерпрінт проєкта.
 	/// </summary>
-	public ProjectFingerprintVO Fingerprint { get; private set; }
+	public FingerprintVO Fingerprint { get; private set; }
 
 	/// <summary>
 	/// Обов'язкові провайдери для проєкта.
 	/// </summary>
-	public RequiredProvidersVO RequiredProviders { get; private set; }
+	public ProjectRequiredProvidersVO RequiredProviders { get; private set; }
 
 	internal ProjectAggregate(
 		ProjectIdVO id,
 		ProjectExternalIdVO externalId,
 		ProjectNameVO name,
 		UserIdVO ownerId,
-		ProjectFingerprintVO fingerprint,
-		RequiredProvidersVO requiredProviders)
+		FingerprintVO fingerprint,
+		ProjectRequiredProvidersVO requiredProviders)
 	{
 		ArgumentNullException.ThrowIfNull(id);
 		ArgumentNullException.ThrowIfNull(externalId);
@@ -76,8 +76,8 @@ public sealed class ProjectAggregate
 	public static ProjectAggregate Create(
 	ProjectNameVO name,
 	UserIdVO ownerId,
-	ProjectFingerprintVO fingerprint,
-	RequiredProvidersVO requiredProviders)
+	FingerprintVO fingerprint,
+	ProjectRequiredProvidersVO requiredProviders)
 	{
 		return new ProjectAggregate(
 			id: new ProjectIdVO(),
@@ -112,7 +112,7 @@ public sealed class ProjectAggregate
 	/// Оновлює фінгерпрінт проєкта.
 	/// </summary>
 	/// <param name="fingerprint">Новий фінгерпрінт проєкта.</param>
-	public void UpdateFingerprint(ProjectFingerprintVO fingerprint)
+	public void UpdateFingerprint(FingerprintVO fingerprint)
 	{
 		ArgumentNullException.ThrowIfNull(fingerprint);
 		Fingerprint = fingerprint;
@@ -122,7 +122,7 @@ public sealed class ProjectAggregate
 	/// Оновлює обов'язкові провайдери для проєкта.
 	/// </summary>
 	/// <param name="requiredProviders">Новий набір обов'язкових провайдерів.</param>
-	public void UpdateRequiredProviders(RequiredProvidersVO requiredProviders)
+	public void UpdateRequiredProviders(ProjectRequiredProvidersVO requiredProviders)
 	{
 		ArgumentNullException.ThrowIfNull(requiredProviders);
 		RequiredProviders = requiredProviders;

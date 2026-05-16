@@ -1,8 +1,8 @@
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Id;
 using ZyunSoft.Identity.Service.Domain.Session;
-using ZyunSoft.Identity.Service.Domain.Session.ValueObjects.Fingerprint;
 using ZyunSoft.Identity.Service.Domain.Session.ValueObjects.Id;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Fingerprint;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Sessions;
@@ -26,7 +26,7 @@ internal static class SessionMapper
 			new UserIdVO(model.UserId),
 			new ProjectIdVO(model.ProjectId),
 			(Provider)model.Provider,
-			new SessionFingerprintVO(model.Fingerprint),
+			new FingerprintVO(model.Fingerprint),
 			model.CreatedAt,
 			model.ExpiresAt);
 	}

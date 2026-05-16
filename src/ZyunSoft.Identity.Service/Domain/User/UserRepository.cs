@@ -1,8 +1,8 @@
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Domain.User.Exceptions;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.ExternalId;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
-using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Nickname;
 
 namespace ZyunSoft.Identity.Service.Domain.User;
 
@@ -33,7 +33,7 @@ public abstract class UserRepository
 	/// <param name="nickname">Нікнейм користувача.</param>
 	/// <returns>Користувач.</returns>
 	/// <exception cref="UserNotFoundException">Виникає, коли користувача не знайдено.</exception>
-	public abstract Task<UserAggregate> GetByNicknameAsync(UserNicknameVO nickname);
+	public abstract Task<UserAggregate> GetByNicknameAsync(NicknameVO nickname);
 
 	/// <summary>
 	/// Отримує користувача за зовнішнім акаунтом.
@@ -83,7 +83,7 @@ public abstract class UserRepository
 	/// </summary>
 	/// <param name="nickname">Нікнейм користувача.</param>
 	/// <returns>Користувач або null.</returns>
-	public async Task<UserAggregate?> FindByNicknameAsync(UserNicknameVO nickname)
+	public async Task<UserAggregate?> FindByNicknameAsync(NicknameVO nickname)
 	{
 		try
 		{

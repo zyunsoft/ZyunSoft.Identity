@@ -7,7 +7,7 @@ namespace ZyunSoft.Identity.Service.Domain.Project.ValueObjects.RequiredProvider
 /// <summary>
 /// Обов'язкові провайдери для проєкта.
 /// </summary>
-public sealed record RequiredProvidersVO
+public sealed record ProjectRequiredProvidersVO
 {
 	private const Provider KnownProviders = Provider.Discord | Provider.Telegram | Provider.Google;
 
@@ -20,12 +20,12 @@ public sealed record RequiredProvidersVO
 	/// Створює набір обов'язкових провайдерів.
 	/// </summary>
 	/// <param name="value">Бітова маска провайдерів.</param>
-	/// <exception cref="RequiredProvidersInvalidException">Виникає, коли маска містить невідомі біти.</exception>
-	public RequiredProvidersVO(Provider value = Provider.None)
+	/// <exception cref="ProjectRequiredProvidersInvalidException">Виникає, коли маска містить невідомі біти.</exception>
+	public ProjectRequiredProvidersVO(Provider value = Provider.None)
 	{
 		if (!FlagsHelper.HasOnlyKnownBits(value, KnownProviders))
 		{
-			throw new RequiredProvidersInvalidException();
+			throw new ProjectRequiredProvidersInvalidException();
 		}
 
 		Value = value;
@@ -46,7 +46,7 @@ public sealed record RequiredProvidersVO
 	/// </summary>
 	/// <param name="provider">Провайдер для додавання.</param>
 	/// <returns>Новий набір обов'язкових провайдерів.</returns>
-	public RequiredProvidersVO Add(Provider provider)
+	public ProjectRequiredProvidersVO Add(Provider provider)
 	{
 		return new(FlagsHelper.Add(Value, provider));
 	}
@@ -56,7 +56,7 @@ public sealed record RequiredProvidersVO
 	/// </summary>
 	/// <param name="provider">Провайдер для видалення.</param>
 	/// <returns>Новий набір обов'язкових провайдерів.</returns>
-	public RequiredProvidersVO Remove(Provider provider)
+	public ProjectRequiredProvidersVO Remove(Provider provider)
 	{
 		return new(FlagsHelper.Remove(Value, provider));
 	}

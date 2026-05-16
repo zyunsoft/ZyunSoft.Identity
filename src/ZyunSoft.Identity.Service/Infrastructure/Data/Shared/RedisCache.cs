@@ -59,13 +59,14 @@ internal abstract class RedisCache<TModel>(
 	protected async Task<TModel?> GetModelByAliasAsync(string aliasKey, string modelKeyPrefix)
 	{
 		ArgumentNullException.ThrowIfNull(modelKeyPrefix);
+		var composedModelKeyPrefix = ComposeKey(modelKeyPrefix);
 
 		try
 		{
 			RedisResult result = await database.ScriptEvaluateAsync(
 				GetModelByAliasScript,
 				[aliasKey],
-				[modelKeyPrefix]);
+				[composedModelKeyPrefix]);
 
 			if (result.IsNull)
 			{
@@ -116,6 +117,26 @@ internal abstract class RedisCache<TModel>(
 			_ = await database.StringSetAsync(
 				key,
 				value.ToString(CultureInfo.InvariantCulture),
+				timeToLive ?? options.TimeToLive);
+		}
+		catch (RedisException)
+		{
+		}
+	}
+
+	/// <summary>
+	/// Зберігає alias-значення GUID у кеші.
+	/// </summary>
+	/// <param name="key">Повний ключ кешу.</param>
+	/// <param name="value">GUID головного запису.</param>
+	/// <param name="timeToLive">Час життя значення в кеші.</param>
+	protected async Task StoreAliasAsync(string key, Guid value, TimeSpan? timeToLive = null)
+	{
+		try
+		{
+			_ = await database.StringSetAsync(
+				key,
+				value.ToString("D"),
 				timeToLive ?? options.TimeToLive);
 		}
 		catch (RedisException)

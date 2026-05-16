@@ -1,9 +1,9 @@
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProviderIdentity;
 using ZyunSoft.Identity.Service.Domain.User.Entities.ExternalAccount;
-using ZyunSoft.Identity.Service.Domain.User.Entities.ExternalAccount.ValueObjects.Identity;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.ExternalId;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
-using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Permissions;
 
 namespace ZyunSoft.Identity.Service.Domain.User;
@@ -26,7 +26,7 @@ public sealed class UserAggregate
 	/// <summary>
 	/// Нікнейм користувача.
 	/// </summary>
-	public UserNicknameVO Nickname { get; private set; }
+	public NicknameVO Nickname { get; private set; }
 
 	/// <summary>
 	/// Права користувача.
@@ -43,7 +43,7 @@ public sealed class UserAggregate
 	internal UserAggregate(
 		UserIdVO id,
 		UserExternalIdVO externalId,
-		UserNicknameVO nickname,
+		NicknameVO nickname,
 		UserPermissionsVO permissions,
 		IEnumerable<UserExternalAccountEntity>? externalAccounts = null)
 	{
@@ -73,7 +73,7 @@ public sealed class UserAggregate
 	/// <param name="nickname">Нікнейм користувача.</param>
 	/// <param name="permissions">Права користувача.</param>
 	/// <returns>Новий агрегат користувача.</returns>
-	public static UserAggregate Create(UserNicknameVO nickname, UserPermissionsVO permissions)
+	public static UserAggregate Create(NicknameVO nickname, UserPermissionsVO permissions)
 	{
 		return new UserAggregate(
 			id: new UserIdVO(),
@@ -86,7 +86,7 @@ public sealed class UserAggregate
 	/// Змінює нікнейм користувача.
 	/// </summary>
 	/// <param name="nickname">Новий нікнейм.</param>
-	public void ChangeNickname(UserNicknameVO nickname)
+	public void ChangeNickname(NicknameVO nickname)
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
 		Nickname = nickname;
@@ -109,8 +109,8 @@ public sealed class UserAggregate
 	/// <param name="providerId">Ідентифікатор користувача у провайдера.</param>
 	public void LinkProvider(Provider provider, string providerId)
 	{
-		UserExternalAccountIdentityVO account = new(provider, providerId);
-		UserExternalAccountEntity externalAccount = new(Id, account);
+		ProviderIdentityVO providerIdentity = new(provider, providerId);
+		UserExternalAccountEntity externalAccount = new(Id, providerIdentity);
 
 		if (externalAccounts.Any(existing => existing.MatchesProvider(provider, providerId)))
 		{

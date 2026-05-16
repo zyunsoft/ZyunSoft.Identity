@@ -1,5 +1,5 @@
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
-using ZyunSoft.Identity.Service.Domain.User.Entities.ExternalAccount.ValueObjects.Identity;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProviderIdentity;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
 
 namespace ZyunSoft.Identity.Service.Domain.User.Entities.ExternalAccount;
@@ -17,15 +17,15 @@ public sealed class UserExternalAccountEntity
 	/// <summary>
 	/// Значення зовнішнього акаунта.
 	/// </summary>
-	public UserExternalAccountIdentityVO Account { get; }
+	public ProviderIdentityVO ProviderIdentity { get; }
 
-	internal UserExternalAccountEntity(UserIdVO userId, UserExternalAccountIdentityVO account)
+	internal UserExternalAccountEntity(UserIdVO userId, ProviderIdentityVO providerIdentity)
 	{
 		ArgumentNullException.ThrowIfNull(userId);
-		ArgumentNullException.ThrowIfNull(account);
+		ArgumentNullException.ThrowIfNull(providerIdentity);
 
 		UserId = userId;
-		Account = account;
+		ProviderIdentity = providerIdentity;
 	}
 
 	/// <summary>
@@ -36,6 +36,6 @@ public sealed class UserExternalAccountEntity
 	/// <returns>True, якщо провайдер збігається.</returns>
 	public bool MatchesProvider(Provider provider, string providerId)
 	{
-		return Account.MatchesProvider(provider, providerId);
+		return ProviderIdentity.MatchesProvider(provider, providerId);
 	}
 }
