@@ -1,4 +1,5 @@
 using ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Projects.Extensions;
+using ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Sessions.Extensions;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Users.Extensions;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Extensions;
@@ -18,6 +19,7 @@ internal static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 
 		_ = services.AddDataTablesProjectsDependencies();
+		_ = services.AddDataTablesSessionsDependencies();
 		_ = services.AddDataTablesUsersDependencies();
 
 		return services;

@@ -88,14 +88,15 @@ internal abstract class RedisCache<TModel>(
 	/// </summary>
 	/// <param name="key">Повний ключ кешу.</param>
 	/// <param name="model">Модель.</param>
-	protected async Task StoreModelAsync(string key, TModel model)
+	/// <param name="timeToLive">Час життя значення в кеші.</param>
+	protected async Task StoreModelAsync(string key, TModel model, TimeSpan? timeToLive = null)
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
 		try
 		{
 			var json = JsonSerializer.Serialize(model, JsonSerializerOptions);
-			_ = await database.StringSetAsync(key, json, options.TimeToLive);
+			_ = await database.StringSetAsync(key, json, timeToLive ?? options.TimeToLive);
 		}
 		catch (RedisException)
 		{
@@ -107,14 +108,15 @@ internal abstract class RedisCache<TModel>(
 	/// </summary>
 	/// <param name="key">Повний ключ кешу.</param>
 	/// <param name="value">Ідентифікатор головного запису.</param>
-	protected async Task StoreAliasAsync(string key, long value)
+	/// <param name="timeToLive">Час життя значення в кеші.</param>
+	protected async Task StoreAliasAsync(string key, long value, TimeSpan? timeToLive = null)
 	{
 		try
 		{
 			_ = await database.StringSetAsync(
 				key,
 				value.ToString(CultureInfo.InvariantCulture),
-				options.TimeToLive);
+				timeToLive ?? options.TimeToLive);
 		}
 		catch (RedisException)
 		{
