@@ -1,4 +1,4 @@
-using ZyunSoft.Identity.Contracts.Features.AuthFlow.Create;
+using ZyunSoft.Identity.Contracts.Features.AuthFlow.Upsert;
 using ZyunSoft.Identity.Service.Domain.AuthFlow;
 using ZyunSoft.Identity.Service.Domain.AuthFlow.Enums;
 using ZyunSoft.Identity.Service.Domain.AuthFlow.Exceptions;
@@ -11,12 +11,12 @@ using ZyunSoft.Identity.Service.Domain.User;
 using ZyunSoft.Identity.Service.Domain.User.Services;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
 
-namespace ZyunSoft.Identity.Service.Application.Features.AuthFlow.Create;
+namespace ZyunSoft.Identity.Service.Application.Features.AuthFlow.Upsert;
 
 /// <summary>
-/// Use case створення auth flow.
+/// Use case upsert auth flow.
 /// </summary>
-public sealed class AuthFlowCreateUseCase(
+public sealed class AuthFlowUpsertUseCase(
 	AuthFlowRepository authFlowRepository,
 	UserRepository userRepository,
 	IUserNicknameReservationService nicknameReservationService)
@@ -167,9 +167,9 @@ public sealed class AuthFlowCreateUseCase(
 	}
 
 	/// <summary>
-	/// Створює auth flow аутентифікації.
+	/// Upsert auth flow аутентифікації.
 	/// </summary>
-	public async Task<AuthFlowCreateResult> ExecuteAsync(AuthFlowCreateAuthenticationInput input)
+	public async Task<AuthFlowUpsertResult> ExecuteAsync(AuthFlowUpsertAuthenticationInput input)
 	{
 		ArgumentNullException.ThrowIfNull(input);
 
@@ -180,13 +180,13 @@ public sealed class AuthFlowCreateUseCase(
 			? await SaveNewAuthFlowAsync(AuthFlowAggregate.CreateAuthentication(projectId, ipAddress))
 			: await SwitchToAuthenticationAsync(existingFlow);
 
-		return new AuthFlowCreateResult(authFlow.Id.Value);
+		return new AuthFlowUpsertResult(authFlow.Id.Value);
 	}
 
 	/// <summary>
-	/// Створює auth flow реєстрації.
+	/// Upsert auth flow реєстрації.
 	/// </summary>
-	public async Task<AuthFlowCreateResult> ExecuteAsync(AuthFlowCreateRegistrationInput input)
+	public async Task<AuthFlowUpsertResult> ExecuteAsync(AuthFlowUpsertRegistrationInput input)
 	{
 		ArgumentNullException.ThrowIfNull(input);
 
@@ -198,13 +198,13 @@ public sealed class AuthFlowCreateUseCase(
 			? await SaveNewAuthFlowAsync(AuthFlowAggregate.CreateRegistration(projectId, ipAddress, nickname), nickname)
 			: await SwitchToRegistrationAsync(existingFlow, nickname);
 
-		return new AuthFlowCreateResult(authFlow.Id.Value);
+		return new AuthFlowUpsertResult(authFlow.Id.Value);
 	}
 
 	/// <summary>
-	/// Створює auth flow додавання провайдера.
+	/// Upsert auth flow додавання провайдера.
 	/// </summary>
-	public async Task<AuthFlowCreateResult> ExecuteAsync(AuthFlowCreateAddProviderInput input)
+	public async Task<AuthFlowUpsertResult> ExecuteAsync(AuthFlowUpsertAddProviderInput input)
 	{
 		ArgumentNullException.ThrowIfNull(input);
 
@@ -217,6 +217,6 @@ public sealed class AuthFlowCreateUseCase(
 			? await SaveNewAuthFlowAsync(AuthFlowAggregate.CreateAddProvider(projectId, ipAddress, userId, providerIdentity))
 			: await SwitchToAddProviderAsync(existingFlow, userId, providerIdentity);
 
-		return new AuthFlowCreateResult(authFlow.Id.Value);
+		return new AuthFlowUpsertResult(authFlow.Id.Value);
 	}
 }
