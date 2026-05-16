@@ -83,6 +83,14 @@ internal sealed class UserPersistence(
 		ORDER BY provider, provider_id;
 		""";
 
+	private const string ExistsByNicknameSql = """
+		SELECT EXISTS (
+			SELECT 1
+			FROM users
+			WHERE nickname = @Nickname
+		);
+		""";
+
 	private const string SelectByProviderSql = """
 		SELECT
 			u.id AS Id,
@@ -195,6 +203,23 @@ internal sealed class UserPersistence(
 		return await GetByCachedOrSqlAsync(
 			await userCache.FindByNicknameAsync(nickname.Value),
 			SelectByNicknameSql,
+			new { Nickname = nickname.Value });
+	}
+
+	/// <inheritdoc />
+	public override async Task<bool> ExistsByNicknameAsync(NicknameVO nickname)
+	{
+		ArgumentNullException.ThrowIfNull(nickname);
+
+		UserModel? cachedModel = await userCache.FindByNicknameAsync(nickname.Value);
+		if (cachedModel is not null)
+		{
+			return true;
+		}
+
+		await using NpgsqlConnection connection = connectionFactory.CreateConnection();
+		return await connection.QuerySingleAsync<bool>(
+			ExistsByNicknameSql,
 			new { Nickname = nickname.Value });
 	}
 

@@ -36,6 +36,13 @@ public abstract class UserRepository
 	public abstract Task<UserAggregate> GetByNicknameAsync(NicknameVO nickname);
 
 	/// <summary>
+	/// Перевіряє, чи існує користувач з таким нікнеймом.
+	/// </summary>
+	/// <param name="nickname">Нікнейм користувача.</param>
+	/// <returns>True, якщо користувач існує.</returns>
+	public abstract Task<bool> ExistsByNicknameAsync(NicknameVO nickname);
+
+	/// <summary>
 	/// Отримує користувача за зовнішнім акаунтом.
 	/// </summary>
 	/// <param name="provider">Провайдер зовнішнього акаунта.</param>

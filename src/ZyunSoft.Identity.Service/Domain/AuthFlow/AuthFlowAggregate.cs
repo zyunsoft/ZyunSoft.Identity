@@ -36,7 +36,7 @@ public sealed class AuthFlowAggregate
 	/// <summary>
 	/// Тип auth flow.
 	/// </summary>
-	public AuthFlowType Type { get; }
+	public AuthFlowType Type { get; private set; }
 
 	/// <summary>
 	/// Статус auth flow.
@@ -202,6 +202,47 @@ public sealed class AuthFlowAggregate
 	{
 		ArgumentNullException.ThrowIfNull(identity);
 		ProviderIdentity = identity;
+	}
+
+	/// <summary>
+	/// Перемикає flow в режим аутентифікації.
+	/// </summary>
+	public void PrepareAuthentication()
+	{
+		Type = AuthFlowType.Authentication;
+		Status = AuthFlowStatus.Pending;
+		ProviderIdentity = null;
+		UserId = null;
+		Nickname = null;
+	}
+
+	/// <summary>
+	/// Перемикає flow в режим реєстрації.
+	/// </summary>
+	public void PrepareRegistration(NicknameVO nickname)
+	{
+		ArgumentNullException.ThrowIfNull(nickname);
+
+		Type = AuthFlowType.Registration;
+		Status = AuthFlowStatus.Pending;
+		ProviderIdentity = null;
+		UserId = null;
+		Nickname = nickname;
+	}
+
+	/// <summary>
+	/// Перемикає flow в режим додавання провайдера.
+	/// </summary>
+	public void PrepareAddProvider(UserIdVO userId, ProviderIdentityVO providerIdentity)
+	{
+		ArgumentNullException.ThrowIfNull(userId);
+		ArgumentNullException.ThrowIfNull(providerIdentity);
+
+		Type = AuthFlowType.AddProvider;
+		Status = AuthFlowStatus.Pending;
+		ProviderIdentity = providerIdentity;
+		UserId = userId;
+		Nickname = null;
 	}
 
 	/// <summary>
