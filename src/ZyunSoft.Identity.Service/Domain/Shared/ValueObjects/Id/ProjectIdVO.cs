@@ -1,6 +1,4 @@
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Id;
-
-namespace ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Id;
+namespace ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Id;
 
 /// <summary>
 /// Внутрішній ідентифікатор проєкта.

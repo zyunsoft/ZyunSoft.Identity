@@ -1,5 +1,5 @@
 using ZyunSoft.Identity.Service.Domain.Session.Exceptions;
-using ZyunSoft.Identity.Service.Domain.Session.ValueObjects.Id;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
 
 namespace ZyunSoft.Identity.Service.Domain.Session;
 

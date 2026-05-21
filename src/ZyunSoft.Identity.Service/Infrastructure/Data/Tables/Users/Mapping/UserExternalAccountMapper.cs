@@ -1,7 +1,7 @@
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProviderIdentity;
 using ZyunSoft.Identity.Service.Domain.User.Entities.ExternalAccount;
-using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Id;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Users.Models;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Users.Mapping;

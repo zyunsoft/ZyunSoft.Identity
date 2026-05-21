@@ -1,6 +1,4 @@
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
-
-namespace ZyunSoft.Identity.Service.Domain.Session.ValueObjects.Id;
+namespace ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
 
 /// <summary>
 /// Ідентифікатор сесії.

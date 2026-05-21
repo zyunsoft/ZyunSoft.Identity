@@ -2,7 +2,7 @@ using ZyunSoft.Identity.Contracts.Features.Auth.ByProject;
 using ZyunSoft.Identity.Service.Application.Mapping;
 using ZyunSoft.Identity.Service.Domain.Auth.Services;
 using ZyunSoft.Identity.Service.Domain.Project;
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ExternalId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
 
 namespace ZyunSoft.Identity.Service.Application.Features.Auth.ByProject;
 

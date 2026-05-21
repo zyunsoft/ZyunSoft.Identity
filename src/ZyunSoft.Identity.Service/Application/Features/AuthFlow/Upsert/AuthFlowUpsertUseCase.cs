@@ -2,14 +2,13 @@ using ZyunSoft.Identity.Contracts.Features.AuthFlow.Upsert;
 using ZyunSoft.Identity.Service.Domain.AuthFlow;
 using ZyunSoft.Identity.Service.Domain.AuthFlow.Enums;
 using ZyunSoft.Identity.Service.Domain.AuthFlow.Exceptions;
-using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Id;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Id;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.IpAddress;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProviderIdentity;
 using ZyunSoft.Identity.Service.Domain.User;
 using ZyunSoft.Identity.Service.Domain.User.Services;
-using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
 
 namespace ZyunSoft.Identity.Service.Application.Features.AuthFlow.Upsert;
 

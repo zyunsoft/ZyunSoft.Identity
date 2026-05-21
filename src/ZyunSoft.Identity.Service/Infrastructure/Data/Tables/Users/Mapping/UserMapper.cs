@@ -1,7 +1,7 @@
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Domain.User;
-using ZyunSoft.Identity.Service.Domain.User.ValueObjects.ExternalId;
-using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Id;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Id;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Permissions;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Users.Models;
 

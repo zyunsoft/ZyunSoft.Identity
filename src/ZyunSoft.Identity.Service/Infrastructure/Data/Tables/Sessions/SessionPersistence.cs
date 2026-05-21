@@ -4,7 +4,7 @@ using Npgsql;
 
 using ZyunSoft.Identity.Service.Domain.Session;
 using ZyunSoft.Identity.Service.Domain.Session.Exceptions;
-using ZyunSoft.Identity.Service.Domain.Session.ValueObjects.Id;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Shared;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Sessions;

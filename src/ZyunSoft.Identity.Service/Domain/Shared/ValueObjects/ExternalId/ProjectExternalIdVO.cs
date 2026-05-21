@@ -1,6 +1,4 @@
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
-
-namespace ZyunSoft.Identity.Service.Domain.Project.ValueObjects.ExternalId;
+namespace ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
 
 /// <summary>
 /// Зовнішній UUID ідентифікатор проєкта.
