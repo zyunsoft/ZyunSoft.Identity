@@ -11,67 +11,25 @@
 	<link rel="stylesheet" vite-href="~/src/frontend/main.ts" />
 	@RenderSection("PageStyles", required: false)
 </head>
-<body class="font-sans">
-	<div class="page-shell" x-data="themeSwitcher">
-		<header class="topbar">
-			<div class="topbar-inner">
-				<div class="brand-lockup">
-					@if (isHomePage)
-					{
-						<span class="brand-title" aria-current="page">Zyun ID</span>
-					}
-					else
-					{
-						<a asp-page="/Index" class="brand-title">Zyun ID</a>
-					}
-				</div>
+<body class="font-sans antialiased text-slate-100">
+	<header class="topbar">
+		<div class="topbar-inner">
+			<div class="brand-lockup">
+				@if (isHomePage)
+				{
+					<span class="brand-title" aria-current="page">Zyun ID</span>
+				}
+				else
+				{
+					<a asp-page="/Index" class="brand-title">Zyun ID</a>
+				}
 			</div>
-		</header>
+		</div>
+	</header>
 
-		<main class="page-main">
-			@RenderBody()
-		</main>
-
-		<footer class="page-footer">
-			<div class="footer-inner">
-				<div class="footer-copy">
-					<p class="footer-brand">Zyun ID</p>
-					<p class="footer-meta">© @DateTime.UtcNow.Year Zyun Software</p>
-				</div>
-
-				<nav class="footer-nav" aria-label="Службова навігація">
-					<a href="#" class="footer-link">Політика конфіденційності</a>
-				</nav>
-
-				<div class="theme-switcher footer-theme-switcher" role="group" aria-label="Перемикач теми">
-					<button
-						type="button"
-						class="theme-option"
-						x-on:click="setTheme('light')"
-						x-bind:data-active="isActive('light')"
-						aria-label="Світла тема">
-						<iconify-icon icon="solar:sun-2-bold-duotone" class="text-xl"></iconify-icon>
-					</button>
-					<button
-						type="button"
-						class="theme-option"
-						x-on:click="setTheme('system')"
-						x-bind:data-active="isActive('system')"
-						aria-label="Системна тема">
-						<iconify-icon icon="solar:monitor-bold-duotone" class="text-xl"></iconify-icon>
-					</button>
-					<button
-						type="button"
-						class="theme-option"
-						x-on:click="setTheme('dark')"
-						x-bind:data-active="isActive('dark')"
-						aria-label="Темна тема">
-						<iconify-icon icon="solar:moon-stars-bold-duotone" class="text-xl"></iconify-icon>
-					</button>
-				</div>
-			</div>
-		</footer>
-	</div>
+	<main class="page-main">
+		@RenderBody()
+	</main>
 
 	<script type="module" vite-src="~/src/frontend/main.ts"></script>
 	@RenderSection("PageScripts", required: false)

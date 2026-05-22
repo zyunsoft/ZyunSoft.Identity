@@ -1,0 +1,45 @@
+@page
+@model ZyunSoft.Identity.Service.Presentation.Http.Razor.Pages.Auth.IndexModel
+@{
+	ViewData["Title"] = "Auth Flow";
+	ViewData["Nickname"] = Model.Nickname;
+}
+
+@section PageStyles {
+	<link rel="stylesheet" vite-href="~/src/frontend/pages/auth/flows/index.ts" />
+}
+
+@section PageScripts {
+	<script type="module" vite-src="~/src/frontend/pages/auth/flows/index.ts"></script>
+}
+
+<section class="surface-shell">
+    <div class="surface-context">
+        <div class="surface-context-head">
+            <span class="surface-context-label">Проєкт</span>
+            <p class="surface-context-name">Zyun ID</p>
+        </div>
+        <p class="surface-context-text">Вхід, реєстрація та підключення способів входу.</p>
+    </div>
+
+    @if (Model.IsAuthentication)
+    {
+        <partial name="Partials/Authentication/_AuthenticationFlow" />
+    }
+    else if (Model.IsRegistration)
+    {
+        <partial name="Partials/Registration/_RegistrationFlow" />
+    }
+    else if (Model.IsRegistrationProvider)
+    {
+        <partial name="Partials/Registration/_RegistrationProviderFlow" />
+    }
+    else if (Model.IsLinkRequired)
+    {
+        <partial name="Partials/LinkRequired/_LinkRequiredFlow" />
+    }
+    else
+    {
+        <partial name="Partials/Authentication/_AuthenticationFlow" />
+    }
+</section>

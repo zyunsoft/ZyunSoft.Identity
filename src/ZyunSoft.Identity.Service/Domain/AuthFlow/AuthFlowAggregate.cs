@@ -1,7 +1,7 @@
 using ZyunSoft.Identity.Service.Domain.AuthFlow.Enums;
 using ZyunSoft.Identity.Service.Domain.AuthFlow.Exceptions;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
 using ZyunSoft.Identity.Service.Domain.AuthFlow.ValueObjects.Secret;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Id;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.IpAddress;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;

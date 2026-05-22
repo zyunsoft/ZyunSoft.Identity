@@ -27,12 +27,6 @@ WebApplication app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-	var isDotNetWatch = Environment.GetEnvironmentVariable("DOTNET_WATCH") == "1";
-	if (isDotNetWatch)
-	{
-		_ = app.UseViteDevelopmentServer(false);
-	}
-
 	_ = app.UseSwagger();
 	_ = app.UseSwaggerUI();
 }

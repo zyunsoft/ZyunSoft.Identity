@@ -1,0 +1,47 @@
+@model ZyunSoft.Identity.Service.Presentation.Http.Razor.Pages.Auth.IndexModel
+
+@{
+    var currentNickname = ViewData["Nickname"] as string ?? string.Empty;
+    var hasNicknameTakenError = Model.HasNicknameTakenError;
+    ViewData["FlowPill"] = "Реєстрація";
+    ViewData["FlowTitle"] = "Оберіть nickname";
+    ViewData["FlowDescription"] = "Введіть nickname і перейдіть до наступного кроку.";
+}
+
+<div class="surface-card">
+    <div class="space-y-5">
+        <partial name="Partials/Shared/_FlowHeader" />
+
+        <form class="surface-panel" method="get" asp-page="/Auth/Index">
+            <input type="hidden" name="type" value="registration-provider" />
+            <label class="surface-label" for="register-name">Nickname</label>
+            <input id="register-name"
+                   name="nickname"
+                   value="@currentNickname"
+                   class="surface-input @(hasNicknameTakenError ? "surface-input--error" : string.Empty)"
+                   type="text"
+                   placeholder="zyunsoft"
+                   aria-invalid="@(hasNicknameTakenError.ToString().ToLowerInvariant())" />
+            @if (hasNicknameTakenError)
+            {
+                <div class="mt-3 surface-error" role="alert">
+                    <div class="surface-error-head">
+                        <iconify-icon icon="mdi:alert-circle-outline" class="surface-error-icon"></iconify-icon>
+                        <span>Помилка</span>
+                    </div>
+                    <p>
+                        Цей nickname вже зайнятий. Спробуйте інший.
+                    </p>
+                </div>
+            }
+            <div class="mt-4 flex flex-wrap gap-3">
+                <button type="submit" class="action-primary">Продовжити</button>
+                <a asp-page="/Auth/Index"
+                   asp-route-type="authentication"
+                   class="action-secondary-inline">
+                    Назад до авторизації
+                </a>
+            </div>
+        </form>
+    </div>
+</div>

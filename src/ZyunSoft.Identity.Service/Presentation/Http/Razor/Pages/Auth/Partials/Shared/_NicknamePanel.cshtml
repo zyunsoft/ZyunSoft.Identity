@@ -1,0 +1,26 @@
+@{
+    var currentNickname = ViewData["Nickname"] as string ?? "zyunsoft";
+    var nicknameActionType = ViewData["NicknameActionType"] as string;
+    var nicknameActionLabel = ViewData["NicknameActionLabel"] as string ?? string.Empty;
+}
+
+<div class="surface-panel">
+    <div class="space-y-4">
+        <div>
+            <p class="surface-label">Nickname</p>
+            <p class="surface-value">@currentNickname</p>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(nicknameActionType))
+        {
+            <div class="flex flex-wrap gap-3">
+                <a asp-page="/Auth/Index"
+                   asp-route-type="@nicknameActionType"
+                   asp-route-nickname="@currentNickname"
+                   class="action-secondary-inline">
+                    @nicknameActionLabel
+                </a>
+            </div>
+        }
+    </div>
+</div>

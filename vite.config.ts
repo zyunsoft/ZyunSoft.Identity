@@ -30,7 +30,6 @@ export default defineConfig({
 		rollupOptions: {
 			input: [
 				"./src/frontend/main.ts",
-				"./src/frontend/pages/home/index.ts",
 			],
 			output: {
 				assetFileNames: "[name]-[hash][extname]",
