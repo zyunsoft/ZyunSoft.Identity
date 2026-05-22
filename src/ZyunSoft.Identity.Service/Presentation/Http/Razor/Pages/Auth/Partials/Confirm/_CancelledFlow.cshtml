@@ -1,0 +1,25 @@
+@model ZyunSoft.Identity.Service.Presentation.Http.Razor.Pages.Auth.IndexModel
+
+@{
+    ViewData["FlowPill"] = "Авторизація";
+    ViewData["FlowTitle"] = "Авторизацію скасовано";
+    ViewData["FlowDescription"] = "Повернення до попереднього стану без підтвердження входу.";
+}
+
+<div class="surface-card">
+    <div class="space-y-5">
+        <partial name="Partials/Shared/_FlowHeader" />
+        <partial name="Partials/Shared/_NicknamePanel" />
+
+        <div class="surface-note space-y-3">
+            <p class="surface-label">Статус</p>
+            <p class="surface-text">Нічого не змінилося, можна спробувати ще раз.</p>
+            <div class="flex flex-wrap gap-3">
+                <a asp-page="/Profile/Index"
+                   class="action-primary">
+                    До профілю
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

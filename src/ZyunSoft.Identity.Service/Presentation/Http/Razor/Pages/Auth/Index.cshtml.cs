@@ -7,38 +7,51 @@ namespace ZyunSoft.Identity.Service.Presentation.Http.Razor.Pages.Auth;
 public sealed class IndexModel : PageModel
 {
 	private const string AuthenticationType = "authentication";
+	private const string ConfirmType = "confirm";
+	private const string ConfirmedType = "confirmed";
+	private const string CancelledType = "cancelled";
 	private const string RegistrationType = "registration";
 	private const string RegistrationProviderType = "registration-provider";
 	private const string LinkRequiredType = "link-required";
 
 	public string FlowType { get; private set; } = AuthenticationType;
 	public string? Nickname { get; private set; }
+	public string? ConfirmationCode { get; private set; }
 	public string? ErrorCode { get; private set; }
+	public bool IsTwoFactorEnabled { get; private set; }
 	public IReadOnlyList<SignInMethodViewModel> SignInMethods { get; private set; } = [];
 
 	public bool IsAuthentication => FlowType == AuthenticationType;
+	public bool IsConfirm => FlowType == ConfirmType;
+	public bool IsConfirmed => FlowType == ConfirmedType;
+	public bool IsCancelled => FlowType == CancelledType;
 	public bool IsRegistration => FlowType == RegistrationType;
 	public bool IsRegistrationProvider => FlowType == RegistrationProviderType;
 	public bool IsLinkRequired => FlowType == LinkRequiredType;
 	public bool HasNicknameTakenError => ErrorCode == "nickname-taken";
+	public bool HasTwoFactorInvalidError => ErrorCode is "twofa-invalid" or "2fa-invalid";
 
-	public void OnGet(string? type = null, string? nickname = null, string? error = null)
+	public void OnGet(string? type = null, string? nickname = null, string? code = null, bool? twofa = null, string? error = null)
 	{
 		if (string.IsNullOrWhiteSpace(type))
 		{
 			Nickname = NormalizeNickname(nickname);
+			ConfirmationCode = NormalizeCode(code);
+			IsTwoFactorEnabled = twofa ?? false;
 			ErrorCode = NormalizeErrorCode(error);
 			SignInMethods = BuildSignInMethods();
 			return;
 		}
 
 		var normalizedType = type.Trim().ToLowerInvariant();
-		if (normalizedType is AuthenticationType or RegistrationType or RegistrationProviderType or LinkRequiredType)
+		if (normalizedType is AuthenticationType or ConfirmType or ConfirmedType or CancelledType or RegistrationType or RegistrationProviderType or LinkRequiredType)
 		{
 			FlowType = normalizedType;
 		}
 
 		Nickname = NormalizeNickname(nickname);
+		ConfirmationCode = NormalizeCode(code);
+		IsTwoFactorEnabled = twofa ?? false;
 		ErrorCode = NormalizeErrorCode(error);
 		SignInMethods = BuildSignInMethods();
 	}
@@ -51,6 +64,16 @@ public sealed class IndexModel : PageModel
 		}
 
 		return nickname.Trim();
+	}
+
+	private static string? NormalizeCode(string? code)
+	{
+		if (string.IsNullOrWhiteSpace(code))
+		{
+			return null;
+		}
+
+		return code.Trim();
 	}
 
 	private static string? NormalizeErrorCode(string? errorCode)
@@ -67,30 +90,30 @@ public sealed class IndexModel : PageModel
 	{
 		return
 		[
-						new SignInMethodViewModel
-						{
-								Name = "Discord",
-								Icon = "fa-brands:discord",
-								Description = "Вхід через Discord.",
-								IsRequired = true,
-								IsConnected = true
-						},
-						new SignInMethodViewModel
-						{
-								Name = "Telegram",
-								Icon = "mdi:telegram",
-								Description = "Вхід через Telegram.",
-								IsRequired = true,
-								IsConnected = false
-						},
-						new SignInMethodViewModel
-						{
-								Name = "Google",
-								Icon = "logos:google-icon",
-								Description = "Додатковий спосіб входу.",
-								IsRequired = false,
-								IsConnected = true
-						}
+			new SignInMethodViewModel
+			{
+				Name = "Discord",
+				Icon = "fa-brands:discord",
+				Description = "Вхід через Discord.",
+				IsRequired = true,
+				IsConnected = true
+			},
+			new SignInMethodViewModel
+			{
+				Name = "Telegram",
+				Icon = "mdi:telegram",
+				Description = "Вхід через Telegram.",
+				IsRequired = true,
+				IsConnected = false
+			},
+			new SignInMethodViewModel
+			{
+				Name = "Google",
+				Icon = "logos:google-icon",
+				Description = "Додатковий спосіб входу.",
+				IsRequired = false,
+				IsConnected = true
+			}
 		];
 	}
 }

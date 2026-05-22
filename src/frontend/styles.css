@@ -58,7 +58,7 @@
 	}
 
 	.surface-context {
-		@apply mb-5 rounded-[1.25rem] border border-white/10 bg-white/5 px-5 py-4 shadow-lg shadow-black/20 backdrop-blur-2xl;
+		@apply mb-5 rounded-3xl border border-white/10 bg-white/5 px-5 py-4 shadow-lg shadow-black/20 backdrop-blur-2xl;
 	}
 
 	.surface-context-head {
@@ -78,7 +78,7 @@
 	}
 
 	.surface-card {
-		@apply rounded-4xl border border-white/10 bg-slate-950/60 p-5 shadow-2xl shadow-black/30 backdrop-blur-2xl sm:p-6;
+		@apply rounded-3xl border border-white/10 bg-slate-950/60 p-5 shadow-2xl shadow-black/30 backdrop-blur-2xl sm:p-6;
 	}
 
 	.surface-hero {
@@ -148,7 +148,7 @@
 	}
 
 	.option-icon {
-		@apply grid h-12 w-12 shrink-0 place-items-center rounded-[0.85rem] border bg-slate-950/70 text-cyan-200 shadow-inner shadow-black/30;
+		@apply grid h-12 w-12 shrink-0 place-items-center rounded-2xl border bg-slate-950/70 text-cyan-200 shadow-inner shadow-black/30;
 	}
 
 	.option-icon--discord {
@@ -196,11 +196,11 @@
 	}
 
 	.surface-note {
-		@apply rounded-2xl border border-white/10 bg-white/5 p-4;
+		@apply rounded-3xl border border-white/10 bg-white/5 p-4;
 	}
 
 	.surface-error {
-		@apply rounded-2xl border border-rose-400/20 bg-linear-to-br from-rose-500/18 via-rose-500/10 to-slate-950/40 px-4 py-3 text-sm leading-6 text-rose-100 shadow-lg shadow-rose-950/20 ring-1 ring-inset ring-rose-400/10;
+		@apply rounded-3xl border border-rose-400/20 bg-linear-to-br from-rose-500/18 via-rose-500/10 to-slate-950/40 px-4 py-3 text-sm leading-6 text-rose-100 shadow-lg shadow-rose-950/20 ring-1 ring-inset ring-rose-400/10;
 	}
 
 	.surface-error-head {
