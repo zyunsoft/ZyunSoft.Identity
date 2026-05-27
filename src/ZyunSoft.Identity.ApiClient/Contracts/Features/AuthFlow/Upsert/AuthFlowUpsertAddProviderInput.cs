@@ -1,4 +1,4 @@
-namespace ZyunSoft.Identity.Contracts.Features.AuthFlow.Upsert;
+namespace ZyunSoft.Identity.ApiClient.Contracts.Features.AuthFlow.Upsert;
 
 /// <summary>
 /// Вхідні дані для upsert auth flow додавання провайдера.

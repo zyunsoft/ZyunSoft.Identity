@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ZyunSoft.Identity.Contracts\ZyunSoft.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\ZyunSoft.Identity.ApiClient\ZyunSoft.Identity.ApiClient.csproj" />
   </ItemGroup>
 
   <Target Name="BuildFrontendAssets"

@@ -1,6 +1,6 @@
-using ZyunSoft.Identity.Contracts.Dtos.Project;
+using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Project;
 
-namespace ZyunSoft.Identity.Contracts.Features.Auth.ByProject;
+namespace ZyunSoft.Identity.ApiClient.Contracts.Features.Auth.ByProject;
 
 /// <summary>
 /// Результат автентифікації проєкта.

@@ -1,8 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <Description>Shared contracts for ZyunSoft.Identity.</Description>
-    <PackageId>ZyunSoft.Identity.Contracts</PackageId>
-    <Version>0.1.0</Version>
-    <IsPackable>true</IsPackable>
-  </PropertyGroup>
-</Project>

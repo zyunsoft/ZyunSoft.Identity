@@ -1,4 +1,4 @@
-namespace ZyunSoft.Identity.Contracts.Dtos.Project;
+namespace ZyunSoft.Identity.ApiClient.Contracts.Dtos.Project;
 
 /// <summary>
 /// Дані проєкта.

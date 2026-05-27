@@ -1,4 +1,4 @@
-namespace ZyunSoft.Identity.Contracts.Features.Auth.ByProject;
+namespace ZyunSoft.Identity.ApiClient.Contracts.Features.Auth.ByProject;
 
 /// <summary>
 /// Вхідні дані для автентифікації проєкта.

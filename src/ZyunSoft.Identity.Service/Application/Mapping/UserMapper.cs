@@ -1,4 +1,4 @@
-using ZyunSoft.Identity.Contracts.Dtos.User;
+using ZyunSoft.Identity.ApiClient.Contracts.Dtos.User;
 
 namespace ZyunSoft.Identity.Service.Application.Mapping;
 

@@ -1,4 +1,4 @@
-using ZyunSoft.Identity.Contracts.Features.Auth.ByProject;
+using ZyunSoft.Identity.ApiClient.Contracts.Features.Auth.ByProject;
 using ZyunSoft.Identity.Service.Application.Mapping;
 using ZyunSoft.Identity.Service.Domain.Auth.Services;
 

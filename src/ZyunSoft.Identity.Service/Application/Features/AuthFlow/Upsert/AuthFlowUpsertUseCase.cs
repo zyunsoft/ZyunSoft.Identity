@@ -1,4 +1,4 @@
-using ZyunSoft.Identity.Contracts.Features.AuthFlow.Upsert;
+using ZyunSoft.Identity.ApiClient.Contracts.Features.AuthFlow.Upsert;
 using ZyunSoft.Identity.Service.Domain.AuthFlow.Enums;
 using ZyunSoft.Identity.Service.Domain.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;

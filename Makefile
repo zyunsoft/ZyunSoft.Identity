@@ -80,7 +80,5 @@ service-down:
 client-publish: $(DEV_UP_DEPS)
 	mkdir -p ./.packages
 	rm -f ./.packages/*.nupkg
-	$(DEV_RUN) 'dotnet pack src/ZyunSoft.Identity.Contracts/ZyunSoft.Identity.Contracts.csproj -c Release -o $(DEV_WORKDIR)/.packages'
 	$(DEV_RUN) 'dotnet pack src/ZyunSoft.Identity.ApiClient/ZyunSoft.Identity.ApiClient.csproj -c Release -o $(DEV_WORKDIR)/.packages'
-	$(DEV_RUN) 'dotnet nuget push "$(DEV_WORKDIR)/.packages/ZyunSoft.Identity.Contracts.*.nupkg" --source "$(NUGET_SOURCE)" --api-key "$(NUGET_API_KEY)" --skip-duplicate'
 	$(DEV_RUN) 'dotnet nuget push "$(DEV_WORKDIR)/.packages/ZyunSoft.Identity.ApiClient.*.nupkg" --source "$(NUGET_SOURCE)" --api-key "$(NUGET_API_KEY)" --skip-duplicate'

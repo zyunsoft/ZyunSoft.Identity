@@ -15,6 +15,7 @@ public sealed class IndexModel : PageModel
 	private const string LinkRequiredType = "link-required";
 
 	public string FlowType { get; private set; } = AuthenticationType;
+	public Guid? Uuid { get; private set; }
 	public string? Nickname { get; private set; }
 	public string? ConfirmationCode { get; private set; }
 	public string? ErrorCode { get; private set; }
@@ -31,8 +32,10 @@ public sealed class IndexModel : PageModel
 	public bool HasNicknameTakenError => ErrorCode == "nickname-taken";
 	public bool HasTwoFactorInvalidError => ErrorCode is "twofa-invalid" or "2fa-invalid";
 
-	public void OnGet(string? type = null, string? nickname = null, string? code = null, bool? twofa = null, string? error = null)
+	public void OnGet(Guid? uuid = null, string? type = null, string? nickname = null, string? code = null, bool? twofa = null, string? error = null)
 	{
+		Uuid = uuid;
+
 		if (string.IsNullOrWhiteSpace(type))
 		{
 			Nickname = NormalizeNickname(nickname);
