@@ -1,4 +1,4 @@
-namespace ZyunSoft.Identity.Contracts.Dtos;
+namespace ZyunSoft.Identity.Contracts.Dtos.Session;
 
 /// <summary>
 /// Дані сесії.

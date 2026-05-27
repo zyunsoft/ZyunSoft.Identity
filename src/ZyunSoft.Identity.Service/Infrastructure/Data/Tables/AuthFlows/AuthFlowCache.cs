@@ -4,7 +4,6 @@ using Microsoft.Extensions.Options;
 
 using StackExchange.Redis;
 
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Id;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.IpAddress;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Shared;
 

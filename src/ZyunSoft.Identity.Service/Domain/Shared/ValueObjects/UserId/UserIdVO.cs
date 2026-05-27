@@ -1,4 +1,6 @@
-namespace ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Id;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Id;
+
+namespace ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.UserId;
 
 /// <summary>
 /// Ідентифікатор користувача.

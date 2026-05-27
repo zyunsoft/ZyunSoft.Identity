@@ -1,9 +1,11 @@
-namespace ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Uuid;
+
+namespace ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectExternalId;
 
 /// <summary>
 /// Зовнішній UUID ідентифікатор проєкта.
 /// </summary>
-public sealed record ProjectExternalIdVO : ExternalIdVO
+public sealed record ProjectExternalIdVO : UuidVO
 {
 	/// <summary>
 	/// Створює зовнішній UUID ідентифікатор проєкта.

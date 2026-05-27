@@ -1,5 +1,3 @@
-using ZyunSoft.Identity.Service.Domain.AuthFlow;
-
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.AuthFlows.Extensions;
 
 /// <summary>

@@ -9,15 +9,14 @@ services:
         required: false
     labels:
       - traefik.enable=true
-      - traefik.constraint-label=platform
       - traefik.docker.network=${NETWORK_NAME}
       - traefik.http.routers.platform-identity.rule=Host(`${IDENTITY_HOST}`)
-      - traefik.http.routers.platform-identity.entrypoints=web
+      - traefik.http.routers.platform-identity.entrypoints=http
       - traefik.http.routers.platform-identity.service=platform-identity
       - traefik.http.routers.platform-identity-secure.rule=Host(`${IDENTITY_HOST}`)
-      - traefik.http.routers.platform-identity-secure.entrypoints=websecure
+      - traefik.http.routers.platform-identity-secure.entrypoints=https
       - traefik.http.routers.platform-identity-secure.tls=true
-      - traefik.http.routers.platform-identity-secure.tls.certresolver=le
+      - traefik.http.routers.platform-identity-secure.tls.certresolver=letsencrypt
       - traefik.http.routers.platform-identity-secure.service=platform-identity
       - traefik.http.services.platform-identity.loadbalancer.server.port=8080
     networks:

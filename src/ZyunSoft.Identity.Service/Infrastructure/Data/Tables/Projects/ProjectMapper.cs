@@ -1,10 +1,8 @@
-using ZyunSoft.Identity.Service.Domain.Project;
+using ZyunSoft.Identity.Service.Domain.Project.Entities.AuthDelivery;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Name;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.RequiredProviders;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Fingerprint;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Id;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Projects;
 
@@ -28,7 +26,8 @@ internal static class ProjectMapper
 			new ProjectNameVO(model.Name),
 			new UserIdVO(model.OwnerId),
 			new FingerprintVO(model.Fingerprint),
-			new ProjectRequiredProvidersVO((Provider)model.RequiredProviders));
+			new ProjectRequiredProvidersVO((Provider)model.RequiredProviders),
+			ProjectAuthDeliveryEntity.CreateDisabled());
 	}
 
 	/// <summary>

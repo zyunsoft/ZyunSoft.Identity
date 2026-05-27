@@ -1,4 +1,4 @@
-namespace ZyunSoft.Identity.Contracts.Dtos;
+namespace ZyunSoft.Identity.Contracts.Dtos.User;
 
 /// <summary>
 /// Дані користувача.

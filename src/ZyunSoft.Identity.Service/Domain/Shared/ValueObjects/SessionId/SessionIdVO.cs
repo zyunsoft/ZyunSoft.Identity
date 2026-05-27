@@ -1,9 +1,11 @@
-namespace ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Uuid;
+
+namespace ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.SessionId;
 
 /// <summary>
 /// Ідентифікатор сесії.
 /// </summary>
-public sealed record SessionIdVO : ExternalIdVO
+public sealed record SessionIdVO : UuidVO
 {
 	/// <summary>
 	/// Створює ідентифікатор сесії.

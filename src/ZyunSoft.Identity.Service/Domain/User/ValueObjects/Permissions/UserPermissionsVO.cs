@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using ZyunSoft.Identity.Service.Domain.Shared.Helpers;
+using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Permissions.Enums;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Permissions.Exceptions;
 
 namespace ZyunSoft.Identity.Service.Domain.User.ValueObjects.Permissions;
@@ -13,16 +14,16 @@ public sealed record UserPermissionsVO
 	/// <summary>
 	/// Значення прав користувача.
 	/// </summary>
-	public UserPermissions Value { get; }
+	public UserAccessRight Value { get; }
 
 	/// <summary>
 	/// Створює набір прав користувача.
 	/// </summary>
 	/// <param name="value">Значення доступів.</param>
 	/// <exception cref="PermissionsInvalidException">Виникає, коли значення містить невідомі біти.</exception>
-	public UserPermissionsVO(UserPermissions value = UserPermissions.None)
+	public UserPermissionsVO(UserAccessRight value = UserAccessRight.None)
 	{
-		if (!FlagsHelper.HasOnlyKnownBits(value, UserPermissions.ManageProjects))
+		if (!FlagsHelper.HasOnlyKnownBits(value, UserAccessRight.ManageProjects))
 		{
 			throw new PermissionsInvalidException();
 		}
@@ -44,11 +45,11 @@ public sealed record UserPermissionsVO
 	/// </summary>
 	/// <param name="permission">Потрібне право.</param>
 	/// <returns>True, якщо право є.</returns>
-	public bool Has(UserPermissions permission)
+	public bool Has(UserAccessRight permission)
 	{
-		if (permission == UserPermissions.None)
+		if (permission == UserAccessRight.None)
 		{
-			return Value == UserPermissions.None;
+			return Value == UserAccessRight.None;
 		}
 
 		return FlagsHelper.Contains(Value, permission);
@@ -60,6 +61,6 @@ public sealed record UserPermissionsVO
 	/// <returns>True, якщо доступ є.</returns>
 	public bool CanManageProjects()
 	{
-		return Has(UserPermissions.ManageProjects);
+		return Has(UserAccessRight.ManageProjects);
 	}
 }

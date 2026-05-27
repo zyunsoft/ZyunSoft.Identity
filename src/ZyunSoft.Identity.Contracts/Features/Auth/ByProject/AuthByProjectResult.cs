@@ -1,4 +1,4 @@
-using ZyunSoft.Identity.Contracts.Dtos;
+using ZyunSoft.Identity.Contracts.Dtos.Project;
 
 namespace ZyunSoft.Identity.Contracts.Features.Auth.ByProject;
 

@@ -1,8 +1,9 @@
+using ZyunSoft.Identity.Service.Domain.Project.Entities.AuthDelivery;
+using ZyunSoft.Identity.Service.Domain.Project.Entities.AuthDelivery.ValueObjects.Broker;
+using ZyunSoft.Identity.Service.Domain.Project.Entities.AuthDelivery.ValueObjects.Webhook;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Name;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.RequiredProviders;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Fingerprint;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Id;
 
 namespace ZyunSoft.Identity.Service.Domain.Project;
 
@@ -41,13 +42,19 @@ public sealed class ProjectAggregate
 	/// </summary>
 	public ProjectRequiredProvidersVO RequiredProviders { get; private set; }
 
+	/// <summary>
+	/// Налаштування доставки результатів авторизації для проєкта.
+	/// </summary>
+	public ProjectAuthDeliveryEntity AuthDelivery { get; private set; }
+
 	internal ProjectAggregate(
 		ProjectIdVO id,
 		ProjectExternalIdVO externalId,
 		ProjectNameVO name,
 		UserIdVO ownerId,
 		FingerprintVO fingerprint,
-		ProjectRequiredProvidersVO requiredProviders)
+		ProjectRequiredProvidersVO requiredProviders,
+		ProjectAuthDeliveryEntity authDelivery)
 	{
 		ArgumentNullException.ThrowIfNull(id);
 		ArgumentNullException.ThrowIfNull(externalId);
@@ -55,6 +62,7 @@ public sealed class ProjectAggregate
 		ArgumentNullException.ThrowIfNull(ownerId);
 		ArgumentNullException.ThrowIfNull(fingerprint);
 		ArgumentNullException.ThrowIfNull(requiredProviders);
+		ArgumentNullException.ThrowIfNull(authDelivery);
 
 		Id = id;
 		ExternalId = externalId;
@@ -62,6 +70,7 @@ public sealed class ProjectAggregate
 		OwnerId = ownerId;
 		Fingerprint = fingerprint;
 		RequiredProviders = requiredProviders;
+		AuthDelivery = authDelivery;
 	}
 
 	/// <summary>
@@ -71,12 +80,14 @@ public sealed class ProjectAggregate
 	/// <param name="ownerId">Ідентифікатор власника проєкта.</param>
 	/// <param name="fingerprint">Фінгерпрінт проєкта.</param>
 	/// <param name="requiredProviders">Обов'язкові провайдери для проєкта.</param>
+	/// <param name="authDelivery">Налаштування доставки результатів авторизації для проєкта.</param>
 	/// <returns>Новий агрегат проєкта.</returns>
 	public static ProjectAggregate Create(
-	ProjectNameVO name,
-	UserIdVO ownerId,
-	FingerprintVO fingerprint,
-	ProjectRequiredProvidersVO requiredProviders)
+		ProjectNameVO name,
+		UserIdVO ownerId,
+		FingerprintVO fingerprint,
+		ProjectRequiredProvidersVO requiredProviders,
+		ProjectAuthDeliveryEntity? authDelivery = null)
 	{
 		return new ProjectAggregate(
 			id: new ProjectIdVO(),
@@ -84,7 +95,8 @@ public sealed class ProjectAggregate
 			name,
 			ownerId,
 			fingerprint,
-			requiredProviders);
+			requiredProviders,
+			authDelivery ?? ProjectAuthDeliveryEntity.CreateDisabled());
 	}
 
 	/// <summary>
@@ -125,5 +137,33 @@ public sealed class ProjectAggregate
 	{
 		ArgumentNullException.ThrowIfNull(requiredProviders);
 		RequiredProviders = requiredProviders;
+	}
+
+	/// <summary>
+	/// Налаштовує доставку результатів авторизації через webhook.
+	/// </summary>
+	/// <param name="webhook">Webhook-налаштування.</param>
+	public void ConfigureAuthDeliveryWebhook(ProjectAuthDeliveryWebhookVO webhook)
+	{
+		ArgumentNullException.ThrowIfNull(webhook);
+		AuthDelivery.ConfigureWebhook(webhook);
+	}
+
+	/// <summary>
+	/// Налаштовує доставку результатів авторизації через брокер повідомлень.
+	/// </summary>
+	/// <param name="broker">Налаштування брокера повідомлень.</param>
+	public void ConfigureAuthDeliveryBroker(ProjectAuthDeliveryBrokerVO broker)
+	{
+		ArgumentNullException.ThrowIfNull(broker);
+		AuthDelivery.ConfigureBroker(broker);
+	}
+
+	/// <summary>
+	/// Вимикає доставку результатів авторизації.
+	/// </summary>
+	public void DisableAuthDelivery()
+	{
+		AuthDelivery.Disable();
 	}
 }

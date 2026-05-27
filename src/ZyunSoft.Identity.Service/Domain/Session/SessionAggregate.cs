@@ -1,8 +1,6 @@
 using ZyunSoft.Identity.Service.Domain.Session.Exceptions;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Fingerprint;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Id;
 
 namespace ZyunSoft.Identity.Service.Domain.Session;
 

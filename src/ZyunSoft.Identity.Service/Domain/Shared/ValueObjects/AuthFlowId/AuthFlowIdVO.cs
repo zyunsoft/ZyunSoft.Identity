@@ -1,9 +1,11 @@
-namespace ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Uuid;
+
+namespace ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.AuthFlowId;
 
 /// <summary>
 /// Ідентифікатор auth flow.
 /// </summary>
-public sealed record AuthFlowIdVO : ExternalIdVO
+public sealed record AuthFlowIdVO : UuidVO
 {
 	/// <summary>
 	/// Створює ідентифікатор auth flow.

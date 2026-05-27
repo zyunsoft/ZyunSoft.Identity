@@ -16,24 +16,23 @@ services:
         required: false
     labels:
       - traefik.enable=true
-      - traefik.constraint-label=platform
       - traefik.docker.network=${NETWORK_NAME}
       - traefik.http.routers.platform-identity-dev.rule=Host(`${DEV_IDENTITY_HOST}`)
-      - traefik.http.routers.platform-identity-dev.entrypoints=web
+      - traefik.http.routers.platform-identity-dev.entrypoints=http
       - traefik.http.routers.platform-identity-dev.service=platform-identity-dev
       - traefik.http.routers.platform-identity-dev-secure.rule=Host(`${DEV_IDENTITY_HOST}`)
-      - traefik.http.routers.platform-identity-dev-secure.entrypoints=websecure
+      - traefik.http.routers.platform-identity-dev-secure.entrypoints=https
       - traefik.http.routers.platform-identity-dev-secure.tls=true
-      - traefik.http.routers.platform-identity-dev-secure.tls.certresolver=le
+      - traefik.http.routers.platform-identity-dev-secure.tls.certresolver=letsencrypt
       - traefik.http.routers.platform-identity-dev-secure.service=platform-identity-dev
       - traefik.http.services.platform-identity-dev.loadbalancer.server.port=8080
       - traefik.http.routers.platform-identity-vite-dev.rule=Host(`${Vite__Server__Host}`)
-      - traefik.http.routers.platform-identity-vite-dev.entrypoints=web
+      - traefik.http.routers.platform-identity-vite-dev.entrypoints=http
       - traefik.http.routers.platform-identity-vite-dev.service=platform-identity-vite-dev
       - traefik.http.routers.platform-identity-vite-dev-secure.rule=Host(`${Vite__Server__Host}`)
-      - traefik.http.routers.platform-identity-vite-dev-secure.entrypoints=websecure
+      - traefik.http.routers.platform-identity-vite-dev-secure.entrypoints=https
       - traefik.http.routers.platform-identity-vite-dev-secure.tls=true
-      - traefik.http.routers.platform-identity-vite-dev-secure.tls.certresolver=le
+      - traefik.http.routers.platform-identity-vite-dev-secure.tls.certresolver=letsencrypt
       - traefik.http.routers.platform-identity-vite-dev-secure.service=platform-identity-vite-dev
       - traefik.http.services.platform-identity-vite-dev.loadbalancer.server.port=5173
     stdin_open: true

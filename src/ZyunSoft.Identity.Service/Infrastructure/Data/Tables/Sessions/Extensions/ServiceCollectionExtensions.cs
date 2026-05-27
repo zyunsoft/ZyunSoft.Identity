@@ -1,5 +1,3 @@
-using ZyunSoft.Identity.Service.Domain.Session;
-
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Sessions.Extensions;
 
 /// <summary>

@@ -1,8 +1,6 @@
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Id;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
-using ZyunSoft.Identity.Service.Domain.User;
 using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Permissions;
+using ZyunSoft.Identity.Service.Domain.User.ValueObjects.Permissions.Enums;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Users.Models;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Users.Mapping;
@@ -25,7 +23,7 @@ internal static class UserMapper
 			new UserIdVO(model.Id),
 			new UserExternalIdVO(model.ExternalId),
 			new NicknameVO(model.Nickname),
-			new UserPermissionsVO((UserPermissions)model.Permissions),
+			new UserPermissionsVO((UserAccessRight)model.Permissions),
 			model.ExternalAccounts.Select(UserExternalAccountMapper.ToDomain));
 	}
 

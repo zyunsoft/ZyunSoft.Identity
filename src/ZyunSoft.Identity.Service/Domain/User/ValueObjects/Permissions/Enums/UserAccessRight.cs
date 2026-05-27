@@ -1,10 +1,10 @@
-namespace ZyunSoft.Identity.Service.Domain.User.ValueObjects.Permissions;
+namespace ZyunSoft.Identity.Service.Domain.User.ValueObjects.Permissions.Enums;
 
 /// <summary>
 /// Права користувача до проєктів.
 /// </summary>
 [Flags]
-public enum UserPermissions : long
+public enum UserAccessRight : long
 {
 	/// <summary>
 	/// Без доступу.

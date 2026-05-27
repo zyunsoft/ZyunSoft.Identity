@@ -3,10 +3,7 @@ using Dapper;
 using Npgsql;
 
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ExternalId;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Id;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
-using ZyunSoft.Identity.Service.Domain.User;
 using ZyunSoft.Identity.Service.Domain.User.Exceptions;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Shared;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Users.Mapping;
