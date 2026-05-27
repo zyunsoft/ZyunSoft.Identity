@@ -1,5 +1,6 @@
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Project;
 using ZyunSoft.Identity.Service.Domain.Project;
+using ZyunSoft.Identity.Service.Domain.Shared.Enums;
 
 namespace ZyunSoft.Identity.Service.Application.Mapping;
 
@@ -12,8 +13,9 @@ internal static class ProjectMapper
 	/// Перетворює доменний проєкт у DTO.
 	/// </summary>
 	/// <param name="project">Доменний агрегат проєкта.</param>
+	/// <param name="language">Мова текстових полів.</param>
 	/// <returns>DTO проєкта.</returns>
-	internal static ProjectDto ToDto(ProjectAggregate project)
+	internal static ProjectDto ToDto(ProjectAggregate project, Language language)
 	{
 		ArgumentNullException.ThrowIfNull(project);
 
@@ -21,7 +23,8 @@ internal static class ProjectMapper
 			project.Id.Value,
 			project.ExternalId.Value,
 			project.OwnerId.Value,
-			project.Name.Value,
+			project.GetName(language).Value,
+			project.GetDescription(language).Value,
 			(long)project.RequiredProviders.Value);
 	}
 }

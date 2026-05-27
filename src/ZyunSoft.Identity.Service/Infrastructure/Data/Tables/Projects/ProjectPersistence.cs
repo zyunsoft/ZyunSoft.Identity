@@ -23,6 +23,7 @@ internal sealed class ProjectPersistence(
 			external_id AS ExternalId,
 			owner_id AS OwnerId,
 			name AS Name,
+			description AS Description,
 			fingerprint AS Fingerprint,
 			required_providers AS RequiredProviders
 		FROM projects
@@ -35,6 +36,7 @@ internal sealed class ProjectPersistence(
 			external_id AS ExternalId,
 			owner_id AS OwnerId,
 			name AS Name,
+			description AS Description,
 			fingerprint AS Fingerprint,
 			required_providers AS RequiredProviders
 		FROM projects
@@ -45,6 +47,7 @@ internal sealed class ProjectPersistence(
 		INSERT INTO projects (
 			external_id,
 			name,
+			description,
 			owner_id,
 			fingerprint,
 			required_providers
@@ -52,12 +55,14 @@ internal sealed class ProjectPersistence(
 		VALUES (
 			@ExternalId,
 			@Name,
+			@Description,
 			@OwnerId,
 			@Fingerprint,
 			@RequiredProviders
 		)
 		ON CONFLICT (external_id) DO UPDATE SET
 			name = EXCLUDED.name,
+			description = EXCLUDED.description,
 			owner_id = EXCLUDED.owner_id,
 			fingerprint = EXCLUDED.fingerprint,
 			required_providers = EXCLUDED.required_providers
@@ -69,6 +74,7 @@ internal sealed class ProjectPersistence(
 			id,
 			external_id,
 			name,
+			description,
 			owner_id,
 			fingerprint,
 			required_providers
@@ -77,6 +83,7 @@ internal sealed class ProjectPersistence(
 			@Id,
 			@ExternalId,
 			@Name,
+			@Description,
 			@OwnerId,
 			@Fingerprint,
 			@RequiredProviders
@@ -84,6 +91,7 @@ internal sealed class ProjectPersistence(
 		ON CONFLICT (id) DO UPDATE SET
 			external_id = EXCLUDED.external_id,
 			name = EXCLUDED.name,
+			description = EXCLUDED.description,
 			owner_id = EXCLUDED.owner_id,
 			fingerprint = EXCLUDED.fingerprint,
 			required_providers = EXCLUDED.required_providers;

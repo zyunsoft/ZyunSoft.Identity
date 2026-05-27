@@ -8,5 +8,6 @@ internal sealed record ProjectModel(
 	Guid ExternalId,
 	long OwnerId,
 	string Name,
+	string Description,
 	string Fingerprint,
 	long RequiredProviders);

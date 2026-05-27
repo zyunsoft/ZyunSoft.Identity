@@ -2,6 +2,7 @@ using ZyunSoft.Identity.ApiClient.Contracts.Features.Auth.ByProject;
 using ZyunSoft.Identity.Service.Application.Mapping;
 using ZyunSoft.Identity.Service.Domain.Auth.Services;
 using ZyunSoft.Identity.Service.Domain.Project;
+using ZyunSoft.Identity.Service.Domain.Shared.Enums;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectExternalId;
 
 namespace ZyunSoft.Identity.Service.Application.Features.Auth.ByProject;
@@ -33,7 +34,7 @@ public sealed class AuthByProjectUseCase(
 		var isAuthenticated = project.Fingerprint.Matches(fingerprint);
 
 		return isAuthenticated
-			? new AuthByProjectResult(true, ProjectMapper.ToDto(project))
+			? new AuthByProjectResult(true, ProjectMapper.ToDto(project, Language.Ukrainian))
 			: new AuthByProjectResult(false);
 	}
 }

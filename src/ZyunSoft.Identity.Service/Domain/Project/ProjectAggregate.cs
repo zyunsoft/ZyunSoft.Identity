@@ -1,8 +1,12 @@
 using ZyunSoft.Identity.Service.Domain.Project.Entities.AuthDelivery;
 using ZyunSoft.Identity.Service.Domain.Project.Entities.AuthDelivery.ValueObjects.Broker;
 using ZyunSoft.Identity.Service.Domain.Project.Entities.AuthDelivery.ValueObjects.Webhook;
+using ZyunSoft.Identity.Service.Domain.Project.Entities.Translation;
+using ZyunSoft.Identity.Service.Domain.Project.Entities.Translation.Exceptions;
+using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Description;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Name;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.RequiredProviders;
+using ZyunSoft.Identity.Service.Domain.Shared.Enums;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Fingerprint;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectExternalId;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectId;
@@ -15,6 +19,8 @@ namespace ZyunSoft.Identity.Service.Domain.Project;
 /// </summary>
 public sealed class ProjectAggregate
 {
+	private readonly List<ProjectTranslationEntity> _translations;
+
 	/// <summary>
 	/// Внутрішній ідентифікатор проєкта.
 	/// </summary>
@@ -24,11 +30,6 @@ public sealed class ProjectAggregate
 	/// Зовнішній UUID ідентифікатор проєкта.
 	/// </summary>
 	public ProjectExternalIdVO ExternalId { get; }
-
-	/// <summary>
-	/// Назва проєкта.
-	/// </summary>
-	public ProjectNameVO Name { get; private set; }
 
 	/// <summary>
 	/// Ідентифікатор власника проєкта.
@@ -50,26 +51,45 @@ public sealed class ProjectAggregate
 	/// </summary>
 	public ProjectAuthDeliveryEntity AuthDelivery { get; private set; }
 
+	/// <summary>
+	/// Локалізовані тексти проєкта.
+	/// </summary>
+	public IReadOnlyCollection<ProjectTranslationEntity> Translations => _translations;
+
 	internal ProjectAggregate(
 		ProjectIdVO id,
 		ProjectExternalIdVO externalId,
-		ProjectNameVO name,
 		UserIdVO ownerId,
 		FingerprintVO fingerprint,
 		ProjectRequiredProvidersVO requiredProviders,
-		ProjectAuthDeliveryEntity authDelivery)
+		ProjectAuthDeliveryEntity authDelivery,
+		IEnumerable<ProjectTranslationEntity> translations)
 	{
 		ArgumentNullException.ThrowIfNull(id);
 		ArgumentNullException.ThrowIfNull(externalId);
-		ArgumentNullException.ThrowIfNull(name);
 		ArgumentNullException.ThrowIfNull(ownerId);
 		ArgumentNullException.ThrowIfNull(fingerprint);
 		ArgumentNullException.ThrowIfNull(requiredProviders);
 		ArgumentNullException.ThrowIfNull(authDelivery);
+		ArgumentNullException.ThrowIfNull(translations);
+
+		_translations = [.. translations];
+		if (_translations.Count == 0)
+		{
+			throw new ProjectTranslationRequiredException();
+		}
+
+		IGrouping<Language, ProjectTranslationEntity>? duplicatedTranslationGroup = _translations
+			.GroupBy(translation => translation.Language)
+			.FirstOrDefault(group => group.Count() > 1);
+
+		if (duplicatedTranslationGroup is not null)
+		{
+			throw new ProjectTranslationDuplicateException(duplicatedTranslationGroup.Key);
+		}
 
 		Id = id;
 		ExternalId = externalId;
-		Name = name;
 		OwnerId = ownerId;
 		Fingerprint = fingerprint;
 		RequiredProviders = requiredProviders;
@@ -79,14 +99,18 @@ public sealed class ProjectAggregate
 	/// <summary>
 	/// Створює новий проєкт.
 	/// </summary>
-	/// <param name="name">Назва проєкта.</param>
+	/// <param name="language">Мова першого перекладу.</param>
+	/// <param name="name">Назва проєкта для першого перекладу.</param>
+	/// <param name="description">Опис проєкта для першого перекладу.</param>
 	/// <param name="ownerId">Ідентифікатор власника проєкта.</param>
 	/// <param name="fingerprint">Фінгерпрінт проєкта.</param>
 	/// <param name="requiredProviders">Обов'язкові провайдери для проєкта.</param>
 	/// <param name="authDelivery">Налаштування доставки результатів авторизації для проєкта.</param>
 	/// <returns>Новий агрегат проєкта.</returns>
 	public static ProjectAggregate Create(
+		Language language,
 		ProjectNameVO name,
+		ProjectDescriptionVO description,
 		UserIdVO ownerId,
 		FingerprintVO fingerprint,
 		ProjectRequiredProvidersVO requiredProviders,
@@ -95,21 +119,63 @@ public sealed class ProjectAggregate
 		return new ProjectAggregate(
 			id: new ProjectIdVO(),
 			ProjectExternalIdVO.NewId(),
-			name,
 			ownerId,
 			fingerprint,
 			requiredProviders,
-			authDelivery ?? ProjectAuthDeliveryEntity.CreateDisabled());
+			authDelivery ?? ProjectAuthDeliveryEntity.CreateDisabled(),
+			[ProjectTranslationEntity.Create(language, name, description)]);
 	}
 
 	/// <summary>
-	/// Змінює назву проєкта.
+	/// Отримує назву проєкта для мови.
 	/// </summary>
-	/// <param name="name">Нова назва проєкта.</param>
-	public void Rename(ProjectNameVO name)
+	/// <param name="language">Мова перекладу.</param>
+	/// <returns>Назва проєкта.</returns>
+	public ProjectNameVO GetName(Language language)
+	{
+		return GetRequiredTranslation(language).Name;
+	}
+
+	/// <summary>
+	/// Отримує опис проєкта для мови.
+	/// </summary>
+	/// <param name="language">Мова перекладу.</param>
+	/// <returns>Опис проєкта.</returns>
+	public ProjectDescriptionVO GetDescription(Language language)
+	{
+		return GetRequiredTranslation(language).Description;
+	}
+
+	/// <summary>
+	/// Встановлює переклад проєкта.
+	/// </summary>
+	/// <param name="language">Мова перекладу.</param>
+	/// <param name="name">Локалізована назва.</param>
+	/// <param name="description">Локалізований опис.</param>
+	public void SetTranslation(Language language, ProjectNameVO name, ProjectDescriptionVO description)
 	{
 		ArgumentNullException.ThrowIfNull(name);
-		Name = name;
+		ArgumentNullException.ThrowIfNull(description);
+
+		ProjectTranslationEntity? translation = FindTranslation(language);
+		if (translation is null)
+		{
+			_translations.Add(ProjectTranslationEntity.Create(language, name, description));
+			return;
+		}
+
+		translation.Rename(name);
+		translation.ChangeDescription(description);
+	}
+
+	private ProjectTranslationEntity GetRequiredTranslation(Language language)
+	{
+		return FindTranslation(language) ?? throw new ProjectTranslationNotFoundException(language);
+	}
+
+	private ProjectTranslationEntity? FindTranslation(Language language)
+	{
+		return _translations.FirstOrDefault(translation => translation.Language == language);
 	}
 
 	/// <summary>

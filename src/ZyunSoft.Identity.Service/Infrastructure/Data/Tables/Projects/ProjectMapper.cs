@@ -1,5 +1,7 @@
 using ZyunSoft.Identity.Service.Domain.Project;
 using ZyunSoft.Identity.Service.Domain.Project.Entities.AuthDelivery;
+using ZyunSoft.Identity.Service.Domain.Project.Entities.Translation;
+using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Description;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Name;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.RequiredProviders;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
@@ -27,11 +29,16 @@ internal static class ProjectMapper
 		return new ProjectAggregate(
 			new ProjectIdVO(model.Id),
 			new ProjectExternalIdVO(model.ExternalId),
-			new ProjectNameVO(model.Name),
 			new UserIdVO(model.OwnerId),
 			new FingerprintVO(model.Fingerprint),
 			new ProjectRequiredProvidersVO((Provider)model.RequiredProviders),
-			ProjectAuthDeliveryEntity.CreateDisabled());
+			ProjectAuthDeliveryEntity.CreateDisabled(),
+			[
+				ProjectTranslationEntity.Create(
+					Language.Ukrainian,
+					new ProjectNameVO(model.Name),
+					new ProjectDescriptionVO(model.Description))
+			]);
 	}
 
 	/// <summary>
@@ -47,7 +54,8 @@ internal static class ProjectMapper
 			project.Id.Value,
 			project.ExternalId.Value,
 			project.OwnerId.Value,
-			project.Name.Value,
+			project.GetName(Language.Ukrainian).Value,
+			project.GetDescription(Language.Ukrainian).Value,
 			project.Fingerprint.Value,
 			(long)project.RequiredProviders.Value);
 	}
