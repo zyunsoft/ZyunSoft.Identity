@@ -1,4 +1,6 @@
 using ZyunSoft.Identity.Service.Domain.Session.Exceptions;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.SessionId;
+
 namespace ZyunSoft.Identity.Service.Domain.Session;
 
 /// <summary>

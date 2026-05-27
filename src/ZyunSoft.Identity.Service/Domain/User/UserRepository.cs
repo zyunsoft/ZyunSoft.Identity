@@ -1,5 +1,7 @@
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.UserExternalId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.UserId;
 using ZyunSoft.Identity.Service.Domain.User.Exceptions;
 
 namespace ZyunSoft.Identity.Service.Domain.User;

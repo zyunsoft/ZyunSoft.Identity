@@ -1,3 +1,5 @@
+using ZyunSoft.Identity.Service.Domain.User;
+
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Users.Extensions;
 
 /// <summary>

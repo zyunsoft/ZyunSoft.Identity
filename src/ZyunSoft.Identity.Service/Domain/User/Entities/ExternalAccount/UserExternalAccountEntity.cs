@@ -1,5 +1,6 @@
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProviderIdentity;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.UserId;
 
 namespace ZyunSoft.Identity.Service.Domain.User.Entities.ExternalAccount;
 

@@ -1,4 +1,7 @@
 using ZyunSoft.Identity.Service.Domain.Project.Exceptions;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectExternalId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectId;
+
 namespace ZyunSoft.Identity.Service.Domain.Project;
 
 /// <summary>

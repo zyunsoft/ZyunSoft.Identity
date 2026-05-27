@@ -1,3 +1,5 @@
+using ZyunSoft.Identity.Service.Domain.Project;
+
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Projects.Extensions;
 
 /// <summary>

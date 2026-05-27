@@ -1,4 +1,5 @@
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
+using ZyunSoft.Identity.Service.Domain.Session;
 
 namespace ZyunSoft.Identity.Service.Application.Mapping;
 

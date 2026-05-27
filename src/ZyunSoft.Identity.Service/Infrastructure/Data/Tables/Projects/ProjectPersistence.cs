@@ -2,7 +2,10 @@ using Dapper;
 
 using Npgsql;
 
+using ZyunSoft.Identity.Service.Domain.Project;
 using ZyunSoft.Identity.Service.Domain.Project.Exceptions;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectExternalId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectId;
 using ZyunSoft.Identity.Service.Infrastructure.Data.Shared;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.Projects;

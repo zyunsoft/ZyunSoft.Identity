@@ -1,6 +1,9 @@
 using ZyunSoft.Identity.Service.Domain.Session.Exceptions;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Fingerprint;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.SessionId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.UserId;
 
 namespace ZyunSoft.Identity.Service.Domain.Session;
 

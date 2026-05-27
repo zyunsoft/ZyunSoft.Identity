@@ -1,9 +1,13 @@
+using ZyunSoft.Identity.Service.Domain.AuthFlow;
 using ZyunSoft.Identity.Service.Domain.AuthFlow.Enums;
 using ZyunSoft.Identity.Service.Domain.AuthFlow.ValueObjects.Secret;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.AuthFlowId;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.IpAddress;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectId;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProviderIdentity;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.UserId;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Data.Tables.AuthFlows;
 
