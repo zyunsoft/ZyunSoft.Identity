@@ -1,21 +1,4 @@
-services:
-  flyway:
-    image: flyway/flyway:12.0.1
-    profiles:
-      - migrations
-    command: migrate
-    env_file:
-      - .env
-      - path: .env.local
-        required: false
-    volumes:
-      - ./migrations:/flyway/sql:ro
-    networks:
-      - identity-private
-
 networks:
   identity-shared:
     external: true
     name: ${NETWORK_NAME}
-  identity-private:
-    internal: true

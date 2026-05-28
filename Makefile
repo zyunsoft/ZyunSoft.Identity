@@ -52,8 +52,8 @@ dev-shell: dev-up
 dev-inspect:
 	docker inspect $(DEV_CONTAINER_NAME) --format '{{ index .Config.Labels "traefik.http.routers.platform-identity-dev-secure.rule" }}'
 
-db-migrate:
-	$(COMPOSE) --profile migrations -f docker-compose.shared.yml run --rm --no-deps flyway
+db-migrate: $(DEV_UP_DEPS)
+	$(DEV_RUN) 'dotnet run --project src/ZyunSoft.Identity.Migrator/ZyunSoft.Identity.Migrator.csproj -- up'
 
 service-publish: service-build-image service-push-image service-remove-image
 

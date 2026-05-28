@@ -31,6 +31,7 @@ WORKDIR /src
 COPY Directory.Build.props Directory.Packages.props ZyunSoft.Identity.sln ./
 COPY package.json yarn.lock .yarnrc.yml ./
 COPY src/ZyunSoft.Identity.ApiClient/ZyunSoft.Identity.ApiClient.csproj src/ZyunSoft.Identity.ApiClient/
+COPY src/ZyunSoft.Identity.Migrator/ZyunSoft.Identity.Migrator.csproj src/ZyunSoft.Identity.Migrator/
 COPY src/ZyunSoft.Identity.Service/ZyunSoft.Identity.Service.csproj src/ZyunSoft.Identity.Service/
 RUN dotnet restore ZyunSoft.Identity.sln
 RUN yarn install --immutable
@@ -38,15 +39,20 @@ RUN yarn install --immutable
 COPY . .
 RUN dotnet publish src/ZyunSoft.Identity.Service/ZyunSoft.Identity.Service.csproj \
     -c Release \
-    -o /app/publish \
+    -o /app/service \
+    /p:UseAppHost=false
+RUN dotnet publish src/ZyunSoft.Identity.Migrator/ZyunSoft.Identity.Migrator.csproj \
+    -c Release \
+    -o /app/migrator \
     /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION} AS runtime
 WORKDIR /app
 
-COPY --from=build /app/publish ./
+COPY --from=build /app/service ./service/
+COPY --from=build /app/migrator ./migrator/
 
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
 
-ENTRYPOINT ["dotnet", "ZyunSoft.Identity.Service.dll"]
+ENTRYPOINT ["dotnet", "/app/service/ZyunSoft.Identity.Service.dll"]

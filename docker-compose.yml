@@ -45,7 +45,6 @@ services:
       - identity-dev-data-protection-keys:/var/aspnet/data-protection-keys
     networks:
       - identity-shared
-      - identity-private
 
 volumes:
   identity-dev-data-protection-keys:

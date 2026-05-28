@@ -21,7 +21,6 @@ services:
       - traefik.http.services.platform-identity.loadbalancer.server.port=8080
     networks:
       - identity-shared
-      - identity-private
     volumes:
       - identity-prod-data-protection-keys:/var/aspnet/data-protection-keys
 
