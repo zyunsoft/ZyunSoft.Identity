@@ -6,7 +6,7 @@ using StackExchange.Redis;
 
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Domain.User.Services;
-using ZyunSoft.Identity.Service.Infrastructure.Data.Shared;
+using ZyunSoft.Identity.Service.Infrastructure.Cache;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Services.User;
 

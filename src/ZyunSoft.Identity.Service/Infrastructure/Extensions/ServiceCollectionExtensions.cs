@@ -1,6 +1,7 @@
-using ZyunSoft.Identity.Service.Infrastructure.Data.Extensions;
+using ZyunSoft.Identity.Service.Infrastructure.Cache.Extensions;
 using ZyunSoft.Identity.Service.Infrastructure.Localization.Extensions;
 using ZyunSoft.Identity.Service.Infrastructure.Messaging.Extensions;
+using ZyunSoft.Identity.Service.Infrastructure.Persistence.Extensions;
 using ZyunSoft.Identity.Service.Infrastructure.Security.Extensions;
 using ZyunSoft.Identity.Service.Infrastructure.Services.Extensions;
 
@@ -11,7 +12,8 @@ internal static class ServiceCollectionExtensions
 	internal static IServiceCollection AddInfrastructureDependencies(this IServiceCollection services, IConfiguration configuration)
 	{
 		return services
-			.AddDataDependencies(configuration)
+			.AddCacheDependencies(configuration)
+			.AddPersistenceDependencies(configuration)
 			.AddLocalizationDependencies()
 			.AddMessagingDependencies(configuration)
 			.AddSecurityDependencies(configuration)
