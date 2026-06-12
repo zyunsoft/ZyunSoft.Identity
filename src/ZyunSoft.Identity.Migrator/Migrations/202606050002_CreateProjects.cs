@@ -94,8 +94,8 @@ public sealed class CreateProjects : Migration
 					WHERE external_id = '{SeedProjectExternalId:D}'
 				),
 				{LanguageCodes.Ukrainian},
-				'ZyunSoft Identity',
-				'Сервіс автентифікації та керування ідентичністю ZyunSoft.'
+				'Zyun ID',
+				'Вхід, реєстрація та підключення способів входу.'
 			);
 			""");
 
@@ -113,8 +113,8 @@ public sealed class CreateProjects : Migration
 					WHERE external_id = '{SeedProjectExternalId:D}'
 				),
 				{LanguageCodes.English},
-				'ZyunSoft Identity',
-				'ZyunSoft authentication and identity management service.'
+				'Zyun ID',
+				'Sign in, registration, and connecting sign-in methods.'
 			);
 			""");
 	}
