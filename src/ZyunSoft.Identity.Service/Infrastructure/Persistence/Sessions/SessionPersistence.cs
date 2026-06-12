@@ -82,8 +82,13 @@ internal sealed class SessionPersistence(
 		ArgumentNullException.ThrowIfNull(session);
 
 		SessionModel model = SessionMapper.ToModel(session);
-		SessionModel? storedModel = await sessionCache.FindByIdAsync(model.Id) ?? await LoadSessionModelAsync(SelectByIdSql, new { model.Id }, throwIfNotFound: false);
-		if (storedModel is not null && AreEqual(storedModel, model))
+		SessionModel? storedModel = await sessionCache.FindByIdAsync(model.Id);
+		if (storedModel is null && model.Id != Guid.Empty)
+		{
+			storedModel = await LoadSessionModelAsync(SelectByIdSql, new { model.Id }, throwIfNotFound: false);
+		}
+
+		if (storedModel is not null && storedModel == model)
 		{
 			return;
 		}
@@ -129,10 +134,5 @@ internal sealed class SessionPersistence(
 
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
 		_ = await connection.ExecuteAsync(DeleteByIdSql, new { Id = id });
-	}
-
-	private static bool AreEqual(SessionModel left, SessionModel right)
-	{
-		return left == right;
 	}
 }

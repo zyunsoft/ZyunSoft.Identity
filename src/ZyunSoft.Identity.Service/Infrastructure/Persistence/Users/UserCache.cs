@@ -25,9 +25,7 @@ internal sealed class UserCache(
 	/// <returns>Модель користувача або null.</returns>
 	internal Task<UserModel?> FindByIdAsync(long id)
 	{
-		var idKey = BuildUsersIdKey(id);
-
-		return GetModelAsync(idKey);
+		return GetModelAsync(ComposeIdKey(id));
 	}
 
 	/// <summary>
@@ -37,9 +35,7 @@ internal sealed class UserCache(
 	/// <returns>Модель користувача або null.</returns>
 	internal Task<UserModel?> FindByExternalIdAsync(Guid externalId)
 	{
-		var externalIdKey = BuildUsersExternalIdKey(externalId);
-
-		return GetModelByAliasAsync(externalIdKey, "users:id:");
+		return GetModelByAliasAsync(ComposeExternalIdKey(externalId), "users:id:");
 	}
 
 	/// <summary>
@@ -49,9 +45,7 @@ internal sealed class UserCache(
 	/// <returns>Модель користувача або null.</returns>
 	internal Task<UserModel?> FindByNicknameAsync(string nickname)
 	{
-		var nicknameKey = BuildUsersNicknameKey(nickname);
-
-		return GetModelByAliasAsync(nicknameKey, "users:id:");
+		return GetModelByAliasAsync(ComposeNicknameKey(nickname), "users:id:");
 	}
 
 	/// <summary>
@@ -62,110 +56,66 @@ internal sealed class UserCache(
 	/// <returns>Модель користувача або null.</returns>
 	internal Task<UserModel?> FindByProviderAsync(Provider provider, string providerId)
 	{
-		var providerKey = BuildUsersProviderKey(provider, providerId);
-
-		return GetModelByAliasAsync(providerKey, "users:id:");
+		return GetModelByAliasAsync(ComposeProviderKey(provider, providerId), "users:id:");
 	}
 
 	/// <summary>
 	/// Зберігає користувача у кеші.
 	/// </summary>
 	/// <param name="model">Модель користувача.</param>
-	/// <param name="previousModel">Попередня модель користувача.</param>
 	/// <returns>Завдання збереження.</returns>
-	internal async Task StoreAsync(UserModel model, UserModel? previousModel = null)
+	internal async Task StoreAsync(UserModel model)
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
-		var idKey = BuildUsersIdKey(model.Id);
-		var externalIdKey = BuildUsersExternalIdKey(model.ExternalId);
-		var nicknameKey = BuildUsersNicknameKey(model.Nickname);
-		IEnumerable<string> providerKeys = BuildUsersProviderKeys(model);
-
-		if (previousModel is not null)
-		{
-			await Task.WhenAll(
-				DeleteIfChangedAsync(previousModel.ExternalId, model.ExternalId, BuildUsersExternalIdKey),
-				DeleteIfChangedAsync(previousModel.Nickname, model.Nickname, BuildUsersNicknameKey),
-				DeleteProviderAliasesAsync(previousModel.ExternalAccounts, model.ExternalAccounts));
-		}
-
-		await Task.WhenAll(
-			StoreModelAsync(idKey, model),
-			StoreAliasAsync(externalIdKey, model.Id),
-			StoreAliasAsync(nicknameKey, model.Id),
-			StoreProviderAliasesAsync(providerKeys, model.Id));
+		await StoreEntityAsync(model);
 	}
 
-	private string BuildUsersIdKey(long id)
+	private string ComposeIdKey(long id)
 	{
 		return ComposeKey("users:id:") + id.ToString(CultureInfo.InvariantCulture);
 	}
 
-	private string BuildUsersExternalIdKey(Guid externalId)
+	private string ComposeExternalIdKey(Guid externalId)
 	{
 		return ComposeKey($"users:external-id:{externalId:D}".ToLowerInvariant());
 	}
 
-	private string BuildUsersNicknameKey(string nickname)
+	private string ComposeNicknameKey(string nickname)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(nickname);
 
 		return ComposeKey($"users:nickname:{nickname.Trim().ToLowerInvariant()}");
 	}
 
-	private string BuildUsersProviderKey(Provider provider, string providerId)
+	private string ComposeProviderKey(Provider provider, string providerId)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
 
 		return ComposeKey($"users:provider:{(long)provider}:{providerId.Trim()}");
 	}
 
-	private IEnumerable<string> BuildUsersProviderKeys(UserModel model)
+	protected override string? GetAliasValue(UserModel model)
 	{
-		return model.ExternalAccounts.Select(account => BuildUsersProviderKey((Provider)account.Provider, account.ProviderId));
+		ArgumentNullException.ThrowIfNull(model);
+
+		return model.Id.ToString(CultureInfo.InvariantCulture);
 	}
 
-	private async Task DeleteIfChangedAsync<T>(
-		T previousValue,
-		T currentValue,
-		Func<T, string> keyFactory)
+	protected override IEnumerable<string> GetAliases(UserModel model)
 	{
-		if (EqualityComparer<T>.Default.Equals(previousValue, currentValue))
-		{
-			return;
-		}
+		ArgumentNullException.ThrowIfNull(model);
 
-		await RemoveKeyAsync(keyFactory(previousValue));
+		return [
+			ComposeExternalIdKey(model.ExternalId),
+			ComposeNicknameKey(model.Nickname),
+			.. model.ExternalAccounts.Select(account => ComposeProviderKey((Provider)account.Provider, account.ProviderId))];
 	}
 
-	private async Task DeleteProviderAliasesAsync(
-		IReadOnlyCollection<UserExternalAccountModel> previousExternalAccounts,
-		IReadOnlyCollection<UserExternalAccountModel> currentExternalAccounts)
+	protected override string GetModelKey(UserModel model)
 	{
-		HashSet<UserProviderKey> currentKeys = [.. currentExternalAccounts.Select(ToProviderKey)];
+		ArgumentNullException.ThrowIfNull(model);
 
-		foreach (UserExternalAccountModel account in previousExternalAccounts)
-		{
-			UserProviderKey previousKey = ToProviderKey(account);
-			if (currentKeys.Contains(previousKey))
-			{
-				continue;
-			}
-
-			await RemoveKeyAsync(BuildUsersProviderKey((Provider)previousKey.Provider, previousKey.ProviderId));
-		}
+		return ComposeIdKey(model.Id);
 	}
-
-	private async Task StoreProviderAliasesAsync(IEnumerable<string> providerKeys, long userId)
-	{
-		await Task.WhenAll(providerKeys.Select(providerKey => StoreAliasAsync(providerKey, userId)));
-	}
-
-	private static UserProviderKey ToProviderKey(UserExternalAccountModel account)
-	{
-		return new UserProviderKey(account.Provider, account.ProviderId);
-	}
-
-	private readonly record struct UserProviderKey(long Provider, string ProviderId);
 }

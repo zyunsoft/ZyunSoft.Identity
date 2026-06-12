@@ -56,7 +56,7 @@ internal static class ProjectMapper
 			RequiredProviders = (long)project.RequiredProviders.Value,
 			AuthDeliveryType = (long)project.AuthDelivery.Type,
 			AuthDeliveryWebhookUrl = project.AuthDelivery.Webhook?.Url.ToString(),
-			AuthDeliveryBrokerTarget = project.AuthDelivery.Broker?.Target,
+			AuthDeliveryBrokerExchangeName = project.AuthDelivery.Broker?.ExchangeName,
 			AuthDeliveryBrokerRoutingKey = project.AuthDelivery.Broker?.RoutingKey,
 			Translations = [.. project.Translations.Select(ProjectTranslationMapper.ToModel)]
 		};
@@ -72,7 +72,7 @@ internal static class ProjectMapper
 					model.AuthDeliveryWebhookUrl ?? throw new ProjectAuthDeliveryInvalidStateException())),
 			ProjectAuthDeliveryType.MessageBroker => ProjectAuthDeliveryEntity.CreateBroker(
 				new ProjectAuthDeliveryBrokerVO(
-					model.AuthDeliveryBrokerTarget ?? throw new ProjectAuthDeliveryInvalidStateException(),
+					model.AuthDeliveryBrokerExchangeName ?? throw new ProjectAuthDeliveryInvalidStateException(),
 					model.AuthDeliveryBrokerRoutingKey)),
 			_ => throw new ProjectAuthDeliveryInvalidStateException()
 		};

@@ -29,7 +29,7 @@ public sealed class CreateProjects : Migration
 				.WithColumn("required_providers").AsInt64().NotNullable()
 				.WithColumn("auth_delivery_type").AsInt16().NotNullable()
 				.WithColumn("auth_delivery_webhook_url").AsString(int.MaxValue).Nullable()
-				.WithColumn("auth_delivery_broker_target").AsString(int.MaxValue).Nullable()
+				.WithColumn("auth_delivery_broker_exchange_name").AsString(int.MaxValue).Nullable()
 				.WithColumn("auth_delivery_broker_routing_key").AsString(int.MaxValue).Nullable();
 
 			_ = Create.ForeignKey("fk_projects_users_owner")
@@ -64,7 +64,7 @@ public sealed class CreateProjects : Migration
 			required_providers = 0L,
 			auth_delivery_type = 0,
 			auth_delivery_webhook_url = (string?)null,
-			auth_delivery_broker_target = (string?)null,
+			auth_delivery_broker_exchange_name = (string?)null,
 			auth_delivery_broker_routing_key = (string?)null
 		});
 

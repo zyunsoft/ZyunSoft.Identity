@@ -27,7 +27,7 @@ internal sealed class ProjectPersistence(
 			required_providers AS RequiredProviders,
 			auth_delivery_type AS AuthDeliveryType,
 			auth_delivery_webhook_url AS AuthDeliveryWebhookUrl,
-			auth_delivery_broker_target AS AuthDeliveryBrokerTarget,
+			auth_delivery_broker_exchange_name AS AuthDeliveryBrokerExchangeName,
 			auth_delivery_broker_routing_key AS AuthDeliveryBrokerRoutingKey
 		FROM projects
 		WHERE id = @Id;
@@ -50,7 +50,7 @@ internal sealed class ProjectPersistence(
 			required_providers AS RequiredProviders,
 			auth_delivery_type AS AuthDeliveryType,
 			auth_delivery_webhook_url AS AuthDeliveryWebhookUrl,
-			auth_delivery_broker_target AS AuthDeliveryBrokerTarget,
+			auth_delivery_broker_exchange_name AS AuthDeliveryBrokerExchangeName,
 			auth_delivery_broker_routing_key AS AuthDeliveryBrokerRoutingKey
 		FROM projects
 		WHERE external_id = @ExternalId;
@@ -76,7 +76,7 @@ internal sealed class ProjectPersistence(
 			required_providers,
 			auth_delivery_type,
 			auth_delivery_webhook_url,
-			auth_delivery_broker_target,
+			auth_delivery_broker_exchange_name,
 			auth_delivery_broker_routing_key
 		)
 		VALUES (
@@ -86,7 +86,7 @@ internal sealed class ProjectPersistence(
 			@RequiredProviders,
 			@AuthDeliveryType,
 			@AuthDeliveryWebhookUrl,
-			@AuthDeliveryBrokerTarget,
+			@AuthDeliveryBrokerExchangeName,
 			@AuthDeliveryBrokerRoutingKey
 		)
 		ON CONFLICT (external_id) DO UPDATE SET
@@ -95,7 +95,7 @@ internal sealed class ProjectPersistence(
 			required_providers = EXCLUDED.required_providers,
 			auth_delivery_type = EXCLUDED.auth_delivery_type,
 			auth_delivery_webhook_url = EXCLUDED.auth_delivery_webhook_url,
-			auth_delivery_broker_target = EXCLUDED.auth_delivery_broker_target,
+			auth_delivery_broker_exchange_name = EXCLUDED.auth_delivery_broker_exchange_name,
 			auth_delivery_broker_routing_key = EXCLUDED.auth_delivery_broker_routing_key
 		RETURNING id;
 		""";
@@ -109,7 +109,7 @@ internal sealed class ProjectPersistence(
 			required_providers,
 			auth_delivery_type,
 			auth_delivery_webhook_url,
-			auth_delivery_broker_target,
+			auth_delivery_broker_exchange_name,
 			auth_delivery_broker_routing_key
 		)
 		VALUES (
@@ -120,7 +120,7 @@ internal sealed class ProjectPersistence(
 			@RequiredProviders,
 			@AuthDeliveryType,
 			@AuthDeliveryWebhookUrl,
-			@AuthDeliveryBrokerTarget,
+			@AuthDeliveryBrokerExchangeName,
 			@AuthDeliveryBrokerRoutingKey
 		)
 		ON CONFLICT (id) DO UPDATE SET
@@ -130,28 +130,29 @@ internal sealed class ProjectPersistence(
 			required_providers = EXCLUDED.required_providers,
 			auth_delivery_type = EXCLUDED.auth_delivery_type,
 			auth_delivery_webhook_url = EXCLUDED.auth_delivery_webhook_url,
-			auth_delivery_broker_target = EXCLUDED.auth_delivery_broker_target,
+			auth_delivery_broker_exchange_name = EXCLUDED.auth_delivery_broker_exchange_name,
 			auth_delivery_broker_routing_key = EXCLUDED.auth_delivery_broker_routing_key;
 		""";
 
-	private const string DeleteTranslationsSql = """
+	private const string DeleteMissingTranslationsSql = """
 		DELETE FROM project_translations
-		WHERE project_id = @ProjectId;
+		WHERE project_id = @ProjectId
+			AND NOT (language = ANY(@Languages));
 		""";
 
-	private const string InsertTranslationSql = """
+	private const string UpsertTranslationsSql = """
 		INSERT INTO project_translations (
 			project_id,
 			language,
 			name,
 			description
 		)
-		VALUES (
+		SELECT
 			@ProjectId,
-			@Language,
-			@Name,
-			@Description
-		)
+			translation.language,
+			translation.name,
+			translation.description
+		FROM UNNEST(@Languages, @Names, @Descriptions) AS translation(language, name, description)
 		ON CONFLICT (project_id, language) DO UPDATE SET
 			name = EXCLUDED.name,
 			description = EXCLUDED.description;
@@ -185,7 +186,16 @@ internal sealed class ProjectPersistence(
 		ArgumentNullException.ThrowIfNull(project);
 
 		ProjectModel model = ProjectMapper.ToModel(project);
-		if (!await ShouldSaveAsync(model))
+		ProjectModel? storedModel = model.Id == 0 ? null : await projectCache.FindByIdAsync(model.Id);
+		if (storedModel is null && model.Id != 0)
+		{
+			storedModel = await LoadProjectModelAsync(SelectByIdSql, new { model.Id }, throwIfNotFound: false);
+		}
+
+		var fieldsEqual = storedModel is not null && AreProjectFieldsEqual(storedModel, model);
+		var translationsEqual = storedModel is not null && AreTranslationsEqual(storedModel.Translations, model.Translations);
+
+		if (storedModel is not null && fieldsEqual && translationsEqual)
 		{
 			return;
 		}
@@ -193,41 +203,33 @@ internal sealed class ProjectPersistence(
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
 		await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync();
 
-		if (model.Id == 0)
+		if (model.Id == 0 || storedModel is null || !fieldsEqual)
 		{
-			var generatedId = await connection.QuerySingleAsync<long>(
-				InsertSql,
-				model,
-				transaction);
+			if (model.Id == 0)
+			{
+				var generatedId = await connection.QuerySingleAsync<long>(
+					InsertSql,
+					model,
+					transaction);
 
-			ProjectModel persistedModel = model with { Id = generatedId };
-			await SyncTranslationsAsync(connection, transaction, persistedModel);
-			await transaction.CommitAsync();
-			await projectCache.StoreAsync(persistedModel);
-			return;
+				model = model with { Id = generatedId };
+			}
+			else
+			{
+				_ = await connection.ExecuteAsync(
+					InsertWithIdSql,
+					model,
+					transaction);
+			}
 		}
 
-		_ = await connection.ExecuteAsync(
-			InsertWithIdSql,
-			model,
-			transaction);
+		if (storedModel is null || !translationsEqual)
+		{
+			await SyncTranslationsAsync(connection, transaction, model);
+		}
 
-		await SyncTranslationsAsync(connection, transaction, model);
 		await transaction.CommitAsync();
 		await projectCache.StoreAsync(model);
-	}
-
-	private async Task<bool> ShouldSaveAsync(ProjectModel model)
-	{
-		ArgumentNullException.ThrowIfNull(model);
-
-		if (model.Id == 0)
-		{
-			return true;
-		}
-
-		ProjectModel? cachedModel = await projectCache.FindByIdAsync(model.Id);
-		return cachedModel is null || !AreEqual(cachedModel, model);
 	}
 
 	private async Task<ProjectAggregate> GetBySqlAsync(string sql, object parameters)
@@ -253,32 +255,62 @@ internal sealed class ProjectPersistence(
 		return await GetBySqlAsync(sql, parameters);
 	}
 
-	private async Task SyncTranslationsAsync(
+	private async Task<ProjectModel?> LoadProjectModelAsync(
+		string sql,
+		object parameters,
+		bool throwIfNotFound)
+	{
+		await using NpgsqlConnection connection = dataSource.CreateConnection();
+		using SqlMapper.GridReader reader = await connection.QueryMultipleAsync(sql, parameters);
+		IEnumerable<ProjectModel> projectModels = await reader.ReadAsync<ProjectModel>();
+		ProjectModel? model = projectModels.SingleOrDefault();
+		if (model is null)
+		{
+			if (throwIfNotFound)
+			{
+				throw new ProjectNotFoundException();
+			}
+
+			return null;
+		}
+
+		IReadOnlyCollection<ProjectTranslationModel> translations = [.. await reader.ReadAsync<ProjectTranslationModel>()];
+		return model with { Translations = translations };
+	}
+
+	private static async Task SyncTranslationsAsync(
 		NpgsqlConnection connection,
 		NpgsqlTransaction transaction,
 		ProjectModel model)
 	{
+		ProjectTranslationModel[] translations = [.. model.Translations];
+		short[] languages = [.. translations.Select(translation => (short)translation.Language)];
+		string[] names = [.. translations.Select(translation => translation.Name)];
+		string[] descriptions = [.. translations.Select(translation => translation.Description)];
+
 		_ = await connection.ExecuteAsync(
-			DeleteTranslationsSql,
-			new { ProjectId = model.Id },
+			DeleteMissingTranslationsSql,
+			new { ProjectId = model.Id, Languages = languages },
 			transaction);
 
-		foreach (ProjectTranslationModel translation in model.Translations)
+		if (translations.Length == 0)
 		{
-			_ = await connection.ExecuteAsync(
-				InsertTranslationSql,
-				new
-				{
-					ProjectId = model.Id,
-					Language = (short)translation.Language,
-					translation.Name,
-					translation.Description
-				},
-				transaction);
+			return;
 		}
+
+		_ = await connection.ExecuteAsync(
+			UpsertTranslationsSql,
+			new
+			{
+				ProjectId = model.Id,
+				Languages = languages,
+				Names = names,
+				Descriptions = descriptions
+			},
+			transaction);
 	}
 
-	private static bool AreEqual(ProjectModel left, ProjectModel right)
+	private static bool AreProjectFieldsEqual(ProjectModel left, ProjectModel right)
 	{
 		return left.Id == right.Id
 			&& left.ExternalId == right.ExternalId
@@ -287,9 +319,8 @@ internal sealed class ProjectPersistence(
 			&& left.RequiredProviders == right.RequiredProviders
 			&& left.AuthDeliveryType == right.AuthDeliveryType
 			&& left.AuthDeliveryWebhookUrl == right.AuthDeliveryWebhookUrl
-			&& left.AuthDeliveryBrokerTarget == right.AuthDeliveryBrokerTarget
-			&& left.AuthDeliveryBrokerRoutingKey == right.AuthDeliveryBrokerRoutingKey
-			&& AreTranslationsEqual(left.Translations, right.Translations);
+			&& left.AuthDeliveryBrokerExchangeName == right.AuthDeliveryBrokerExchangeName
+			&& left.AuthDeliveryBrokerRoutingKey == right.AuthDeliveryBrokerRoutingKey;
 	}
 
 	private static bool AreTranslationsEqual(

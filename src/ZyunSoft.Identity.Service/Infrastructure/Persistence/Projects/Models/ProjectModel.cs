@@ -19,7 +19,7 @@ internal sealed record ProjectModel
 
 	public string? AuthDeliveryWebhookUrl { get; init; }
 
-	public string? AuthDeliveryBrokerTarget { get; init; }
+	public string? AuthDeliveryBrokerExchangeName { get; init; }
 
 	public string? AuthDeliveryBrokerRoutingKey { get; init; }
 

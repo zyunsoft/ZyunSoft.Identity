@@ -24,9 +24,7 @@ internal sealed class ProjectCache(
 	/// <returns>Модель проєкта або null.</returns>
 	internal Task<ProjectModel?> FindByIdAsync(long id)
 	{
-		var idKey = BuildProjectsIdKey(id);
-
-		return GetModelAsync(idKey);
+		return GetModelAsync(ComposeIdKey(id));
 	}
 
 	/// <summary>
@@ -36,9 +34,7 @@ internal sealed class ProjectCache(
 	/// <returns>Модель проєкта або null.</returns>
 	internal Task<ProjectModel?> FindByExternalIdAsync(Guid externalId)
 	{
-		var externalIdKey = BuildProjectsExternalIdKey(externalId);
-
-		return GetModelByAliasAsync(externalIdKey, "projects:id:");
+		return GetModelByAliasAsync(ComposeExternalIdKey(externalId), "projects:id:");
 	}
 
 	/// <summary>
@@ -50,21 +46,37 @@ internal sealed class ProjectCache(
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
-		var idKey = BuildProjectsIdKey(model.Id);
-		var externalIdKey = BuildProjectsExternalIdKey(model.ExternalId);
-
-		await Task.WhenAll(
-			StoreModelAsync(idKey, model),
-			StoreAliasAsync(externalIdKey, model.Id));
+		await StoreEntityAsync(model);
 	}
 
-	private string BuildProjectsIdKey(long id)
+	private string ComposeIdKey(long id)
 	{
 		return ComposeKey("projects:id:") + id.ToString(CultureInfo.InvariantCulture);
 	}
 
-	private string BuildProjectsExternalIdKey(Guid externalId)
+	private string ComposeExternalIdKey(Guid externalId)
 	{
 		return ComposeKey($"projects:external-id:{externalId:D}".ToLowerInvariant());
+	}
+
+	protected override string? GetAliasValue(ProjectModel model)
+	{
+		ArgumentNullException.ThrowIfNull(model);
+
+		return model.Id.ToString(CultureInfo.InvariantCulture);
+	}
+
+	protected override IEnumerable<string> GetAliases(ProjectModel model)
+	{
+		ArgumentNullException.ThrowIfNull(model);
+
+		return [ComposeExternalIdKey(model.ExternalId)];
+	}
+
+	protected override string GetModelKey(ProjectModel model)
+	{
+		ArgumentNullException.ThrowIfNull(model);
+
+		return ComposeIdKey(model.Id);
 	}
 }

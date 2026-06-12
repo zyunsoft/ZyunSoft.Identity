@@ -20,6 +20,14 @@ internal sealed class UserPersistence(
 	NpgsqlDataSource dataSource,
 	UserCache userCache) : UserRepository
 {
+	private const string ExistsByNicknameSql = """
+		SELECT EXISTS (
+			SELECT 1
+			FROM users
+			WHERE nickname = @Nickname
+		);
+		""";
+
 	private const string SelectByIdSql = """
 		SELECT
 			id AS Id,
@@ -82,20 +90,12 @@ internal sealed class UserPersistence(
 		ORDER BY provider, provider_id;
 		""";
 
-	private const string ExistsByNicknameSql = """
-		SELECT EXISTS (
-			SELECT 1
-			FROM users
-			WHERE nickname = @Nickname
-		);
-		""";
-
 	private const string SelectByProviderSql = """
 		SELECT
-			u.id AS Id,
-			u.external_id AS ExternalId,
-			u.nickname AS Nickname,
-			u.permissions AS Permissions
+			id AS Id,
+			external_id AS ExternalId,
+			nickname AS Nickname,
+			permissions AS Permissions
 		FROM users u
 		INNER JOIN user_external_accounts a ON a.user_id = u.id
 		WHERE a.provider = @Provider
@@ -249,7 +249,10 @@ internal sealed class UserPersistence(
 			storedModel = await LoadUserModelAsync(SelectByIdSql, new { model.Id }, throwIfNotFound: false);
 		}
 
-		if (storedModel is not null && AreEqual(storedModel, model))
+		var fieldsEqual = storedModel is not null && AreUserFieldsEqual(storedModel, model);
+		var externalAccountsEqual = storedModel is not null && AreEqualExternalAccounts(storedModel.ExternalAccounts, model.ExternalAccounts);
+
+		if (storedModel is not null && fieldsEqual && externalAccountsEqual)
 		{
 			return;
 		}
@@ -258,27 +261,34 @@ internal sealed class UserPersistence(
 
 		await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync();
 
-		if (model.Id == 0)
+		if (model.Id == 0 || storedModel is null || !fieldsEqual)
 		{
-			var generatedId = await connection.QuerySingleAsync<long>(
-				InsertSql,
-				model,
-				transaction);
+			if (model.Id == 0)
+			{
+				var generatedId = await connection.QuerySingleAsync<long>(
+					InsertSql,
+					model,
+					transaction);
 
-			model = model with { Id = generatedId };
+				model = model with { Id = generatedId };
+			}
+			else
+			{
+				_ = await connection.ExecuteAsync(
+					InsertWithIdSql,
+					model,
+					transaction);
+			}
 		}
-		else
+
+		if (storedModel is null || !externalAccountsEqual)
 		{
-			_ = await connection.ExecuteAsync(
-				InsertWithIdSql,
-				model,
-				transaction);
+			await SyncExternalAccountsAsync(connection, transaction, model, storedModel);
 		}
 
-		await SyncExternalAccountsAsync(connection, transaction, model, storedModel);
 		await transaction.CommitAsync();
 
-		await userCache.StoreAsync(model, storedModel);
+		await userCache.StoreAsync(model);
 	}
 
 	private async Task<UserAggregate> GetBySqlAsync(string sql, object parameters)
@@ -368,13 +378,12 @@ internal sealed class UserPersistence(
 		}
 	}
 
-	private static bool AreEqual(UserModel left, UserModel right)
+	private static bool AreUserFieldsEqual(UserModel left, UserModel right)
 	{
 		return left.Id == right.Id
 			&& left.ExternalId == right.ExternalId
 			&& string.Equals(left.Nickname, right.Nickname, StringComparison.Ordinal)
-			&& left.Permissions == right.Permissions
-			&& AreEqualExternalAccounts(left.ExternalAccounts, right.ExternalAccounts);
+			&& left.Permissions == right.Permissions;
 	}
 
 	private static bool AreEqualExternalAccounts(

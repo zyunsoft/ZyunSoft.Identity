@@ -21,9 +21,7 @@ internal sealed class SessionCache(
 	/// <returns>Модель сесії або null.</returns>
 	internal Task<SessionModel?> FindByIdAsync(Guid id)
 	{
-		var idKey = BuildSessionsIdKey(id);
-
-		return GetModelAsync(idKey);
+		return GetModelAsync(ComposeIdKey(id));
 	}
 
 	/// <summary>
@@ -35,16 +33,15 @@ internal sealed class SessionCache(
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
-		var idKey = BuildSessionsIdKey(model.Id);
 		TimeSpan timeToLive = model.ExpiresAt - DateTimeOffset.UtcNow;
 
 		if (timeToLive <= TimeSpan.Zero)
 		{
-			await RemoveKeyAsync(idKey);
+			await RemoveEntityAsync(model);
 			return;
 		}
 
-		await StoreModelAsync(idKey, model, timeToLive);
+		await StoreEntityAsync(model, timeToLive);
 	}
 
 	/// <summary>
@@ -54,13 +51,18 @@ internal sealed class SessionCache(
 	/// <returns>Завдання видалення.</returns>
 	internal Task RemoveByIdAsync(Guid id)
 	{
-		var idKey = BuildSessionsIdKey(id);
-
-		return RemoveKeyAsync(idKey);
+		return RemoveKeyAsync(ComposeIdKey(id));
 	}
 
-	private string BuildSessionsIdKey(Guid id)
+	private string ComposeIdKey(Guid id)
 	{
 		return ComposeKey($"sessions:id:{id:D}".ToLowerInvariant());
+	}
+
+	protected override string GetModelKey(SessionModel model)
+	{
+		ArgumentNullException.ThrowIfNull(model);
+
+		return ComposeIdKey(model.Id);
 	}
 }

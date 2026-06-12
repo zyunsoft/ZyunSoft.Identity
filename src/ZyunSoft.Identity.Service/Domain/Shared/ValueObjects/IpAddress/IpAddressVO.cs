@@ -10,9 +10,9 @@ namespace ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.IpAddress;
 public sealed record IpAddressVO
 {
 	/// <summary>
-	/// Нормалізоване рядкове значення IP-адреси.
+	/// Нормалізоване значення IP-адреси.
 	/// </summary>
-	public string Value { get; }
+	public IPAddress Address { get; }
 
 	/// <summary>
 	/// Створює IP-адресу з валідацією.
@@ -21,6 +21,30 @@ public sealed record IpAddressVO
 	/// <exception cref="IpAddressEmptyException">Виникає, коли IP-адреса порожня.</exception>
 	/// <exception cref="IpAddressInvalidException">Виникає, коли IP-адреса має некоректний формат.</exception>
 	public IpAddressVO(string value)
+		: this(Parse(value))
+	{
+	}
+
+	/// <summary>
+	/// Створює IP-адресу з уже розпарсеного значення.
+	/// </summary>
+	/// <param name="value">IP-адреса.</param>
+	public IpAddressVO(IPAddress value)
+	{
+		ArgumentNullException.ThrowIfNull(value);
+		Address = value;
+	}
+
+	/// <summary>
+	/// Повертає рядкове представлення IP-адреси.
+	/// </summary>
+	/// <returns>Рядкове представлення IP-адреси.</returns>
+	public override string ToString()
+	{
+		return Address.ToString();
+	}
+
+	private static IPAddress Parse(string value)
 	{
 		if (string.IsNullOrWhiteSpace(value))
 		{
@@ -32,15 +56,6 @@ public sealed record IpAddressVO
 			throw new IpAddressInvalidException();
 		}
 
-		Value = ipAddress.ToString();
-	}
-
-	/// <summary>
-	/// Повертає рядкове представлення IP-адреси.
-	/// </summary>
-	/// <returns>Рядкове представлення IP-адреси.</returns>
-	public override string ToString()
-	{
-		return Value;
+		return ipAddress;
 	}
 }

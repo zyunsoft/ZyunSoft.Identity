@@ -8,9 +8,9 @@ namespace ZyunSoft.Identity.Service.Domain.Project.Entities.AuthDelivery.ValueOb
 public sealed record ProjectAuthDeliveryBrokerVO
 {
 	/// <summary>
-	/// Логічна ціль доставки, наприклад черга або routing key.
+	/// Назва exchange для доставки.
 	/// </summary>
-	public string Target { get; }
+	public string ExchangeName { get; }
 
 	/// <summary>
 	/// Додатковий маршрут або ключ маршрутизації.
@@ -20,17 +20,17 @@ public sealed record ProjectAuthDeliveryBrokerVO
 	/// <summary>
 	/// Створює налаштування доставки через брокер повідомлень.
 	/// </summary>
-	/// <param name="target">Логічна ціль доставки.</param>
+	/// <param name="exchangeName">Назва exchange.</param>
 	/// <param name="routingKey">Додатковий ключ маршрутизації.</param>
-	/// <exception cref="ProjectAuthDeliveryBrokerTargetEmptyException">Виникає, коли ціль порожня.</exception>
-	public ProjectAuthDeliveryBrokerVO(string target, string? routingKey = null)
+	/// <exception cref="ProjectAuthDeliveryBrokerExchangeNameEmptyException">Виникає, коли exchange name порожній.</exception>
+	public ProjectAuthDeliveryBrokerVO(string exchangeName, string? routingKey = null)
 	{
-		if (string.IsNullOrWhiteSpace(target))
+		if (string.IsNullOrWhiteSpace(exchangeName))
 		{
-			throw new ProjectAuthDeliveryBrokerTargetEmptyException();
+			throw new ProjectAuthDeliveryBrokerExchangeNameEmptyException();
 		}
 
-		Target = target.Trim();
+		ExchangeName = exchangeName.Trim();
 		RoutingKey = string.IsNullOrWhiteSpace(routingKey) ? null : routingKey.Trim();
 	}
 
@@ -40,7 +40,7 @@ public sealed record ProjectAuthDeliveryBrokerVO
 	public override string ToString()
 	{
 		return string.IsNullOrWhiteSpace(RoutingKey)
-			? Target
-			: $"{Target}:{RoutingKey}";
+			? ExchangeName
+			: $"{ExchangeName}:{RoutingKey}";
 	}
 }

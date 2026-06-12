@@ -21,8 +21,7 @@ internal sealed class AuthFlowCache(
 {
 	internal Task<AuthFlowModel?> FindByIdAsync(Guid id)
 	{
-		var idKey = BuildAuthFlowsIdKey(id);
-		return GetModelAsync(idKey);
+		return GetModelAsync(ComposeIdKey(id));
 	}
 
 	internal Task<AuthFlowModel?> FindByIpAndProjectIdAsync(IpAddressVO ipAddress, ProjectIdVO projectId)
@@ -30,51 +29,65 @@ internal sealed class AuthFlowCache(
 		ArgumentNullException.ThrowIfNull(ipAddress);
 		ArgumentNullException.ThrowIfNull(projectId);
 
-		var aliasKey = BuildAuthFlowsIpProjectKey(ipAddress, projectId);
-		return GetModelByAliasAsync(aliasKey, "authflows:id:");
+		return GetModelByAliasAsync(ComposeIpProjectKey(ipAddress, projectId), "authflows:id:");
 	}
 
 	internal async Task StoreAsync(AuthFlowModel model)
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
-		var idKey = BuildAuthFlowsIdKey(model.Id);
-		var aliasKey = BuildAuthFlowsIpProjectKey(model.IpAddress, model.ProjectId);
 		TimeSpan timeToLive = model.ExpiresAt - DateTimeOffset.UtcNow;
 
 		if (timeToLive <= TimeSpan.Zero)
 		{
-			await RemoveByIdAsync(model.Id);
-			await RemoveKeyAsync(aliasKey);
+			await RemoveEntityAsync(model);
 			return;
 		}
 
-		await Task.WhenAll(
-			StoreModelAsync(idKey, model, timeToLive),
-			StoreAliasAsync(aliasKey, model.Id, timeToLive));
+		await StoreEntityAsync(model, timeToLive);
 	}
 
 	internal Task RemoveByIdAsync(Guid id)
 	{
-		var idKey = BuildAuthFlowsIdKey(id);
-		return RemoveKeyAsync(idKey);
+		return RemoveModelAsync(ComposeIdKey(id));
 	}
 
-	private string BuildAuthFlowsIdKey(Guid id)
+	private string ComposeIdKey(Guid id)
 	{
 		return ComposeKey($"authflows:id:{id:D}".ToLowerInvariant());
 	}
 
-	private string BuildAuthFlowsIpProjectKey(IpAddressVO ipAddress, ProjectIdVO projectId)
+	private string ComposeIpProjectKey(IpAddressVO ipAddress, ProjectIdVO projectId)
 	{
-		return BuildAuthFlowsIpProjectKey(IPAddress.Parse(ipAddress.Value), projectId.Value);
+		return ComposeIpProjectKey(ipAddress.Address, projectId.Value);
 	}
 
-	private string BuildAuthFlowsIpProjectKey(IPAddress ipAddress, long projectId)
+	private string ComposeIpProjectKey(IPAddress ipAddress, long projectId)
 	{
 		ArgumentNullException.ThrowIfNull(ipAddress);
 
 		return ComposeKey(
-			$"authflows:ip:{ipAddress.ToString().ToLowerInvariant()}:{projectId.ToString(CultureInfo.InvariantCulture)}");
+			$"authflows:ip:{ipAddress}:{projectId.ToString(CultureInfo.InvariantCulture)}");
+	}
+
+	protected override string? GetAliasValue(AuthFlowModel model)
+	{
+		ArgumentNullException.ThrowIfNull(model);
+
+		return model.Id.ToString("D");
+	}
+
+	protected override IEnumerable<string> GetAliases(AuthFlowModel model)
+	{
+		ArgumentNullException.ThrowIfNull(model);
+
+		return [ComposeIpProjectKey(model.IpAddress, model.ProjectId)];
+	}
+
+	protected override string GetModelKey(AuthFlowModel model)
+	{
+		ArgumentNullException.ThrowIfNull(model);
+
+		return ComposeIdKey(model.Id);
 	}
 }
