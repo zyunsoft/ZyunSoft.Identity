@@ -7,5 +7,4 @@ internal static class DatabaseTableNames
 	internal const string Projects = "projects";
 	internal const string ProjectTranslations = "project_translations";
 	internal const string Sessions = "sessions";
-	internal const string AuthFlows = "auth_flows";
 }

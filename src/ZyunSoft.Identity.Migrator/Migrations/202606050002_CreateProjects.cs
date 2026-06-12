@@ -11,8 +11,6 @@ namespace ZyunSoft.Identity.Migrator.Migrations;
 [Migration(202606050002)]
 public sealed class CreateProjects : Migration
 {
-	private static readonly long SeedProjectId = MigrationEnvironment.GetLong(
-		EnvironmentVariableNames.SeedProjectId);
 	private static readonly Guid SeedProjectExternalId = MigrationEnvironment.GetGuid(
 		EnvironmentVariableNames.SeedProjectExternalId);
 
@@ -55,40 +53,69 @@ public sealed class CreateProjects : Migration
 				.OnDelete(System.Data.Rule.Cascade);
 		}
 
-		_ = Insert.IntoTable(DatabaseTableNames.Projects).Row(new
-		{
-			id = SeedProjectId,
-			external_id = SeedProjectExternalId,
-			owner_id = MigrationEnvironment.GetLong(EnvironmentVariableNames.SeedUserId),
-			fingerprint = "zyunsoft-identity-service",
-			required_providers = 0L,
-			auth_delivery_type = 0,
-			auth_delivery_webhook_url = (string?)null,
-			auth_delivery_broker_exchange_name = (string?)null,
-			auth_delivery_broker_routing_key = (string?)null
-		});
-
-		_ = Insert.IntoTable(DatabaseTableNames.ProjectTranslations).Row(new
-		{
-			project_id = SeedProjectId,
-			language = LanguageCodes.Ukrainian,
-			name = "ZyunSoft Identity",
-			description = "Сервіс автентифікації та керування ідентичністю ZyunSoft."
-		});
-
-		_ = Insert.IntoTable(DatabaseTableNames.ProjectTranslations).Row(new
-		{
-			project_id = SeedProjectId,
-			language = LanguageCodes.English,
-			name = "ZyunSoft Identity",
-			description = "ZyunSoft authentication and identity management service."
-		});
+		Execute.Sql($"""
+			INSERT INTO {DatabaseTableNames.Projects} (
+				external_id,
+				owner_id,
+				fingerprint,
+				required_providers,
+				auth_delivery_type,
+				auth_delivery_webhook_url,
+				auth_delivery_broker_exchange_name,
+				auth_delivery_broker_routing_key
+			)
+			VALUES (
+				'{SeedProjectExternalId:D}',
+				(
+					SELECT id
+					FROM {DatabaseTableNames.Users}
+					WHERE external_id = '{MigrationEnvironment.GetGuid(EnvironmentVariableNames.SeedUserExternalId):D}'
+				),
+				'zyunsoft-identity-service',
+				0,
+				0,
+				NULL,
+				NULL,
+				NULL
+			);
+			""");
 
 		Execute.Sql($"""
-			SELECT setval(
-				pg_get_serial_sequence('{DatabaseTableNames.Projects}', 'id'),
-				(SELECT COALESCE(MAX(id), 1) FROM {DatabaseTableNames.Projects}),
-				true);
+			INSERT INTO {DatabaseTableNames.ProjectTranslations} (
+				project_id,
+				language,
+				name,
+				description
+			)
+			VALUES (
+				(
+					SELECT id
+					FROM {DatabaseTableNames.Projects}
+					WHERE external_id = '{SeedProjectExternalId:D}'
+				),
+				{LanguageCodes.Ukrainian},
+				'ZyunSoft Identity',
+				'Сервіс автентифікації та керування ідентичністю ZyunSoft.'
+			);
+			""");
+
+		Execute.Sql($"""
+			INSERT INTO {DatabaseTableNames.ProjectTranslations} (
+				project_id,
+				language,
+				name,
+				description
+			)
+			VALUES (
+				(
+					SELECT id
+					FROM {DatabaseTableNames.Projects}
+					WHERE external_id = '{SeedProjectExternalId:D}'
+				),
+				{LanguageCodes.English},
+				'ZyunSoft Identity',
+				'ZyunSoft authentication and identity management service.'
+			);
 			""");
 	}
 

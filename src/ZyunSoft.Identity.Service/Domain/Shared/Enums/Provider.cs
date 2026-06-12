@@ -11,7 +11,7 @@ public enum Provider : long
 	/// </summary>
 	None = 0,
 	/// <summary>
-	/// Провайдер для аутентифікації через Facebook.
+	/// Провайдер для аутентифікації через Discord.
 	/// </summary>
 	Discord = 1 << 0,
 	/// <summary>

@@ -11,8 +11,6 @@ namespace ZyunSoft.Identity.Migrator.Migrations;
 [Migration(202606050001)]
 public sealed class CreateUsers : Migration
 {
-	private static readonly long SeedUserId = MigrationEnvironment.GetLong(
-		EnvironmentVariableNames.SeedUserId);
 	private static readonly Guid SeedUserExternalId = MigrationEnvironment.GetGuid(
 		EnvironmentVariableNames.SeedUserExternalId);
 	private static readonly string SeedUserNickname = MigrationEnvironment.GetString(
@@ -56,24 +54,22 @@ public sealed class CreateUsers : Migration
 			ON {DatabaseTableNames.UserExternalAccounts} (provider, provider_id);
 			""");
 
-		_ = Insert.IntoTable(DatabaseTableNames.Users).Row(new
-		{
-			id = SeedUserId,
-			external_id = SeedUserExternalId,
-			nickname = SeedUserNickname,
-			permissions = SeedUserPermissions
-		});
+		Execute.Sql($"""
+			INSERT INTO {DatabaseTableNames.Users} (
+				external_id,
+				nickname,
+				permissions
+			)
+			VALUES (
+				'{SeedUserExternalId:D}',
+				'{SeedUserNickname.Replace("'", "''")}',
+				{SeedUserPermissions}
+			);
+			""");
 
 		InsertExternalAccountIfPresent(ProviderCodes.Discord, SeedUserDiscordProviderId);
 		InsertExternalAccountIfPresent(ProviderCodes.Telegram, SeedUserTelegramProviderId);
 		InsertExternalAccountIfPresent(ProviderCodes.Google, SeedUserGoogleProviderId);
-
-		Execute.Sql($"""
-			SELECT setval(
-				pg_get_serial_sequence('{DatabaseTableNames.Users}', 'id'),
-				(SELECT COALESCE(MAX(id), 1) FROM {DatabaseTableNames.Users}),
-				true);
-			""");
 	}
 
 	/// <inheritdoc />
@@ -97,11 +93,22 @@ public sealed class CreateUsers : Migration
 			return;
 		}
 
-		_ = Insert.IntoTable(DatabaseTableNames.UserExternalAccounts).Row(new
-		{
-			user_id = SeedUserId,
-			provider,
-			provider_id = providerId.Trim()
-		});
+		var normalizedProviderId = providerId.Trim().Replace("'", "''");
+		Execute.Sql($"""
+			INSERT INTO {DatabaseTableNames.UserExternalAccounts} (
+				user_id,
+				provider,
+				provider_id
+			)
+			VALUES (
+				(
+					SELECT id
+					FROM {DatabaseTableNames.Users}
+					WHERE external_id = '{SeedUserExternalId:D}'
+				),
+				{provider},
+				'{normalizedProviderId}'
+			);
+			""");
 	}
 }
