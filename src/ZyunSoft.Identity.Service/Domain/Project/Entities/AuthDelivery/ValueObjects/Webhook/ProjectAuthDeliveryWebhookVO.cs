@@ -13,17 +13,11 @@ public sealed record ProjectAuthDeliveryWebhookVO
 	public Uri Url { get; }
 
 	/// <summary>
-	/// Секрет для підпису або перевірки запиту.
-	/// </summary>
-	public string? Secret { get; }
-
-	/// <summary>
 	/// Створює налаштування webhook.
 	/// </summary>
 	/// <param name="url">Цільовий URL.</param>
-	/// <param name="secret">Секрет підпису.</param>
 	/// <exception cref="ProjectAuthDeliveryWebhookUrlInvalidException">Виникає, коли URL некоректний.</exception>
-	public ProjectAuthDeliveryWebhookVO(string url, string? secret = null)
+	public ProjectAuthDeliveryWebhookVO(string url)
 	{
 		if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) ||
 			(uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
@@ -32,7 +26,6 @@ public sealed record ProjectAuthDeliveryWebhookVO
 		}
 
 		Url = uri;
-		Secret = string.IsNullOrWhiteSpace(secret) ? null : secret.Trim();
 	}
 
 	/// <summary>

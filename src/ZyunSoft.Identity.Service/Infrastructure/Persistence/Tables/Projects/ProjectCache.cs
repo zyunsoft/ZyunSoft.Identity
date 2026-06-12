@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
 using ZyunSoft.Identity.Service.Infrastructure.Cache;
+using ZyunSoft.Identity.Service.Infrastructure.Persistence.Tables.Projects.Models;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Persistence.Tables.Projects;
 

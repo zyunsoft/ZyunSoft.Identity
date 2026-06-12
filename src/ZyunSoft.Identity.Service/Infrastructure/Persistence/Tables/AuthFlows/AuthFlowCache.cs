@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 
 using Microsoft.Extensions.Options;
 
@@ -66,14 +67,14 @@ internal sealed class AuthFlowCache(
 
 	private string BuildAuthFlowsIpProjectKey(IpAddressVO ipAddress, ProjectIdVO projectId)
 	{
-		return BuildAuthFlowsIpProjectKey(ipAddress.Value, projectId.Value);
+		return BuildAuthFlowsIpProjectKey(IPAddress.Parse(ipAddress.Value), projectId.Value);
 	}
 
-	private string BuildAuthFlowsIpProjectKey(string ipAddress, long projectId)
+	private string BuildAuthFlowsIpProjectKey(IPAddress ipAddress, long projectId)
 	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(ipAddress);
+		ArgumentNullException.ThrowIfNull(ipAddress);
 
 		return ComposeKey(
-			$"authflows:ip:{ipAddress.Trim().ToLowerInvariant()}:{projectId.ToString(CultureInfo.InvariantCulture)}");
+			$"authflows:ip:{ipAddress.ToString().ToLowerInvariant()}:{projectId.ToString(CultureInfo.InvariantCulture)}");
 	}
 }

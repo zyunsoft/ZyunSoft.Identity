@@ -1,3 +1,5 @@
+using System.Net;
+
 namespace ZyunSoft.Identity.Service.Infrastructure.Persistence.Tables.AuthFlows;
 
 /// <summary>
@@ -9,7 +11,7 @@ internal sealed record AuthFlowModel
 
 	public long ProjectId { get; init; }
 
-	public string IpAddress { get; init; } = string.Empty;
+	public IPAddress IpAddress { get; init; } = IPAddress.Loopback;
 
 	public long Type { get; init; }
 

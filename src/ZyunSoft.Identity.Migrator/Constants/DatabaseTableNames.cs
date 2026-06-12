@@ -1,0 +1,11 @@
+namespace ZyunSoft.Identity.Migrator.Constants;
+
+internal static class DatabaseTableNames
+{
+	internal const string Users = "users";
+	internal const string UserExternalAccounts = "user_external_accounts";
+	internal const string Projects = "projects";
+	internal const string ProjectTranslations = "project_translations";
+	internal const string Sessions = "sessions";
+	internal const string AuthFlows = "auth_flows";
+}

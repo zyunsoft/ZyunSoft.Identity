@@ -1,3 +1,5 @@
+using System.Net;
+
 using ZyunSoft.Identity.Service.Domain.AuthFlow;
 using ZyunSoft.Identity.Service.Domain.AuthFlow.Enums;
 using ZyunSoft.Identity.Service.Domain.AuthFlow.ValueObjects.Secret;
@@ -23,7 +25,7 @@ internal static class AuthFlowMapper
 		return new AuthFlowAggregate(
 			new AuthFlowIdVO(model.Id),
 			new ProjectIdVO(model.ProjectId),
-			new IpAddressVO(model.IpAddress),
+			new IpAddressVO(model.IpAddress.ToString()),
 			(AuthFlowType)model.Type,
 			(AuthFlowStatus)model.Status,
 			new AuthFlowSecretVO(model.Secret),
@@ -44,7 +46,7 @@ internal static class AuthFlowMapper
 		{
 			Id = authFlow.Id.Value,
 			ProjectId = authFlow.ProjectId.Value,
-			IpAddress = authFlow.IpAddress.Value,
+			IpAddress = IPAddress.Parse(authFlow.IpAddress.Value),
 			Type = (long)authFlow.Type,
 			Status = (long)authFlow.Status,
 			Secret = authFlow.Secret.Value,
