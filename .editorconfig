@@ -3,12 +3,14 @@ root = true
 # ----------------
 # НАЛАШТУВАННЯ ДЛЯ ПРОЄКТІВ
 # ----------------
-[src/ZyunSoft.Identity.Service/**/*.cs]
-build_property.RootNamespace = ZyunSoft.Identity.Service
-
 [src/ZyunSoft.Identity.ApiClient/**/*.cs]
 build_property.RootNamespace = ZyunSoft.Identity.ApiClient
 
+[src/ZyunSoft.Identity.Migrator/**/*.cs]
+build_property.RootNamespace = ZyunSoft.Identity.Migrator
+
+[src/ZyunSoft.Identity.Service/**/*.cs]
+build_property.RootNamespace = ZyunSoft.Identity.Service
 
 # ----------------
 # ГЛОБАЛЬНІ НАЛАШТУВАННЯ
