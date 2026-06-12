@@ -13,21 +13,24 @@ public abstract class AuthFlowRepository
 	/// <summary>
 	/// Отримує auth flow за ідентифікатором.
 	/// </summary>
-	public abstract Task<AuthFlowAggregate> GetByIdAsync(AuthFlowIdVO id);
+	public abstract Task<AuthFlowAggregate> GetByIdAsync(AuthFlowIdVO id, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Отримує auth flow за IP та проєктом.
 	/// </summary>
-	public abstract Task<AuthFlowAggregate> GetByIpAndProjectIdAsync(IpAddressVO ipAddress, ProjectIdVO projectId);
+	public abstract Task<AuthFlowAggregate> GetByIpAndProjectIdAsync(
+		IpAddressVO ipAddress,
+		ProjectIdVO projectId,
+		CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Знаходить auth flow за ідентифікатором.
 	/// </summary>
-	public async Task<AuthFlowAggregate?> FindByIdAsync(AuthFlowIdVO id)
+	public async Task<AuthFlowAggregate?> FindByIdAsync(AuthFlowIdVO id, CancellationToken cancellationToken = default)
 	{
 		try
 		{
-			return await GetByIdAsync(id);
+			return await GetByIdAsync(id, cancellationToken);
 		}
 		catch (AuthFlowNotFoundException)
 		{
@@ -38,11 +41,14 @@ public abstract class AuthFlowRepository
 	/// <summary>
 	/// Знаходить auth flow за IP та проєктом.
 	/// </summary>
-	public async Task<AuthFlowAggregate?> FindByIpAndProjectIdAsync(IpAddressVO ipAddress, ProjectIdVO projectId)
+	public async Task<AuthFlowAggregate?> FindByIpAndProjectIdAsync(
+		IpAddressVO ipAddress,
+		ProjectIdVO projectId,
+		CancellationToken cancellationToken = default)
 	{
 		try
 		{
-			return await GetByIpAndProjectIdAsync(ipAddress, projectId);
+			return await GetByIpAndProjectIdAsync(ipAddress, projectId, cancellationToken);
 		}
 		catch (AuthFlowNotFoundException)
 		{
@@ -53,16 +59,16 @@ public abstract class AuthFlowRepository
 	/// <summary>
 	/// Зберігає auth flow.
 	/// </summary>
-	public abstract Task SaveAsync(AuthFlowAggregate authFlow);
+	public abstract Task SaveAsync(AuthFlowAggregate authFlow, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Продовжує auth flow і зберігає зміни.
 	/// </summary>
-	public async Task RenewAsync(AuthFlowAggregate authFlow)
+	public async Task RenewAsync(AuthFlowAggregate authFlow, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(authFlow);
 
 		authFlow.Renew();
-		await SaveAsync(authFlow);
+		await SaveAsync(authFlow, cancellationToken);
 	}
 }

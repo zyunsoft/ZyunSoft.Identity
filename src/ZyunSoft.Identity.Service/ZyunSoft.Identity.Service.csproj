@@ -2,6 +2,7 @@
   <PropertyGroup>
     <RootNamespace>ZyunSoft.Identity.Service</RootNamespace>
     <FrontendRoot>$(MSBuildProjectDirectory)\..\..</FrontendRoot>
+    <NoWarn>$(NoWarn);1573</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

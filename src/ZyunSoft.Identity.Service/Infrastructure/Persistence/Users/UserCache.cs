@@ -23,9 +23,9 @@ internal sealed class UserCache(
 	/// </summary>
 	/// <param name="id">Внутрішній ідентифікатор користувача.</param>
 	/// <returns>Модель користувача або null.</returns>
-	internal Task<UserModel?> FindByIdAsync(long id)
+	internal Task<UserModel?> FindByIdAsync(long id, CancellationToken cancellationToken = default)
 	{
-		return GetModelAsync(ComposeIdKey(id));
+		return GetModelAsync(ComposeIdKey(id), cancellationToken);
 	}
 
 	/// <summary>
@@ -33,9 +33,9 @@ internal sealed class UserCache(
 	/// </summary>
 	/// <param name="externalId">Зовнішній UUID ідентифікатор користувача.</param>
 	/// <returns>Модель користувача або null.</returns>
-	internal Task<UserModel?> FindByExternalIdAsync(Guid externalId)
+	internal Task<UserModel?> FindByExternalIdAsync(Guid externalId, CancellationToken cancellationToken = default)
 	{
-		return GetModelByAliasAsync(ComposeExternalIdKey(externalId), "users:id:");
+		return GetModelByAliasAsync(ComposeExternalIdKey(externalId), "users:id:", cancellationToken);
 	}
 
 	/// <summary>
@@ -43,9 +43,9 @@ internal sealed class UserCache(
 	/// </summary>
 	/// <param name="nickname">Нікнейм користувача.</param>
 	/// <returns>Модель користувача або null.</returns>
-	internal Task<UserModel?> FindByNicknameAsync(string nickname)
+	internal Task<UserModel?> FindByNicknameAsync(string nickname, CancellationToken cancellationToken = default)
 	{
-		return GetModelByAliasAsync(ComposeNicknameKey(nickname), "users:id:");
+		return GetModelByAliasAsync(ComposeNicknameKey(nickname), "users:id:", cancellationToken);
 	}
 
 	/// <summary>
@@ -54,9 +54,12 @@ internal sealed class UserCache(
 	/// <param name="provider">Провайдер зовнішнього акаунта.</param>
 	/// <param name="providerId">Ідентифікатор користувача у провайдера.</param>
 	/// <returns>Модель користувача або null.</returns>
-	internal Task<UserModel?> FindByProviderAsync(Provider provider, string providerId)
+	internal Task<UserModel?> FindByProviderAsync(
+		Provider provider,
+		string providerId,
+		CancellationToken cancellationToken = default)
 	{
-		return GetModelByAliasAsync(ComposeProviderKey(provider, providerId), "users:id:");
+		return GetModelByAliasAsync(ComposeProviderKey(provider, providerId), "users:id:", cancellationToken);
 	}
 
 	/// <summary>
@@ -64,11 +67,11 @@ internal sealed class UserCache(
 	/// </summary>
 	/// <param name="model">Модель користувача.</param>
 	/// <returns>Завдання збереження.</returns>
-	internal async Task StoreAsync(UserModel model)
+	internal async Task StoreAsync(UserModel model, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
-		await StoreEntityAsync(model);
+		await StoreEntityAsync(model, cancellationToken: cancellationToken);
 	}
 
 	private string ComposeIdKey(long id)

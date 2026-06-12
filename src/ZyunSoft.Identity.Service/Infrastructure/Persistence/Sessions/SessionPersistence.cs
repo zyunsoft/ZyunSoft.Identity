@@ -61,31 +61,39 @@ internal sealed class SessionPersistence(
 		""";
 
 	/// <inheritdoc />
-	public override async Task<SessionAggregate> GetByIdAsync(SessionIdVO id)
+	public override async Task<SessionAggregate> GetByIdAsync(SessionIdVO id, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(id);
 
-		SessionModel? cachedModel = await sessionCache.FindByIdAsync(id.Value);
+		SessionModel? cachedModel = await sessionCache.FindByIdAsync(id.Value, cancellationToken);
 		if (cachedModel is not null)
 		{
-			return await GetByModelOrRemoveExpiredAsync(cachedModel);
+			return await GetByModelOrRemoveExpiredAsync(cachedModel, cancellationToken);
 		}
 
-		SessionModel model = await LoadSessionModelAsync(SelectByIdSql, new { Id = id.Value }, throwIfNotFound: true)
+		SessionModel model = await LoadSessionModelAsync(
+			SelectByIdSql,
+			new { Id = id.Value },
+			throwIfNotFound: true,
+			cancellationToken: cancellationToken)
 			?? throw new SessionNotFoundException();
-		return await GetByModelOrRemoveExpiredAsync(model);
+		return await GetByModelOrRemoveExpiredAsync(model, cancellationToken);
 	}
 
 	/// <inheritdoc />
-	public override async Task SaveAsync(SessionAggregate session)
+	public override async Task SaveAsync(SessionAggregate session, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(session);
 
 		SessionModel model = SessionMapper.ToModel(session);
-		SessionModel? storedModel = await sessionCache.FindByIdAsync(model.Id);
+		SessionModel? storedModel = await sessionCache.FindByIdAsync(model.Id, cancellationToken);
 		if (storedModel is null && model.Id != Guid.Empty)
 		{
-			storedModel = await LoadSessionModelAsync(SelectByIdSql, new { model.Id }, throwIfNotFound: false);
+			storedModel = await LoadSessionModelAsync(
+				SelectByIdSql,
+				new { model.Id },
+				throwIfNotFound: false,
+				cancellationToken: cancellationToken);
 		}
 
 		if (storedModel is not null && storedModel == model)
@@ -96,19 +104,20 @@ internal sealed class SessionPersistence(
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
 
 		_ = await connection.ExecuteAsync(
-			InsertSql,
-			model);
+			new CommandDefinition(InsertSql, model, cancellationToken: cancellationToken));
 
-		await sessionCache.StoreAsync(model);
+		await sessionCache.StoreAsync(model, cancellationToken);
 	}
 
 	private async Task<SessionModel?> LoadSessionModelAsync(
 		string sql,
 		object parameters,
-		bool throwIfNotFound)
+		bool throwIfNotFound,
+		CancellationToken cancellationToken)
 	{
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
-		SessionModel? model = await connection.QuerySingleOrDefaultAsync<SessionModel>(sql, parameters);
+		SessionModel? model = await connection.QuerySingleOrDefaultAsync(
+			new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
 		if (model is null && throwIfNotFound)
 		{
 			throw new SessionNotFoundException();
@@ -117,22 +126,25 @@ internal sealed class SessionPersistence(
 		return model;
 	}
 
-	private async Task<SessionAggregate> GetByModelOrRemoveExpiredAsync(SessionModel model)
+	private async Task<SessionAggregate> GetByModelOrRemoveExpiredAsync(
+		SessionModel model,
+		CancellationToken cancellationToken)
 	{
 		if (model.ExpiresAt > DateTimeOffset.UtcNow)
 		{
 			return SessionMapper.ToDomain(model);
 		}
 
-		await DeleteExpiredSessionAsync(model.Id);
+		await DeleteExpiredSessionAsync(model.Id, cancellationToken);
 		throw new SessionNotFoundException();
 	}
 
-	private async Task DeleteExpiredSessionAsync(Guid id)
+	private async Task DeleteExpiredSessionAsync(Guid id, CancellationToken cancellationToken)
 	{
-		await sessionCache.RemoveByIdAsync(id);
+		await sessionCache.RemoveByIdAsync(id, cancellationToken);
 
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
-		_ = await connection.ExecuteAsync(DeleteByIdSql, new { Id = id });
+		_ = await connection.ExecuteAsync(
+			new CommandDefinition(DeleteByIdSql, new { Id = id }, cancellationToken: cancellationToken));
 	}
 }

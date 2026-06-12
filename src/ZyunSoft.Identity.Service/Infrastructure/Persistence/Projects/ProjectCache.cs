@@ -22,9 +22,9 @@ internal sealed class ProjectCache(
 	/// </summary>
 	/// <param name="id">Внутрішній ідентифікатор проєкта.</param>
 	/// <returns>Модель проєкта або null.</returns>
-	internal Task<ProjectModel?> FindByIdAsync(long id)
+	internal Task<ProjectModel?> FindByIdAsync(long id, CancellationToken cancellationToken = default)
 	{
-		return GetModelAsync(ComposeIdKey(id));
+		return GetModelAsync(ComposeIdKey(id), cancellationToken);
 	}
 
 	/// <summary>
@@ -32,9 +32,9 @@ internal sealed class ProjectCache(
 	/// </summary>
 	/// <param name="externalId">Зовнішній UUID ідентифікатор проєкта.</param>
 	/// <returns>Модель проєкта або null.</returns>
-	internal Task<ProjectModel?> FindByExternalIdAsync(Guid externalId)
+	internal Task<ProjectModel?> FindByExternalIdAsync(Guid externalId, CancellationToken cancellationToken = default)
 	{
-		return GetModelByAliasAsync(ComposeExternalIdKey(externalId), "projects:id:");
+		return GetModelByAliasAsync(ComposeExternalIdKey(externalId), "projects:id:", cancellationToken);
 	}
 
 	/// <summary>
@@ -42,11 +42,11 @@ internal sealed class ProjectCache(
 	/// </summary>
 	/// <param name="model">Модель проєкта.</param>
 	/// <returns>Завдання збереження.</returns>
-	internal async Task StoreAsync(ProjectModel model)
+	internal async Task StoreAsync(ProjectModel model, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
-		await StoreEntityAsync(model);
+		await StoreEntityAsync(model, cancellationToken: cancellationToken);
 	}
 
 	private string ComposeIdKey(long id)

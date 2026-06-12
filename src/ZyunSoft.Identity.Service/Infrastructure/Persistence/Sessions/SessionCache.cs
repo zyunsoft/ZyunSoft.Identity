@@ -19,9 +19,9 @@ internal sealed class SessionCache(
 	/// </summary>
 	/// <param name="id">Ідентифікатор сесії.</param>
 	/// <returns>Модель сесії або null.</returns>
-	internal Task<SessionModel?> FindByIdAsync(Guid id)
+	internal Task<SessionModel?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default)
 	{
-		return GetModelAsync(ComposeIdKey(id));
+		return GetModelAsync(ComposeIdKey(id), cancellationToken);
 	}
 
 	/// <summary>
@@ -29,7 +29,7 @@ internal sealed class SessionCache(
 	/// </summary>
 	/// <param name="model">Модель сесії.</param>
 	/// <returns>Завдання збереження.</returns>
-	internal async Task StoreAsync(SessionModel model)
+	internal async Task StoreAsync(SessionModel model, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
@@ -37,11 +37,11 @@ internal sealed class SessionCache(
 
 		if (timeToLive <= TimeSpan.Zero)
 		{
-			await RemoveEntityAsync(model);
+			await RemoveEntityAsync(model, cancellationToken);
 			return;
 		}
 
-		await StoreEntityAsync(model, timeToLive);
+		await StoreEntityAsync(model, timeToLive, cancellationToken);
 	}
 
 	/// <summary>
@@ -49,9 +49,9 @@ internal sealed class SessionCache(
 	/// </summary>
 	/// <param name="id">Ідентифікатор сесії.</param>
 	/// <returns>Завдання видалення.</returns>
-	internal Task RemoveByIdAsync(Guid id)
+	internal Task RemoveByIdAsync(Guid id, CancellationToken cancellationToken = default)
 	{
-		return RemoveKeyAsync(ComposeIdKey(id));
+		return RemoveKeyAsync(ComposeIdKey(id), cancellationToken);
 	}
 
 	private string ComposeIdKey(Guid id)

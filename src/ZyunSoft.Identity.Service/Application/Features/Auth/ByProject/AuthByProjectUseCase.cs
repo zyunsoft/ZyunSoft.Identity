@@ -18,13 +18,16 @@ public sealed class AuthByProjectUseCase(
 	/// Виконує автентифікацію проєкта.
 	/// </summary>
 	/// <param name="input">Вхідні дані автентифікації.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Результат автентифікації.</returns>
-	public async Task<AuthByProjectResult> ExecuteAsync(AuthByProjectInput input)
+	public async Task<AuthByProjectResult> ExecuteAsync(
+		AuthByProjectInput input,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(input);
 
 		ProjectExternalIdVO projectExternalId = new(input.ProjectExternalId);
-		ProjectAggregate? project = await projectRepository.FindByExternalIdAsync(projectExternalId);
+		ProjectAggregate? project = await projectRepository.FindByExternalIdAsync(projectExternalId, cancellationToken);
 		if (project is null)
 		{
 			return new AuthByProjectResult(false);

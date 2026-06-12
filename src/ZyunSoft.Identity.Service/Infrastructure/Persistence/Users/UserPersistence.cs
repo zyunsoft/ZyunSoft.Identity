@@ -173,44 +173,53 @@ internal sealed class UserPersistence(
 		""";
 
 	/// <inheritdoc />
-	public override async Task<UserAggregate> GetByIdAsync(UserIdVO id)
+	public override async Task<UserAggregate> GetByIdAsync(UserIdVO id, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(id);
 
 		return await GetByCachedOrSqlAsync(
-			await userCache.FindByIdAsync(id.Value),
+			await userCache.FindByIdAsync(id.Value, cancellationToken),
 			SelectByIdSql,
-			new { Id = id.Value });
+			new { Id = id.Value },
+			cancellationToken);
 	}
 
 	/// <inheritdoc />
-	public override async Task<UserAggregate> GetByExternalIdAsync(UserExternalIdVO externalId)
+	public override async Task<UserAggregate> GetByExternalIdAsync(
+		UserExternalIdVO externalId,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(externalId);
 
 		return await GetByCachedOrSqlAsync(
-			await userCache.FindByExternalIdAsync(externalId.Value),
+			await userCache.FindByExternalIdAsync(externalId.Value, cancellationToken),
 			SelectByExternalIdSql,
-			new { ExternalId = externalId.Value });
+			new { ExternalId = externalId.Value },
+			cancellationToken);
 	}
 
 	/// <inheritdoc />
-	public override async Task<UserAggregate> GetByNicknameAsync(NicknameVO nickname)
+	public override async Task<UserAggregate> GetByNicknameAsync(
+		NicknameVO nickname,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
 
 		return await GetByCachedOrSqlAsync(
-			await userCache.FindByNicknameAsync(nickname.Value),
+			await userCache.FindByNicknameAsync(nickname.Value, cancellationToken),
 			SelectByNicknameSql,
-			new { Nickname = nickname.Value });
+			new { Nickname = nickname.Value },
+			cancellationToken);
 	}
 
 	/// <inheritdoc />
-	public override async Task<bool> ExistsByNicknameAsync(NicknameVO nickname)
+	public override async Task<bool> ExistsByNicknameAsync(
+		NicknameVO nickname,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
 
-		UserModel? cachedModel = await userCache.FindByNicknameAsync(nickname.Value);
+		UserModel? cachedModel = await userCache.FindByNicknameAsync(nickname.Value, cancellationToken);
 		if (cachedModel is not null)
 		{
 			return true;
@@ -218,35 +227,45 @@ internal sealed class UserPersistence(
 
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
 		return await connection.QuerySingleAsync<bool>(
-			ExistsByNicknameSql,
-			new { Nickname = nickname.Value });
+			new CommandDefinition(
+				ExistsByNicknameSql,
+				new { Nickname = nickname.Value },
+				cancellationToken: cancellationToken));
 	}
 
 	/// <inheritdoc />
-	public override async Task<UserAggregate> GetByProviderAsync(Provider provider, string providerId)
+	public override async Task<UserAggregate> GetByProviderAsync(
+		Provider provider,
+		string providerId,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
 
 		return await GetByCachedOrSqlAsync(
-			await userCache.FindByProviderAsync(provider, providerId),
+			await userCache.FindByProviderAsync(provider, providerId, cancellationToken),
 			SelectByProviderSql,
 			new
 			{
 				Provider = (long)provider,
 				ProviderId = providerId.Trim()
-			});
+			},
+			cancellationToken);
 	}
 
 	/// <inheritdoc />
-	public override async Task SaveAsync(UserAggregate user)
+	public override async Task SaveAsync(UserAggregate user, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(user);
 
 		UserModel model = UserMapper.ToModel(user);
-		UserModel? storedModel = model.Id == 0 ? null : await userCache.FindByIdAsync(model.Id);
+		UserModel? storedModel = model.Id == 0 ? null : await userCache.FindByIdAsync(model.Id, cancellationToken);
 		if (storedModel is null && model.Id != 0)
 		{
-			storedModel = await LoadUserModelAsync(SelectByIdSql, new { model.Id }, throwIfNotFound: false);
+			storedModel = await LoadUserModelAsync(
+				SelectByIdSql,
+				new { model.Id },
+				throwIfNotFound: false,
+				cancellationToken: cancellationToken);
 		}
 
 		var fieldsEqual = storedModel is not null && AreUserFieldsEqual(storedModel, model);
@@ -259,43 +278,50 @@ internal sealed class UserPersistence(
 
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
 
-		await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync();
+		await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(cancellationToken);
 
 		if (model.Id == 0 || storedModel is null || !fieldsEqual)
 		{
 			if (model.Id == 0)
 			{
 				var generatedId = await connection.QuerySingleAsync<long>(
-					InsertSql,
-					model,
-					transaction);
+					new CommandDefinition(
+						InsertSql,
+						model,
+						transaction,
+						cancellationToken: cancellationToken));
 
 				model = model with { Id = generatedId };
 			}
 			else
 			{
 				_ = await connection.ExecuteAsync(
-					InsertWithIdSql,
-					model,
-					transaction);
+					new CommandDefinition(
+						InsertWithIdSql,
+						model,
+						transaction,
+						cancellationToken: cancellationToken));
 			}
 		}
 
 		if (storedModel is null || !externalAccountsEqual)
 		{
-			await SyncExternalAccountsAsync(connection, transaction, model, storedModel);
+			await SyncExternalAccountsAsync(connection, transaction, model, storedModel, cancellationToken);
 		}
 
-		await transaction.CommitAsync();
+		await transaction.CommitAsync(cancellationToken);
 
-		await userCache.StoreAsync(model);
+		await userCache.StoreAsync(model, cancellationToken);
 	}
 
-	private async Task<UserAggregate> GetBySqlAsync(string sql, object parameters)
+	private async Task<UserAggregate> GetBySqlAsync(
+		string sql,
+		object parameters,
+		CancellationToken cancellationToken)
 	{
-		UserModel model = await LoadUserModelAsync(sql, parameters, throwIfNotFound: true)
+		UserModel model = await LoadUserModelAsync(sql, parameters, throwIfNotFound: true, cancellationToken: cancellationToken)
 			?? throw new UserNotFoundException();
-		await userCache.StoreAsync(model);
+		await userCache.StoreAsync(model, cancellationToken);
 
 		return UserMapper.ToDomain(model);
 	}
@@ -303,10 +329,12 @@ internal sealed class UserPersistence(
 	private async Task<UserModel?> LoadUserModelAsync(
 		string sql,
 		object parameters,
-		bool throwIfNotFound)
+		bool throwIfNotFound,
+		CancellationToken cancellationToken)
 	{
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
-		using SqlMapper.GridReader reader = await connection.QueryMultipleAsync(sql, parameters);
+		using SqlMapper.GridReader reader = await connection.QueryMultipleAsync(
+			new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
 		IEnumerable<UserModel> userModels = await reader.ReadAsync<UserModel>();
 		UserModel? model = userModels.SingleOrDefault();
 		if (model is null)
@@ -323,21 +351,26 @@ internal sealed class UserPersistence(
 		return model with { ExternalAccounts = externalAccounts };
 	}
 
-	private async Task<UserAggregate> GetByCachedOrSqlAsync(UserModel? cachedModel, string sql, object parameters)
+	private async Task<UserAggregate> GetByCachedOrSqlAsync(
+		UserModel? cachedModel,
+		string sql,
+		object parameters,
+		CancellationToken cancellationToken)
 	{
 		if (cachedModel is not null)
 		{
 			return UserMapper.ToDomain(cachedModel);
 		}
 
-		return await GetBySqlAsync(sql, parameters);
+		return await GetBySqlAsync(sql, parameters, cancellationToken);
 	}
 
 	private static async Task SyncExternalAccountsAsync(
 		NpgsqlConnection connection,
 		NpgsqlTransaction transaction,
 		UserModel model,
-		UserModel? storedModel)
+		UserModel? storedModel,
+		CancellationToken cancellationToken)
 	{
 		UserExternalAccountModel[] currentExternalAccounts = [.. model.ExternalAccounts.Select(account => account with { UserId = model.Id })];
 
@@ -364,17 +397,21 @@ internal sealed class UserPersistence(
 		if (accountsToDelete.Length > 0)
 		{
 			_ = await connection.ExecuteAsync(
-				DeleteExternalAccountsSql,
-				accountsToDelete,
-				transaction);
+				new CommandDefinition(
+					DeleteExternalAccountsSql,
+					accountsToDelete,
+					transaction,
+					cancellationToken: cancellationToken));
 		}
 
 		if (accountsToInsert.Length > 0)
 		{
 			_ = await connection.ExecuteAsync(
-				InsertExternalAccountSql,
-				accountsToInsert,
-				transaction);
+				new CommandDefinition(
+					InsertExternalAccountSql,
+					accountsToInsert,
+					transaction,
+					cancellationToken: cancellationToken));
 		}
 	}
 

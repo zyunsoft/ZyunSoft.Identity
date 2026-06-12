@@ -13,28 +13,33 @@ public abstract class ProjectRepository
 	/// Отримує проєкт за його унікальним ідентифікатором.
 	/// </summary>
 	/// <param name="id">Унікальний ідентифікатор проєкта.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Проєкт.</returns>
 	/// <exception cref="ProjectNotFoundException">Виникає, коли проєкт не знайдено.</exception>
-	public abstract Task<ProjectAggregate> GetByIdAsync(ProjectIdVO id);
+	public abstract Task<ProjectAggregate> GetByIdAsync(ProjectIdVO id, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Отримує проєкт за його зовнішнім UUID ідентифікатором.
 	/// </summary>
 	/// <param name="externalId">Зовнішній UUID ідентифікатор проєкта.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Проєкт.</returns>
 	/// <exception cref="ProjectNotFoundException">Виникає, коли проєкт не знайдено.</exception>
-	public abstract Task<ProjectAggregate> GetByExternalIdAsync(ProjectExternalIdVO externalId);
+	public abstract Task<ProjectAggregate> GetByExternalIdAsync(
+		ProjectExternalIdVO externalId,
+		CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Знаходить проєкт за його унікальним ідентифікатором.
 	/// </summary>
 	/// <param name="id">Унікальний ідентифікатор проєкта.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Проєкт або null.</returns>
-	public async Task<ProjectAggregate?> FindByIdAsync(ProjectIdVO id)
+	public async Task<ProjectAggregate?> FindByIdAsync(ProjectIdVO id, CancellationToken cancellationToken = default)
 	{
 		try
 		{
-			return await GetByIdAsync(id);
+			return await GetByIdAsync(id, cancellationToken);
 		}
 		catch (ProjectNotFoundException)
 		{
@@ -46,12 +51,15 @@ public abstract class ProjectRepository
 	/// Знаходить проєкт за його зовнішнім UUID ідентифікатором.
 	/// </summary>
 	/// <param name="externalId">Зовнішній UUID ідентифікатор проєкта.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Проєкт або null.</returns>
-	public async Task<ProjectAggregate?> FindByExternalIdAsync(ProjectExternalIdVO externalId)
+	public async Task<ProjectAggregate?> FindByExternalIdAsync(
+		ProjectExternalIdVO externalId,
+		CancellationToken cancellationToken = default)
 	{
 		try
 		{
-			return await GetByExternalIdAsync(externalId);
+			return await GetByExternalIdAsync(externalId, cancellationToken);
 		}
 		catch (ProjectNotFoundException)
 		{
@@ -63,6 +71,7 @@ public abstract class ProjectRepository
 	/// Зберігає проєкт у репозиторії.
 	/// </summary>
 	/// <param name="project">Проєкт для збереження.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Завдання збереження проєкта.</returns>
-	public abstract Task SaveAsync(ProjectAggregate project);
+	public abstract Task SaveAsync(ProjectAggregate project, CancellationToken cancellationToken = default);
 }

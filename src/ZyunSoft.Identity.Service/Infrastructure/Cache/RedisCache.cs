@@ -34,8 +34,10 @@ internal abstract class RedisCache<TModel>(
 	/// </summary>
 	/// <param name="key">Повний ключ кешу.</param>
 	/// <returns>Модель або null.</returns>
-	protected async Task<TModel?> GetModelAsync(string key)
+	protected async Task<TModel?> GetModelAsync(string key, CancellationToken cancellationToken = default)
 	{
+		cancellationToken.ThrowIfCancellationRequested();
+
 		try
 		{
 			RedisValue value = await database.StringGetAsync(key);
@@ -56,10 +58,14 @@ internal abstract class RedisCache<TModel>(
 	/// <param name="aliasKey">Повний alias-ключ.</param>
 	/// <param name="modelKeyPrefix">Префікс ключа головного запису.</param>
 	/// <returns>Модель або null.</returns>
-	protected async Task<TModel?> GetModelByAliasAsync(string aliasKey, string modelKeyPrefix)
+	protected async Task<TModel?> GetModelByAliasAsync(
+		string aliasKey,
+		string modelKeyPrefix,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(modelKeyPrefix);
 		var composedModelKeyPrefix = ComposeKey(modelKeyPrefix);
+		cancellationToken.ThrowIfCancellationRequested();
 
 		try
 		{
@@ -89,9 +95,12 @@ internal abstract class RedisCache<TModel>(
 	/// </summary>
 	/// <param name="modelKey">Повний ключ моделі.</param>
 	/// <returns>Список alias-ключів.</returns>
-	protected async Task<IReadOnlyCollection<string>> GetAliasesAsync(string modelKey)
+	protected async Task<IReadOnlyCollection<string>> GetAliasesAsync(
+		string modelKey,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(modelKey);
+		cancellationToken.ThrowIfCancellationRequested();
 
 		try
 		{
@@ -113,10 +122,15 @@ internal abstract class RedisCache<TModel>(
 	/// <param name="key">Повний ключ кешу.</param>
 	/// <param name="model">Модель.</param>
 	/// <param name="timeToLive">Час життя значення в кеші.</param>
-	protected async Task StoreModelAsync(string key, TModel model, TimeSpan? timeToLive = null)
+	protected async Task StoreModelAsync(
+		string key,
+		TModel model,
+		TimeSpan? timeToLive = null,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(key);
 		ArgumentNullException.ThrowIfNull(model);
+		cancellationToken.ThrowIfCancellationRequested();
 
 		var aliasValue = GetAliasValue(model);
 		string[] aliases = [.. GetAliases(model)
@@ -140,13 +154,13 @@ internal abstract class RedisCache<TModel>(
 				return;
 			}
 
-			IReadOnlyCollection<string> previousAliases = await GetAliasesAsync(key);
+			IReadOnlyCollection<string> previousAliases = await GetAliasesAsync(key, cancellationToken);
 			string[] staleAliases = [.. previousAliases.Except(aliases, StringComparer.Ordinal)];
 
 			await Task.WhenAll(
-				RemoveKeysAsync(staleAliases),
-				StoreAliasMappingsAsync(aliases, aliasValue, effectiveTimeToLive),
-				StoreAliasIndexAsync(key, aliases, effectiveTimeToLive));
+				RemoveKeysAsync(staleAliases, cancellationToken),
+				StoreAliasMappingsAsync(aliases, aliasValue, effectiveTimeToLive, cancellationToken),
+				StoreAliasIndexAsync(key, aliases, effectiveTimeToLive, cancellationToken));
 		}
 		catch (RedisException)
 		{
@@ -158,28 +172,32 @@ internal abstract class RedisCache<TModel>(
 	/// </summary>
 	/// <param name="model">Модель.</param>
 	/// <param name="timeToLive">Час життя значення в кеші.</param>
-	protected Task StoreEntityAsync(TModel model, TimeSpan? timeToLive = null)
+	protected Task StoreEntityAsync(
+		TModel model,
+		TimeSpan? timeToLive = null,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
-		return StoreModelAsync(GetModelKey(model), model, timeToLive);
+		return StoreModelAsync(GetModelKey(model), model, timeToLive, cancellationToken);
 	}
 
 	/// <summary>
 	/// Видаляє модель і всі alias-и, які на неї вказують.
 	/// </summary>
 	/// <param name="key">Повний ключ моделі.</param>
-	protected async Task RemoveModelAsync(string key)
+	protected async Task RemoveModelAsync(string key, CancellationToken cancellationToken = default)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(key);
+		cancellationToken.ThrowIfCancellationRequested();
 
 		try
 		{
-			IReadOnlyCollection<string> aliases = await GetAliasesAsync(key);
+			IReadOnlyCollection<string> aliases = await GetAliasesAsync(key, cancellationToken);
 			await Task.WhenAll(
-				RemoveKeysAsync(aliases),
-				RemoveKeyAsync(key),
-				RemoveKeyAsync(RedisCache<TModel>.ComposeAliasesKey(key)));
+				RemoveKeysAsync(aliases, cancellationToken),
+				RemoveKeyAsync(key, cancellationToken),
+				RemoveKeyAsync(RedisCache<TModel>.ComposeAliasesKey(key), cancellationToken));
 		}
 		catch (RedisException)
 		{
@@ -190,19 +208,21 @@ internal abstract class RedisCache<TModel>(
 	/// Видаляє модель з кешу за її ключем.
 	/// </summary>
 	/// <param name="model">Модель.</param>
-	protected Task RemoveEntityAsync(TModel model)
+	protected Task RemoveEntityAsync(TModel model, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
-		return RemoveModelAsync(GetModelKey(model));
+		return RemoveModelAsync(GetModelKey(model), cancellationToken);
 	}
 
 	/// <summary>
 	/// Видаляє ключ з кешу.
 	/// </summary>
 	/// <param name="key">Повний ключ кешу.</param>
-	protected async Task RemoveKeyAsync(string key)
+	protected async Task RemoveKeyAsync(string key, CancellationToken cancellationToken = default)
 	{
+		cancellationToken.ThrowIfCancellationRequested();
+
 		try
 		{
 			_ = await database.KeyDeleteAsync(key);
@@ -253,10 +273,12 @@ internal abstract class RedisCache<TModel>(
 	private async Task StoreAliasMappingsAsync(
 		string[] aliases,
 		string aliasValue,
-		TimeSpan timeToLive)
+		TimeSpan timeToLive,
+		CancellationToken cancellationToken)
 	{
 		try
 		{
+			cancellationToken.ThrowIfCancellationRequested();
 			_ = await Task.WhenAll(aliases.Select(alias =>
 				database.StringSetAsync(alias, aliasValue, timeToLive)));
 		}
@@ -268,10 +290,12 @@ internal abstract class RedisCache<TModel>(
 	private async Task StoreAliasIndexAsync(
 		string modelKey,
 		string[] aliases,
-		TimeSpan timeToLive)
+		TimeSpan timeToLive,
+		CancellationToken cancellationToken)
 	{
 		try
 		{
+			cancellationToken.ThrowIfCancellationRequested();
 			RedisKey aliasesKey = RedisCache<TModel>.ComposeAliasesKey(modelKey);
 			_ = await database.KeyDeleteAsync(aliasesKey);
 
@@ -290,11 +314,11 @@ internal abstract class RedisCache<TModel>(
 		}
 	}
 
-	private async Task RemoveKeysAsync(IEnumerable<string> keys)
+	private async Task RemoveKeysAsync(IEnumerable<string> keys, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(keys);
 
-		await Task.WhenAll(keys.Select(RemoveKeyAsync));
+		await Task.WhenAll(keys.Select(key => RemoveKeyAsync(key, cancellationToken)));
 	}
 
 	private static string ComposeAliasesKey(string modelKey)

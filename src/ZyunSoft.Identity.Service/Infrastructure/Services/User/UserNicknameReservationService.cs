@@ -32,9 +32,14 @@ public sealed class UserNicknameReservationService(
 		""";
 
 	/// <inheritdoc />
-	public async Task<bool> TryReserveAsync(NicknameVO nickname, Guid authFlowId, TimeSpan timeToLive)
+	public async Task<bool> TryReserveAsync(
+		NicknameVO nickname,
+		Guid authFlowId,
+		TimeSpan timeToLive,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
+		cancellationToken.ThrowIfCancellationRequested();
 
 		if (timeToLive <= TimeSpan.Zero)
 		{
@@ -49,9 +54,14 @@ public sealed class UserNicknameReservationService(
 	}
 
 	/// <inheritdoc />
-	public async Task<bool> RenewAsync(NicknameVO nickname, Guid authFlowId, TimeSpan timeToLive)
+	public async Task<bool> RenewAsync(
+		NicknameVO nickname,
+		Guid authFlowId,
+		TimeSpan timeToLive,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
+		cancellationToken.ThrowIfCancellationRequested();
 
 		if (timeToLive <= TimeSpan.Zero)
 		{
@@ -70,9 +80,13 @@ public sealed class UserNicknameReservationService(
 	}
 
 	/// <inheritdoc />
-	public async Task<bool> ReleaseAsync(NicknameVO nickname, Guid authFlowId)
+	public async Task<bool> ReleaseAsync(
+		NicknameVO nickname,
+		Guid authFlowId,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
+		cancellationToken.ThrowIfCancellationRequested();
 
 		IDatabase database = connectionMultiplexer.GetDatabase();
 		RedisKey key = BuildKey(nickname.Value);
@@ -85,9 +99,10 @@ public sealed class UserNicknameReservationService(
 	}
 
 	/// <inheritdoc />
-	public async Task<bool> IsReservedAsync(NicknameVO nickname)
+	public async Task<bool> IsReservedAsync(NicknameVO nickname, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
+		cancellationToken.ThrowIfCancellationRequested();
 
 		IDatabase database = connectionMultiplexer.GetDatabase();
 		return await database.KeyExistsAsync(BuildKey(nickname.Value));

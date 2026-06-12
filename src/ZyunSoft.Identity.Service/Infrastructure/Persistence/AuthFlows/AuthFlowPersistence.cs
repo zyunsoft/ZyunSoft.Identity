@@ -12,30 +12,34 @@ namespace ZyunSoft.Identity.Service.Infrastructure.Persistence.AuthFlows;
 internal sealed class AuthFlowPersistence(AuthFlowCache authFlowCache) : AuthFlowRepository
 {
 	/// <inheritdoc />
-	public override async Task<AuthFlowAggregate> GetByIdAsync(AuthFlowIdVO id)
+	public override async Task<AuthFlowAggregate> GetByIdAsync(AuthFlowIdVO id, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(id);
 
-		AuthFlowModel? model = await authFlowCache.FindByIdAsync(id.Value) ?? throw new AuthFlowNotFoundException();
+		AuthFlowModel? model = await authFlowCache.FindByIdAsync(id.Value, cancellationToken) ?? throw new AuthFlowNotFoundException();
 		return AuthFlowMapper.ToDomain(model);
 	}
 
 	/// <inheritdoc />
-	public override async Task<AuthFlowAggregate> GetByIpAndProjectIdAsync(IpAddressVO ipAddress, ProjectIdVO projectId)
+	public override async Task<AuthFlowAggregate> GetByIpAndProjectIdAsync(
+		IpAddressVO ipAddress,
+		ProjectIdVO projectId,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(ipAddress);
 		ArgumentNullException.ThrowIfNull(projectId);
 
-		AuthFlowModel? model = await authFlowCache.FindByIpAndProjectIdAsync(ipAddress, projectId) ?? throw new AuthFlowNotFoundException();
+		AuthFlowModel? model = await authFlowCache.FindByIpAndProjectIdAsync(ipAddress, projectId, cancellationToken)
+			?? throw new AuthFlowNotFoundException();
 		return AuthFlowMapper.ToDomain(model);
 	}
 
 	/// <inheritdoc />
-	public override async Task SaveAsync(AuthFlowAggregate authFlow)
+	public override async Task SaveAsync(AuthFlowAggregate authFlow, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(authFlow);
 
 		AuthFlowModel model = AuthFlowMapper.ToModel(authFlow);
-		await authFlowCache.StoreAsync(model);
+		await authFlowCache.StoreAsync(model, cancellationToken);
 	}
 }

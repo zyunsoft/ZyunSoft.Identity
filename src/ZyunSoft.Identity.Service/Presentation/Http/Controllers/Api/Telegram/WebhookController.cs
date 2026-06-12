@@ -13,8 +13,9 @@ public sealed class WebhookController : ControllerBase
 	/// Приймає POST-запити від Telegram webhook.
 	/// </summary>
 	[HttpPost]
-	public IActionResult Post()
+	public IActionResult Post(CancellationToken cancellationToken = default)
 	{
+		cancellationToken.ThrowIfCancellationRequested();
 		return NoContent();
 	}
 }

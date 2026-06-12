@@ -19,20 +19,23 @@ internal sealed class AuthFlowCache(
 	IOptions<CacheOptions> cacheOptions)
 	: RedisCache<AuthFlowModel>(connectionMultiplexer, cacheOptions)
 {
-	internal Task<AuthFlowModel?> FindByIdAsync(Guid id)
+	internal Task<AuthFlowModel?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default)
 	{
-		return GetModelAsync(ComposeIdKey(id));
+		return GetModelAsync(ComposeIdKey(id), cancellationToken);
 	}
 
-	internal Task<AuthFlowModel?> FindByIpAndProjectIdAsync(IpAddressVO ipAddress, ProjectIdVO projectId)
+	internal Task<AuthFlowModel?> FindByIpAndProjectIdAsync(
+		IpAddressVO ipAddress,
+		ProjectIdVO projectId,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(ipAddress);
 		ArgumentNullException.ThrowIfNull(projectId);
 
-		return GetModelByAliasAsync(ComposeIpProjectKey(ipAddress, projectId), "authflows:id:");
+		return GetModelByAliasAsync(ComposeIpProjectKey(ipAddress, projectId), "authflows:id:", cancellationToken);
 	}
 
-	internal async Task StoreAsync(AuthFlowModel model)
+	internal async Task StoreAsync(AuthFlowModel model, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
@@ -40,16 +43,16 @@ internal sealed class AuthFlowCache(
 
 		if (timeToLive <= TimeSpan.Zero)
 		{
-			await RemoveEntityAsync(model);
+			await RemoveEntityAsync(model, cancellationToken);
 			return;
 		}
 
-		await StoreEntityAsync(model, timeToLive);
+		await StoreEntityAsync(model, timeToLive, cancellationToken);
 	}
 
-	internal Task RemoveByIdAsync(Guid id)
+	internal Task RemoveByIdAsync(Guid id, CancellationToken cancellationToken = default)
 	{
-		return RemoveModelAsync(ComposeIdKey(id));
+		return RemoveModelAsync(ComposeIdKey(id), cancellationToken);
 	}
 
 	private string ComposeIdKey(Guid id)

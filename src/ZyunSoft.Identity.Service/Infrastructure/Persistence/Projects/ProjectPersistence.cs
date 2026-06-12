@@ -159,37 +159,45 @@ internal sealed class ProjectPersistence(
 		""";
 
 	/// <inheritdoc />
-	public override async Task<ProjectAggregate> GetByIdAsync(ProjectIdVO id)
+	public override async Task<ProjectAggregate> GetByIdAsync(ProjectIdVO id, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(id);
 
 		return await GetByCachedOrSqlAsync(
-			await projectCache.FindByIdAsync(id.Value),
+			await projectCache.FindByIdAsync(id.Value, cancellationToken),
 			SelectByIdSql,
-			new { Id = id.Value });
+			new { Id = id.Value },
+			cancellationToken);
 	}
 
 	/// <inheritdoc />
-	public override async Task<ProjectAggregate> GetByExternalIdAsync(ProjectExternalIdVO externalId)
+	public override async Task<ProjectAggregate> GetByExternalIdAsync(
+		ProjectExternalIdVO externalId,
+		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(externalId);
 
 		return await GetByCachedOrSqlAsync(
-			await projectCache.FindByExternalIdAsync(externalId.Value),
+			await projectCache.FindByExternalIdAsync(externalId.Value, cancellationToken),
 			SelectByExternalIdSql,
-			new { ExternalId = externalId.Value });
+			new { ExternalId = externalId.Value },
+			cancellationToken);
 	}
 
 	/// <inheritdoc />
-	public override async Task SaveAsync(ProjectAggregate project)
+	public override async Task SaveAsync(ProjectAggregate project, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(project);
 
 		ProjectModel model = ProjectMapper.ToModel(project);
-		ProjectModel? storedModel = model.Id == 0 ? null : await projectCache.FindByIdAsync(model.Id);
+		ProjectModel? storedModel = model.Id == 0 ? null : await projectCache.FindByIdAsync(model.Id, cancellationToken);
 		if (storedModel is null && model.Id != 0)
 		{
-			storedModel = await LoadProjectModelAsync(SelectByIdSql, new { model.Id }, throwIfNotFound: false);
+			storedModel = await LoadProjectModelAsync(
+				SelectByIdSql,
+				new { model.Id },
+				throwIfNotFound: false,
+				cancellationToken: cancellationToken);
 		}
 
 		var fieldsEqual = storedModel is not null && AreProjectFieldsEqual(storedModel, model);
@@ -201,67 +209,81 @@ internal sealed class ProjectPersistence(
 		}
 
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
-		await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync();
+		await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(cancellationToken);
 
 		if (model.Id == 0 || storedModel is null || !fieldsEqual)
 		{
 			if (model.Id == 0)
 			{
 				var generatedId = await connection.QuerySingleAsync<long>(
-					InsertSql,
-					model,
-					transaction);
+					new CommandDefinition(
+						InsertSql,
+						model,
+						transaction,
+						cancellationToken: cancellationToken));
 
 				model = model with { Id = generatedId };
 			}
 			else
 			{
 				_ = await connection.ExecuteAsync(
-					InsertWithIdSql,
-					model,
-					transaction);
+					new CommandDefinition(
+						InsertWithIdSql,
+						model,
+						transaction,
+						cancellationToken: cancellationToken));
 			}
 		}
 
 		if (storedModel is null || !translationsEqual)
 		{
-			await SyncTranslationsAsync(connection, transaction, model);
+			await SyncTranslationsAsync(connection, transaction, model, cancellationToken);
 		}
 
-		await transaction.CommitAsync();
-		await projectCache.StoreAsync(model);
+		await transaction.CommitAsync(cancellationToken);
+		await projectCache.StoreAsync(model, cancellationToken);
 	}
 
-	private async Task<ProjectAggregate> GetBySqlAsync(string sql, object parameters)
+	private async Task<ProjectAggregate> GetBySqlAsync(
+		string sql,
+		object parameters,
+		CancellationToken cancellationToken)
 	{
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
-		using SqlMapper.GridReader reader = await connection.QueryMultipleAsync(sql, parameters);
+		using SqlMapper.GridReader reader = await connection.QueryMultipleAsync(
+			new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
 		IEnumerable<ProjectModel> projectModels = await reader.ReadAsync<ProjectModel>();
 		ProjectModel? model = projectModels.SingleOrDefault() ?? throw new ProjectNotFoundException();
 		IReadOnlyCollection<ProjectTranslationModel> translations = [.. await reader.ReadAsync<ProjectTranslationModel>()];
 		model = model with { Translations = translations };
-		await projectCache.StoreAsync(model);
+		await projectCache.StoreAsync(model, cancellationToken);
 
 		return ProjectMapper.ToDomain(model);
 	}
 
-	private async Task<ProjectAggregate> GetByCachedOrSqlAsync(ProjectModel? cachedModel, string sql, object parameters)
+	private async Task<ProjectAggregate> GetByCachedOrSqlAsync(
+		ProjectModel? cachedModel,
+		string sql,
+		object parameters,
+		CancellationToken cancellationToken)
 	{
 		if (cachedModel is not null)
 		{
 			return ProjectMapper.ToDomain(cachedModel);
 		}
 
-		return await GetBySqlAsync(sql, parameters);
+		return await GetBySqlAsync(sql, parameters, cancellationToken);
 	}
 
 	private async Task<ProjectModel?> LoadProjectModelAsync(
 		string sql,
 		object parameters,
-		bool throwIfNotFound)
+		bool throwIfNotFound,
+		CancellationToken cancellationToken)
 	{
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
-		using SqlMapper.GridReader reader = await connection.QueryMultipleAsync(sql, parameters);
+		using SqlMapper.GridReader reader = await connection.QueryMultipleAsync(
+			new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
 		IEnumerable<ProjectModel> projectModels = await reader.ReadAsync<ProjectModel>();
 		ProjectModel? model = projectModels.SingleOrDefault();
 		if (model is null)
@@ -281,7 +303,8 @@ internal sealed class ProjectPersistence(
 	private static async Task SyncTranslationsAsync(
 		NpgsqlConnection connection,
 		NpgsqlTransaction transaction,
-		ProjectModel model)
+		ProjectModel model,
+		CancellationToken cancellationToken)
 	{
 		ProjectTranslationModel[] translations = [.. model.Translations];
 		short[] languages = [.. translations.Select(translation => (short)translation.Language)];
@@ -289,9 +312,11 @@ internal sealed class ProjectPersistence(
 		string[] descriptions = [.. translations.Select(translation => translation.Description)];
 
 		_ = await connection.ExecuteAsync(
-			DeleteMissingTranslationsSql,
-			new { ProjectId = model.Id, Languages = languages },
-			transaction);
+			new CommandDefinition(
+				DeleteMissingTranslationsSql,
+				new { ProjectId = model.Id, Languages = languages },
+				transaction,
+				cancellationToken: cancellationToken));
 
 		if (translations.Length == 0)
 		{
@@ -299,15 +324,17 @@ internal sealed class ProjectPersistence(
 		}
 
 		_ = await connection.ExecuteAsync(
-			UpsertTranslationsSql,
-			new
-			{
-				ProjectId = model.Id,
-				Languages = languages,
-				Names = names,
-				Descriptions = descriptions
-			},
-			transaction);
+			new CommandDefinition(
+				UpsertTranslationsSql,
+				new
+				{
+					ProjectId = model.Id,
+					Languages = languages,
+					Names = names,
+					Descriptions = descriptions
+				},
+				transaction,
+				cancellationToken: cancellationToken));
 	}
 
 	private static bool AreProjectFieldsEqual(ProjectModel left, ProjectModel right)
