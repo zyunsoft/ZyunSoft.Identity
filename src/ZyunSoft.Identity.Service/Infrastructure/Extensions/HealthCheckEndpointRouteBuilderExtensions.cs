@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
-namespace ZyunSoft.Identity.Service.Presentation.Http.Extensions;
+namespace ZyunSoft.Identity.Service.Infrastructure.Extensions;
 
 internal static class HealthCheckEndpointRouteBuilderExtensions
 {

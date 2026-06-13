@@ -3,7 +3,6 @@ using Microsoft.Extensions.Options;
 using Vite.AspNetCore;
 
 using ZyunSoft.Identity.Service.Extensions;
-using ZyunSoft.Identity.Service.Presentation.Http.Extensions;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -46,7 +45,7 @@ app.UseAuthorization();
 app.UseStatusCodePagesWithReExecute("/Errors/Client", "?statusCode={0}");
 
 app.MapControllers();
-app.MapIdentityHealthChecks(app.Environment);
 app.MapRazorPages();
+app.UseIdentityServiceDependencies();
 
 app.Run();
