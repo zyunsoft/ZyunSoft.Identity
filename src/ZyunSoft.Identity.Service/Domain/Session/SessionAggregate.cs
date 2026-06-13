@@ -127,6 +127,20 @@ public sealed class SessionAggregate
 	}
 
 	/// <summary>
+	/// Перевіряє, чи можна використати сесію для автентифікації проєкта.
+	/// </summary>
+	/// <param name="projectId">Ідентифікатор проєкта.</param>
+	/// <param name="fingerprint">Згенерований фінгерпрінт.</param>
+	/// <returns>True, якщо сесія належить проєкту та фінгерпрінт збігається.</returns>
+	public bool CanAuthenticateFor(ProjectIdVO projectId, string fingerprint)
+	{
+		ArgumentNullException.ThrowIfNull(projectId);
+
+		return ProjectId.Value == projectId.Value
+			&& Fingerprint.Matches(fingerprint);
+	}
+
+	/// <summary>
 	/// Оновлює термін дії сесії.
 	/// </summary>
 	/// <param name="expiresAt">Новий час завершення дії сесії.</param>

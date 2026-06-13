@@ -1,11 +1,20 @@
 #pragma warning disable CS1591
 
+using System.Security.Claims;
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+
+using ZyunSoft.Identity.Service.Infrastructure.Security.Authentication;
 
 namespace ZyunSoft.Identity.Service.Presentation.Http.Razor.Pages.Auth;
 
+[AllowAnonymous]
 public sealed class IndexModel : PageModel
 {
+	private const string DefaultProjectName = "Zyun ID";
+	private const string DefaultProjectDescription = "Вхід, реєстрація та підключення способів входу.";
 	private const string AuthenticationType = "authentication";
 	private const string ConfirmType = "confirm";
 	private const string ConfirmedType = "confirmed";
@@ -21,6 +30,8 @@ public sealed class IndexModel : PageModel
 	public string? ErrorCode { get; private set; }
 	public bool IsTwoFactorEnabled { get; private set; }
 	public IReadOnlyList<SignInMethodViewModel> SignInMethods { get; private set; } = [];
+	public string ProjectName => User.FindFirstValue(AuthClaimTypes.ProjectName) ?? DefaultProjectName;
+	public string ProjectDescription => User.FindFirstValue(AuthClaimTypes.ProjectDescription) ?? DefaultProjectDescription;
 
 	public bool IsAuthentication => FlowType == AuthenticationType;
 	public bool IsConfirm => FlowType == ConfirmType;
@@ -32,7 +43,13 @@ public sealed class IndexModel : PageModel
 	public bool HasNicknameTakenError => ErrorCode == "nickname-taken";
 	public bool HasTwoFactorInvalidError => ErrorCode is "twofa-invalid" or "2fa-invalid";
 
-	public void OnGet(Guid? uuid = null, string? type = null, string? nickname = null, string? code = null, bool? twofa = null, string? error = null)
+	public Task<IActionResult> OnGetAsync(
+		Guid? uuid = null,
+		string? type = null,
+		string? nickname = null,
+		string? code = null,
+		bool? twofa = null,
+		string? error = null)
 	{
 		Uuid = uuid;
 
@@ -43,7 +60,7 @@ public sealed class IndexModel : PageModel
 			IsTwoFactorEnabled = twofa ?? false;
 			ErrorCode = NormalizeErrorCode(error);
 			SignInMethods = BuildSignInMethods();
-			return;
+			return Task.FromResult<IActionResult>(Page());
 		}
 
 		var normalizedType = type.Trim().ToLowerInvariant();
@@ -57,6 +74,8 @@ public sealed class IndexModel : PageModel
 		IsTwoFactorEnabled = twofa ?? false;
 		ErrorCode = NormalizeErrorCode(error);
 		SignInMethods = BuildSignInMethods();
+
+		return Task.FromResult<IActionResult>(Page());
 	}
 
 	private static string? NormalizeNickname(string? nickname)
