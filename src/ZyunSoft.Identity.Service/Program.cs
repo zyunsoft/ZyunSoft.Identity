@@ -7,14 +7,13 @@ using ZyunSoft.Identity.Service.Presentation.Http.Extensions;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddAuthorization();
 builder.Services.AddHealthChecks();
 builder.Services.AddControllers();
 
 builder.Services.AddRazorPages()
 	.AddRazorPagesOptions(options =>
 	{
-		options.RootDirectory = "/Presentation/Http/Razor/Pages";
+		options.RootDirectory = "/Presentation/Razor/Pages";
 	});
 
 builder.Services.AddEndpointsApiExplorer();

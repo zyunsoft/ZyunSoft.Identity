@@ -1,0 +1,49 @@
+@page "/auth/{uuid:guid?}"
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
+@{
+	ViewData["Title"] = "Auth Flow";
+	ViewData["Nickname"] = Model.Nickname;
+}
+
+<section class="surface-shell">
+	<div class="surface-context">
+		<div class="surface-context-head">
+			<span class="surface-context-label">Проєкт</span>
+			<p class="surface-context-name">@Model.ProjectName</p>
+		</div>
+		<p class="surface-context-text">@Model.ProjectDescription</p>
+	</div>
+
+	@if (Model.IsAuthentication)
+	{
+		<partial name="Partials/Authentication/_AuthenticationFlow" />
+	}
+	else if (Model.IsConfirm)
+	{
+		<partial name="Partials/Confirm/_ConfirmFlow" />
+	}
+	else if (Model.IsConfirmed)
+	{
+		<partial name="Partials/Confirm/_ConfirmedFlow" />
+	}
+	else if (Model.IsCancelled)
+	{
+		<partial name="Partials/Confirm/_CancelledFlow" />
+	}
+	else if (Model.IsRegistration)
+	{
+		<partial name="Partials/Registration/_RegistrationFlow" />
+	}
+	else if (Model.IsRegistrationProvider)
+	{
+		<partial name="Partials/Registration/_RegistrationProviderFlow" />
+	}
+	else if (Model.IsLinkRequired)
+	{
+		<partial name="Partials/LinkRequired/_LinkRequiredFlow" />
+	}
+	else
+	{
+		<partial name="Partials/Authentication/_AuthenticationFlow" />
+	}
+</section>

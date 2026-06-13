@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.DataProtection;
 
-using ZyunSoft.Identity.Service.Infrastructure.Security.Authentication.Extensions;
-
 namespace ZyunSoft.Identity.Service.Infrastructure.Security.Extensions;
 
 internal static class ServiceCollectionExtensions
@@ -12,7 +10,6 @@ internal static class ServiceCollectionExtensions
 	internal static IServiceCollection AddSecurityDependencies(this IServiceCollection services, IConfiguration configuration)
 	{
 		return services
-			.AddSessionAuthenticationDependencies()
 			.AddDataProtectionDependencies(configuration);
 	}
 

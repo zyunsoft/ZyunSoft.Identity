@@ -1,0 +1,55 @@
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
+
+<div class="@(Model.IsLinkRequired ? "status-list" : "option-list")">
+    @foreach (var method in Model.SignInMethods.Where(method => !Model.IsLinkRequired || method.IsRequired))
+    {
+        var optionIconClass = method.Name == "Discord"
+            ? "option-icon option-icon--discord"
+            : method.Name == "Telegram"
+                ? "option-icon option-icon--telegram"
+                : "option-icon option-icon--google";
+        var optionMarkClass = method.Name == "Discord"
+            ? "option-icon-mark option-icon-mark--discord"
+            : "option-icon-mark";
+
+        if (Model.IsLinkRequired)
+        {
+            <div class="status-item @(method.IsConnected ? "border-emerald-400/20 bg-emerald-500/5" : "border-white/10 bg-white/5")">
+                <span class="status-item-left">
+                    <span class="@optionIconClass">
+                        <iconify-icon icon="@method.Icon" class="@optionMarkClass"></iconify-icon>
+                    </span>
+                    <span class="space-y-1">
+                        <span class="block text-base font-semibold text-white">@method.Name</span>
+                        <span class="block text-sm leading-6 text-slate-400">@method.Description</span>
+                    </span>
+                </span>
+
+                <span class="status-item-right">
+                    @if (method.IsConnected)
+                    {
+                        <span class="status-state">Підключено</span>
+                    }
+                    else
+                    {
+                        <button type="button" class="status-action">
+                            <iconify-icon icon="mdi:link-variant" class="status-action-icon"></iconify-icon>
+                            <span>Підключити</span>
+                        </button>
+                    }
+                </span>
+            </div>
+        }
+        else
+        {
+            <button type="button" class="option-item">
+                <span class="option-item-left">
+                    <span class="@optionIconClass">
+                        <iconify-icon icon="@method.Icon" class="@optionMarkClass"></iconify-icon>
+                    </span>
+                    <span>@method.Name</span>
+                </span>
+            </button>
+        }
+    }
+</div>

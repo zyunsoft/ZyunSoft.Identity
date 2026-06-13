@@ -1,4 +1,5 @@
 using ZyunSoft.Identity.Service.Infrastructure.Services.Auth.Extensions;
+using ZyunSoft.Identity.Service.Infrastructure.Services.ClientIpAddress.Extensions;
 using ZyunSoft.Identity.Service.Infrastructure.Services.User.Extensions;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Services.Extensions;
@@ -20,6 +21,7 @@ internal static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(configuration);
 
 		_ = services.AddInfrastructureServicesAuthDependencies();
+		_ = services.AddInfrastructureServicesClientIpAddressDependencies();
 		_ = services.AddInfrastructureServicesUserDependencies();
 
 		return services;

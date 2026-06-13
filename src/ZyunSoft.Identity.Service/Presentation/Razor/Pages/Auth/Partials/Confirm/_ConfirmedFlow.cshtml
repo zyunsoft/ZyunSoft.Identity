@@ -1,0 +1,25 @@
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
+
+@{
+    ViewData["FlowPill"] = "Авторизація";
+    ViewData["FlowTitle"] = "Авторизацію підтверджено";
+    ViewData["FlowDescription"] = "Вхід успішно підтверджено. Можете продовжити роботу з сервісом.";
+}
+
+<div class="surface-card">
+    <div class="space-y-5">
+        <partial name="Partials/Shared/_FlowHeader" />
+        <partial name="Partials/Shared/_NicknamePanel" />
+
+        <div class="surface-note space-y-3">
+            <p class="surface-label">Статус</p>
+            <p class="surface-text">Сесія авторизації активна.</p>
+            <div class="flex flex-wrap gap-3">
+                <a asp-page="/Profile/Index"
+                   class="action-primary">
+                    До профілю
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

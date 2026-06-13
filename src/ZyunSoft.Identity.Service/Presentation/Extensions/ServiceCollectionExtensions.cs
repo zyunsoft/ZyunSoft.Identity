@@ -1,4 +1,4 @@
-using ZyunSoft.Identity.Service.Presentation.Http.Extensions;
+using ZyunSoft.Identity.Service.Presentation.Razor.Extensions;
 
 namespace ZyunSoft.Identity.Service.Presentation.Extensions;
 
@@ -16,7 +16,7 @@ internal static class ServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		_ = services.AddPresentationHttpDependencies();
+		_ = services.AddPresentationRazorDependencies();
 
 		return services;
 	}
