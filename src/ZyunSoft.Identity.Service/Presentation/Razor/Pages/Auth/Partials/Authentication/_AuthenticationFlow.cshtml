@@ -1,4 +1,4 @@
-@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.auth.IndexModel
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
 
 @{
     ViewData["FlowPill"] = "Авторизація";
@@ -6,11 +6,11 @@
     ViewData["FlowDescription"] = "Оберіть спосіб входу, з яким хочете продовжити.";
     var currentNickname = Model.Nickname ?? string.Empty;
     var errorCode = Model.ErrorCode;
-    var hasNicknameTakenError = errorCode == "nickname-taken";
-    var hasNicknameEmptyError = errorCode == "nickname-empty";
-    var hasNicknameTooShortError = errorCode == "nickname-too-short";
-    var hasNicknameTooLongError = errorCode == "nickname-too-long";
-    var hasNicknameInvalidError = errorCode == "nickname-invalid";
+    var hasNicknameTakenError = errorCode == AuthErrorCodes.NicknameTaken;
+    var hasNicknameEmptyError = errorCode == AuthErrorCodes.NicknameEmpty;
+    var hasNicknameTooShortError = errorCode == AuthErrorCodes.NicknameTooShort;
+    var hasNicknameTooLongError = errorCode == AuthErrorCodes.NicknameTooLong;
+    var hasNicknameInvalidError = errorCode == AuthErrorCodes.NicknameInvalid;
     var hasNicknameError = hasNicknameTakenError
         || hasNicknameEmptyError
         || hasNicknameTooShortError
@@ -32,7 +32,12 @@
                         <p class="ui-block__text">Виберіть nickname, який буде використовуватися для цього акаунта.</p>
                     </div>
 
-                    <form method="post" action="/auth?handler=startregistration" class="ui-form ui-form--roomy">
+                    <form method="post" asp-page-handler="StartRegistration" class="ui-form ui-form--roomy">
+                        @if (Model.Uuid.HasValue)
+                        {
+                            <input type="hidden" name="uuid" value="@Model.Uuid.Value" />
+                        }
+
                         <div class="ui-field">
                             <label for="registration-nickname" class="ui-label">
                                 Nickname
@@ -43,6 +48,11 @@
                                    value="@currentNickname"
                                    class="ui-input @(hasNicknameError ? "ui-input--error" : string.Empty)"
                                    placeholder="Оберіть nickname"
+                                   required
+                                   minlength="3"
+                                   maxlength="20"
+                                   pattern="[a-z0-9_]{3,20}"
+                                   title="Nickname має містити 3-20 символів: a-z, 0-9 або _"
                                    aria-label="Nickname"
                                    aria-invalid="@(hasNicknameError.ToString().ToLowerInvariant())" />
                         </div>

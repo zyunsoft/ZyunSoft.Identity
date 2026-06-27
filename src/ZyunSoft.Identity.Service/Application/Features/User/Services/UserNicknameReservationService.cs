@@ -1,11 +1,12 @@
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
+using ZyunSoft.Identity.Service.Domain.User;
 
 namespace ZyunSoft.Identity.Service.Application.Features.User.Services;
 
 /// <summary>
-/// Сервіс резервації нікнеймів користувачів.
+/// Базовий сервіс резервації нікнеймів користувачів.
 /// </summary>
-public interface IUserNicknameReservationService
+public abstract class UserNicknameReservationService(UserRepository userRepository)
 {
 	/// <summary>
 	/// Резервує нікнейм на заданий час.
@@ -15,7 +16,7 @@ public interface IUserNicknameReservationService
 	/// <param name="timeToLive">Час життя резервації.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>True, якщо резервацію створено.</returns>
-	Task<bool> TryReserveAsync(
+	public abstract Task<bool> TryReserveAsync(
 		Nickname nickname,
 		Guid authFlowId,
 		TimeSpan timeToLive,
@@ -29,7 +30,7 @@ public interface IUserNicknameReservationService
 	/// <param name="timeToLive">Новий час життя резервації.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>True, якщо резервацію продовжено.</returns>
-	Task<bool> RenewAsync(
+	public abstract Task<bool> RenewAsync(
 		Nickname nickname,
 		Guid authFlowId,
 		TimeSpan timeToLive,
@@ -42,7 +43,7 @@ public interface IUserNicknameReservationService
 	/// <param name="authFlowId">Ідентифікатор auth flow.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>True, якщо резервацію знято.</returns>
-	Task<bool> ReleaseAsync(
+	public abstract Task<bool> ReleaseAsync(
 		Nickname nickname,
 		Guid authFlowId,
 		CancellationToken cancellationToken = default);
@@ -53,5 +54,23 @@ public interface IUserNicknameReservationService
 	/// <param name="nickname">Нікнейм.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>True, якщо нікнейм зарезервовано.</returns>
-	Task<bool> IsReservedAsync(Nickname nickname, CancellationToken cancellationToken = default);
+	public abstract Task<bool> IsReservedAsync(Nickname nickname, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Перевіряє, чи нікнейм уже зайнятий користувачем або зарезервований.
+	/// </summary>
+	/// <param name="nickname">Нікнейм.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>True, якщо нікнейм зайнятий.</returns>
+	public async Task<bool> IsTakenAsync(Nickname nickname, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(nickname);
+		cancellationToken.ThrowIfCancellationRequested();
+
+		Task<bool> existsTask = userRepository.ExistsByNicknameAsync(nickname, cancellationToken);
+		Task<bool> reservedTask = IsReservedAsync(nickname, cancellationToken);
+
+		_ = await Task.WhenAll(existsTask, reservedTask);
+		return existsTask.Result || reservedTask.Result;
+	}
 }

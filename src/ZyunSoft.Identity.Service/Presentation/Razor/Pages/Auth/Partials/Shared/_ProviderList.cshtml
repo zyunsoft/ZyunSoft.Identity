@@ -1,4 +1,4 @@
-@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.auth.IndexModel
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
 
 <div class="@(Model.FlowType == AuthFlowState.LinkRequired ? "ui-choice-list" : "ui-choice-grid")">
     @foreach (var method in Model.SignInMethods.Where(method => Model.FlowType != AuthFlowState.LinkRequired || method.IsRequired))

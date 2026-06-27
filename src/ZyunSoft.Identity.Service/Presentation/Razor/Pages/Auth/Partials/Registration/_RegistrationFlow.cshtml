@@ -1,8 +1,8 @@
-@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.auth.IndexModel
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
 
 @{
     var currentNickname = ViewData["Nickname"] as string ?? string.Empty;
-    var hasNicknameTakenError = Model.ErrorCode == "nickname-taken";
+    var hasNicknameTakenError = Model.ErrorCode == AuthErrorCodes.NicknameTaken;
     ViewData["FlowPill"] = "Реєстрація";
     ViewData["FlowTitle"] = "Оберіть nickname";
     ViewData["FlowDescription"] = "Введіть nickname і перейдіть до наступного кроку.";
@@ -12,7 +12,8 @@
     <div class="ui-stack ui-stack--roomy">
         <partial name="Partials/Shared/_FlowHeader" />
 
-        <form class="ui-card ui-card--compact ui-block ui-block--roomy" method="post" action="/auth?handler=startregistration">
+        <form class="ui-card ui-card--compact ui-block ui-block--roomy" method="post" asp-page-handler="StartRegistration">
+
             <div class="ui-field">
                 <label class="ui-label" for="register-name">Nickname</label>
                 <input id="register-name"
@@ -21,6 +22,11 @@
                        class="ui-input @(hasNicknameTakenError ? "ui-input--error" : string.Empty)"
                        type="text"
                        placeholder="Оберіть nickname"
+                       required
+                       minlength="3"
+                       maxlength="20"
+                       pattern="[a-z0-9_]{3,20}"
+                       title="Nickname має містити 3-20 символів: a-z, 0-9 або _"
                        aria-invalid="@(hasNicknameTakenError.ToString().ToLowerInvariant())" />
             </div>
             @if (hasNicknameTakenError)

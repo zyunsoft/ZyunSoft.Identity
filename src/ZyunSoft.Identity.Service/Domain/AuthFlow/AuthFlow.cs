@@ -118,14 +118,6 @@ public sealed class AuthFlow
 	}
 
 	/// <summary>
-	/// Перевіряє секрет.
-	/// </summary>
-	public bool MatchesSecret(string secret)
-	{
-		return Data.Secret.Matches(secret);
-	}
-
-	/// <summary>
 	/// Прив'язує provider identity.
 	/// </summary>
 	public void AttachProviderIdentity(ProviderIdentity identity)

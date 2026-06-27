@@ -16,7 +16,7 @@ internal static class ServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		_ = services.AddSingleton<IUserNicknameReservationService, UserNicknameReservationService>();
+		_ = services.AddScoped<UserNicknameReservationService, RedisUserNicknameReservationService>();
 
 		return services;
 	}

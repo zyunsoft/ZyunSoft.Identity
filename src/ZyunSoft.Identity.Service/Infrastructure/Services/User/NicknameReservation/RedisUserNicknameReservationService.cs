@@ -6,6 +6,7 @@ using StackExchange.Redis;
 
 using ZyunSoft.Identity.Service.Application.Features.User.Services;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
+using ZyunSoft.Identity.Service.Domain.User;
 using ZyunSoft.Identity.Service.Infrastructure.Cache;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Services.User.NicknameReservation;
@@ -13,9 +14,10 @@ namespace ZyunSoft.Identity.Service.Infrastructure.Services.User.NicknameReserva
 /// <summary>
 /// Redis-сервіс резервації нікнеймів користувачів.
 /// </summary>
-public sealed class UserNicknameReservationService(
+public sealed class RedisUserNicknameReservationService(
+	UserRepository userRepository,
 	IConnectionMultiplexer connectionMultiplexer,
-	IOptions<CacheOptions> cacheOptions) : IUserNicknameReservationService
+	IOptions<CacheOptions> cacheOptions) : UserNicknameReservationService(userRepository)
 {
 	private const string ReleaseScript = """
 		if redis.call('get', KEYS[1]) == ARGV[1] then
@@ -32,7 +34,7 @@ public sealed class UserNicknameReservationService(
 		""";
 
 	/// <inheritdoc />
-	public async Task<bool> TryReserveAsync(
+	public override async Task<bool> TryReserveAsync(
 		Nickname nickname,
 		Guid authFlowId,
 		TimeSpan timeToLive,
@@ -54,7 +56,7 @@ public sealed class UserNicknameReservationService(
 	}
 
 	/// <inheritdoc />
-	public async Task<bool> RenewAsync(
+	public override async Task<bool> RenewAsync(
 		Nickname nickname,
 		Guid authFlowId,
 		TimeSpan timeToLive,
@@ -80,7 +82,7 @@ public sealed class UserNicknameReservationService(
 	}
 
 	/// <inheritdoc />
-	public async Task<bool> ReleaseAsync(
+	public override async Task<bool> ReleaseAsync(
 		Nickname nickname,
 		Guid authFlowId,
 		CancellationToken cancellationToken = default)
@@ -99,7 +101,7 @@ public sealed class UserNicknameReservationService(
 	}
 
 	/// <inheritdoc />
-	public async Task<bool> IsReservedAsync(Nickname nickname, CancellationToken cancellationToken = default)
+	public override async Task<bool> IsReservedAsync(Nickname nickname, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
 		cancellationToken.ThrowIfCancellationRequested();
