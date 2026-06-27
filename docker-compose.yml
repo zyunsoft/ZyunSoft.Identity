@@ -17,24 +17,24 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=${NETWORK_NAME}
-      - traefik.http.routers.platform-identity-dev.rule=Host(`${DEV_IDENTITY_HOST}`)
-      - traefik.http.routers.platform-identity-dev.entrypoints=http
-      - traefik.http.routers.platform-identity-dev.service=platform-identity-dev
-      - traefik.http.routers.platform-identity-dev-secure.rule=Host(`${DEV_IDENTITY_HOST}`)
-      - traefik.http.routers.platform-identity-dev-secure.entrypoints=https
-      - traefik.http.routers.platform-identity-dev-secure.tls=true
-      - traefik.http.routers.platform-identity-dev-secure.tls.certresolver=letsencrypt
-      - traefik.http.routers.platform-identity-dev-secure.service=platform-identity-dev
-      - traefik.http.services.platform-identity-dev.loadbalancer.server.port=8080
-      - traefik.http.routers.platform-identity-vite-dev.rule=Host(`${Vite__Server__Host}`)
-      - traefik.http.routers.platform-identity-vite-dev.entrypoints=http
-      - traefik.http.routers.platform-identity-vite-dev.service=platform-identity-vite-dev
-      - traefik.http.routers.platform-identity-vite-dev-secure.rule=Host(`${Vite__Server__Host}`)
-      - traefik.http.routers.platform-identity-vite-dev-secure.entrypoints=https
-      - traefik.http.routers.platform-identity-vite-dev-secure.tls=true
-      - traefik.http.routers.platform-identity-vite-dev-secure.tls.certresolver=letsencrypt
-      - traefik.http.routers.platform-identity-vite-dev-secure.service=platform-identity-vite-dev
-      - traefik.http.services.platform-identity-vite-dev.loadbalancer.server.port=5173
+      - traefik.http.routers.zyunsoft_identity.rule=Host(`${IDENTITY_HOST}`)
+      - traefik.http.routers.zyunsoft_identity.entrypoints=http
+      - traefik.http.routers.zyunsoft_identity.service=zyunsoft_identity
+      - traefik.http.routers.zyunsoft_identity_secure.rule=Host(`${IDENTITY_HOST}`)
+      - traefik.http.routers.zyunsoft_identity_secure.entrypoints=https
+      - traefik.http.routers.zyunsoft_identity_secure.tls=true
+      - traefik.http.routers.zyunsoft_identity_secure.tls.certresolver=letsencrypt
+      - traefik.http.routers.zyunsoft_identity_secure.service=zyunsoft_identity
+      - traefik.http.services.zyunsoft_identity.loadbalancer.server.port=8080
+      - traefik.http.routers.zyunsoft_identity_vite.rule=Host(`${Vite__Server__Host}`)
+      - traefik.http.routers.zyunsoft_identity_vite.entrypoints=http
+      - traefik.http.routers.zyunsoft_identity_vite.service=zyunsoft_identity_vite
+      - traefik.http.routers.zyunsoft_identity_vite_secure.rule=Host(`${Vite__Server__Host}`)
+      - traefik.http.routers.zyunsoft_identity_vite_secure.entrypoints=https
+      - traefik.http.routers.zyunsoft_identity_vite_secure.tls=true
+      - traefik.http.routers.zyunsoft_identity_vite_secure.tls.certresolver=letsencrypt
+      - traefik.http.routers.zyunsoft_identity_vite_secure.service=zyunsoft_identity_vite
+      - traefik.http.services.zyunsoft_identity_vite.loadbalancer.server.port=5173
     stdin_open: true
     tty: true
     volumes:
@@ -42,9 +42,15 @@ services:
       - ~/.codex:/root/.codex
       - ~/.ssh:/root/.ssh:ro
       - /var/run/docker.sock:/var/run/docker.sock
-      - identity-dev-data-protection-keys:/var/aspnet/data-protection-keys
+      - identity_data_protection_keys:/var/aspnet/data-protection-keys
     networks:
-      - identity-shared
+      - zyunsoft_shared
+
+networks:
+  zyunsoft_shared:
+    external: true
+    name: ${NETWORK_NAME}
 
 volumes:
-  identity-dev-data-protection-keys:
+  identity_data_protection_keys:
+    name: zyunsoft_identity_data_protection_keys

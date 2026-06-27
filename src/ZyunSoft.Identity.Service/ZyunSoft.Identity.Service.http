@@ -1,5 +1,5 @@
-# @host = {{$dotenv DEV_IDENTITY_HOST}}
-@host = {{$processEnv DEV_IDENTITY_HOST}}
+# @host = {{$dotenv IDENTITY_HOST}}
+@host = {{$processEnv IDENTITY_HOST}}
 
 ###
 GET {{host}}/health/ready

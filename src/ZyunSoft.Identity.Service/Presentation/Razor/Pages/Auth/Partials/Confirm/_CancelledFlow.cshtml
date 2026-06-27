@@ -6,17 +6,17 @@
     ViewData["FlowDescription"] = "Повернення до попереднього стану без підтвердження входу.";
 }
 
-<div class="surface-card">
-    <div class="space-y-5">
+<div class="ui-page-card">
+    <div class="ui-page-stack ui-page-stack--roomy">
         <partial name="Partials/Shared/_FlowHeader" />
         <partial name="Partials/Shared/_NicknamePanel" />
 
-        <div class="surface-note space-y-3">
-            <p class="surface-label">Статус</p>
-            <p class="surface-text">Нічого не змінилося, можна спробувати ще раз.</p>
-            <div class="flex flex-wrap gap-3">
+        <div class="ui-note ui-block">
+            <p class="ui-block__title">Статус</p>
+            <p class="ui-block__text">Нічого не змінилося, можна спробувати ще раз.</p>
+            <div class="ui-block__actions">
                 <a asp-page="/Profile/Index"
-                   class="action-primary">
+                   class="ui-button--primary">
                     До профілю
                 </a>
             </div>

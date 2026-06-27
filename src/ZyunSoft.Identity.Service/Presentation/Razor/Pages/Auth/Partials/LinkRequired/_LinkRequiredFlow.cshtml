@@ -8,20 +8,20 @@
     ViewData["Nickname"] = currentNickname;
 }
 
-<div class="surface-card">
-    <div class="space-y-5">
+<div class="ui-page-card">
+    <div class="ui-page-stack ui-page-stack--roomy">
         <partial name="Partials/Shared/_FlowHeader" />
         <partial name="Partials/Shared/_NicknamePanel" />
 
-        <div class="surface-panel space-y-4">
-            <div>
-                <p class="surface-label">Способи входу</p>
-                <p class="surface-text">Ліворуч показано спосіб входу, праворуч - підключення.</p>
+        <div class="ui-page-card ui-block ui-block--spacious">
+            <div class="ui-block__header">
+                <p class="ui-block__title">Способи входу</p>
+                <p class="ui-block__text">Ліворуч показано спосіб входу, праворуч - підключення.</p>
             </div>
 
             <partial name="Partials/Shared/_ProviderList" model="Model" />
 
-            <p class="surface-text text-slate-400">
+            <p class="ui-block__text text-slate-400">
                 Продовжити можна після підключення обов’язкових способів.
             </p>
         </div>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 
 using Microsoft.Extensions.Options;
 
@@ -15,8 +16,9 @@ namespace ZyunSoft.Identity.Service.Infrastructure.Persistence.Users;
 /// </summary>
 internal sealed class UserCache(
 	IConnectionMultiplexer connectionMultiplexer,
+	JsonSerializerOptions jsonSerializerOptions,
 	IOptions<CacheOptions> cacheOptions)
-	: RedisCache<UserModel>(connectionMultiplexer, cacheOptions)
+	: RedisCache<UserModel>(connectionMultiplexer, jsonSerializerOptions, cacheOptions)
 {
 	/// <summary>
 	/// Знаходить модель користувача за внутрішнім ідентифікатором.
@@ -72,6 +74,22 @@ internal sealed class UserCache(
 		ArgumentNullException.ThrowIfNull(model);
 
 		await StoreEntityAsync(model, cancellationToken: cancellationToken);
+	}
+
+	/// <summary>
+	/// Перевіряє, чи збігаються поля користувача.
+	/// </summary>
+	/// <param name="left">Модель з БД.</param>
+	/// <param name="right">Дані для збереження.</param>
+	/// <returns>true, якщо поля однакові.</returns>
+	internal static bool AreUserFieldsEqual(UserModel left, UserDataModel right)
+	{
+		ArgumentNullException.ThrowIfNull(left);
+		ArgumentNullException.ThrowIfNull(right);
+
+		return left.ExternalId == right.ExternalId
+			&& string.Equals(left.Nickname, right.Nickname, StringComparison.Ordinal)
+			&& left.Permissions == right.Permissions;
 	}
 
 	private string ComposeIdKey(long id)

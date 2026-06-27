@@ -11,23 +11,23 @@
 	<link rel="stylesheet" vite-href="~/src/frontend/main.ts" />
 	@RenderSection("PageStyles", required: false)
 </head>
-<body class="font-sans antialiased text-slate-100">
-	<header class="topbar">
-		<div class="topbar-inner">
-			<div class="brand-lockup">
+<body class="min-h-full font-sans antialiased text-slate-100">
+	<header class="ui-topbar">
+		<div class="ui-topbar-inner">
+			<div class="ui-brand">
 				@if (isHomePage)
 				{
-					<span class="brand-title" aria-current="page">Zyun ID</span>
+					<span class="ui-brand-text" aria-current="page">Zyun ID</span>
 				}
 				else
 				{
-					<a asp-page="/Index" class="brand-title">Zyun ID</a>
+					<a asp-page="/Index" class="ui-brand-text">Zyun ID</a>
 				}
 			</div>
 		</div>
 	</header>
 
-	<main class="page-main">
+	<main class="ui-main">
 		@RenderBody()
 	</main>
 

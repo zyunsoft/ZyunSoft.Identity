@@ -15,16 +15,16 @@ internal static class ProjectMapper
 	/// <param name="project">Доменний агрегат проєкта.</param>
 	/// <param name="language">Мова текстових полів.</param>
 	/// <returns>DTO проєкта.</returns>
-	internal static ProjectDto ToDto(ProjectAggregate project, Language language)
+	internal static ProjectDto ToDto(Project project, Language language)
 	{
 		ArgumentNullException.ThrowIfNull(project);
 
 		return new ProjectDto(
 			project.Id.Value,
-			project.ExternalId.Value,
-			project.OwnerId.Value,
-			project.GetName(language).Value,
-			project.GetDescription(language).Value,
-			(long)project.RequiredProviders.Value);
+			project.Data.ExternalId.Value,
+			project.Data.OwnerId.Value,
+			project.Data.GetName(language).Value,
+			project.Data.GetDescription(language).Value,
+			(long)project.Data.RequiredProviders.Value);
 	}
 }

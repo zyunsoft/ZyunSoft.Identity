@@ -1,8 +1,18 @@
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
-const devIdentityHost = process.env.DEV_IDENTITY_HOST ?? "identity-dev.localhost";
-const devViteHost = process.env.Vite__Server__Host ?? "vite-identity-dev.localhost";
+function requireEnv(name: string): string {
+	const value = process.env[name];
+
+	if (!value) {
+		throw new Error(`Потрібно задати змінну оточення ${name}.`);
+	}
+
+	return value;
+}
+
+const identityHost = requireEnv("IDENTITY_HOST");
+const viteHost = requireEnv("Vite__Server__Host");
 
 export default defineConfig({
 	base: "/",
@@ -12,13 +22,13 @@ export default defineConfig({
 		host: "0.0.0.0",
 		port: 5173,
 		strictPort: true,
-		origin: `https://${devViteHost}`,
-		allowedHosts: [devIdentityHost, devViteHost],
+		origin: `https://${viteHost}`,
+		allowedHosts: [identityHost, viteHost],
 		cors: {
-			origin: [`https://${devIdentityHost}`],
+			origin: [`https://${identityHost}`],
 		},
 		hmr: {
-			host: devViteHost,
+			host: viteHost,
 			clientPort: 443,
 			protocol: "wss",
 		},

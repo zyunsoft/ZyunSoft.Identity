@@ -1,7 +1,6 @@
 {
   "name": "ZyunSoft Identity",
   "dockerComposeFile": [
-    "../docker-compose.shared.yml",
     "../docker-compose.yml"
   ],
   "service": "identity-dev",

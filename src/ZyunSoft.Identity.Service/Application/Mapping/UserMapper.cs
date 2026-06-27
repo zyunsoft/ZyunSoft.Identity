@@ -13,16 +13,16 @@ internal static class UserMapper
 	/// </summary>
 	/// <param name="user">Доменний агрегат користувача.</param>
 	/// <returns>DTO користувача.</returns>
-	internal static UserDto ToDto(UserAggregate user)
+	internal static UserDto ToDto(User user)
 	{
 		ArgumentNullException.ThrowIfNull(user);
 
 		return new UserDto(
 			user.Id.Value,
-			user.ExternalId.Value,
-			user.Nickname.Value,
-			(long)user.Permissions.Value,
-			[.. user.ExternalAccounts.Select(account => new UserExternalAccountDto(
+			user.Data.ExternalId.Value,
+			user.Data.Nickname.Value,
+			(long)user.Data.Permissions.Value,
+			[.. user.Data.ExternalAccounts.Select(account => new UserExternalAccountDto(
 				(long)account.ProviderIdentity.Provider,
 				account.ProviderIdentity.ProviderId))]);
 	}

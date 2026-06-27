@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using Microsoft.Extensions.Options;
 
 using StackExchange.Redis;
@@ -11,8 +13,9 @@ namespace ZyunSoft.Identity.Service.Infrastructure.Persistence.Sessions;
 /// </summary>
 internal sealed class SessionCache(
 	IConnectionMultiplexer connectionMultiplexer,
+	JsonSerializerOptions jsonSerializerOptions,
 	IOptions<CacheOptions> cacheOptions)
-	: RedisCache<SessionModel>(connectionMultiplexer, cacheOptions)
+	: RedisCache<SessionModel>(connectionMultiplexer, jsonSerializerOptions, cacheOptions)
 {
 	/// <summary>
 	/// Знаходить модель сесії за ідентифікатором.

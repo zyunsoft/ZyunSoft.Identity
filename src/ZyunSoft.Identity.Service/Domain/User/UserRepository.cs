@@ -18,7 +18,13 @@ public abstract class UserRepository
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Користувач.</returns>
 	/// <exception cref="UserNotFoundException">Виникає, коли користувача не знайдено.</exception>
-	public abstract Task<UserAggregate> GetByIdAsync(UserIdVO id, CancellationToken cancellationToken = default);
+	public async Task<User> GetByIdAsync(UserId id, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(id);
+
+		return await FindByIdAsync(id, cancellationToken)
+			?? throw new UserNotFoundException();
+	}
 
 	/// <summary>
 	/// Отримує користувача за зовнішнім UUID ідентифікатором.
@@ -27,9 +33,15 @@ public abstract class UserRepository
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Користувач.</returns>
 	/// <exception cref="UserNotFoundException">Виникає, коли користувача не знайдено.</exception>
-	public abstract Task<UserAggregate> GetByExternalIdAsync(
-		UserExternalIdVO externalId,
-		CancellationToken cancellationToken = default);
+	public async Task<User> GetByExternalIdAsync(
+		UserExternalId externalId,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(externalId);
+
+		return await FindByExternalIdAsync(externalId, cancellationToken)
+			?? throw new UserNotFoundException();
+	}
 
 	/// <summary>
 	/// Отримує користувача за нікнеймом.
@@ -38,9 +50,15 @@ public abstract class UserRepository
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Користувач.</returns>
 	/// <exception cref="UserNotFoundException">Виникає, коли користувача не знайдено.</exception>
-	public abstract Task<UserAggregate> GetByNicknameAsync(
-		NicknameVO nickname,
-		CancellationToken cancellationToken = default);
+	public async Task<User> GetByNicknameAsync(
+		Nickname nickname,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(nickname);
+
+		return await FindByNicknameAsync(nickname, cancellationToken)
+			?? throw new UserNotFoundException();
+	}
 
 	/// <summary>
 	/// Перевіряє, чи існує користувач з таким нікнеймом.
@@ -49,7 +67,7 @@ public abstract class UserRepository
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>True, якщо користувач існує.</returns>
 	public abstract Task<bool> ExistsByNicknameAsync(
-		NicknameVO nickname,
+		Nickname nickname,
 		CancellationToken cancellationToken = default);
 
 	/// <summary>
@@ -60,10 +78,14 @@ public abstract class UserRepository
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Користувач.</returns>
 	/// <exception cref="UserNotFoundException">Виникає, коли користувача не знайдено.</exception>
-	public abstract Task<UserAggregate> GetByProviderAsync(
+	public async Task<User> GetByProviderAsync(
 		Provider provider,
 		string providerId,
-		CancellationToken cancellationToken = default);
+		CancellationToken cancellationToken = default)
+	{
+		return await FindByProviderAsync(provider, providerId, cancellationToken)
+			?? throw new UserNotFoundException();
+	}
 
 	/// <summary>
 	/// Знаходить користувача за внутрішнім ідентифікатором.
@@ -71,17 +93,7 @@ public abstract class UserRepository
 	/// <param name="id">Внутрішній ідентифікатор користувача.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Користувач або null.</returns>
-	public async Task<UserAggregate?> FindByIdAsync(UserIdVO id, CancellationToken cancellationToken = default)
-	{
-		try
-		{
-			return await GetByIdAsync(id, cancellationToken);
-		}
-		catch (UserNotFoundException)
-		{
-			return null;
-		}
-	}
+	public abstract Task<User?> FindByIdAsync(UserId id, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Знаходить користувача за зовнішнім UUID ідентифікатором.
@@ -89,19 +101,9 @@ public abstract class UserRepository
 	/// <param name="externalId">Зовнішній UUID ідентифікатор користувача.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Користувач або null.</returns>
-	public async Task<UserAggregate?> FindByExternalIdAsync(
-		UserExternalIdVO externalId,
-		CancellationToken cancellationToken = default)
-	{
-		try
-		{
-			return await GetByExternalIdAsync(externalId, cancellationToken);
-		}
-		catch (UserNotFoundException)
-		{
-			return null;
-		}
-	}
+	public abstract Task<User?> FindByExternalIdAsync(
+		UserExternalId externalId,
+		CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Знаходить користувача за нікнеймом.
@@ -109,19 +111,9 @@ public abstract class UserRepository
 	/// <param name="nickname">Нікнейм користувача.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Користувач або null.</returns>
-	public async Task<UserAggregate?> FindByNicknameAsync(
-		NicknameVO nickname,
-		CancellationToken cancellationToken = default)
-	{
-		try
-		{
-			return await GetByNicknameAsync(nickname, cancellationToken);
-		}
-		catch (UserNotFoundException)
-		{
-			return null;
-		}
-	}
+	public abstract Task<User?> FindByNicknameAsync(
+		Nickname nickname,
+		CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Знаходить користувача за зовнішнім акаунтом.
@@ -130,26 +122,20 @@ public abstract class UserRepository
 	/// <param name="providerId">Ідентифікатор користувача у провайдера.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Користувач або null.</returns>
-	public async Task<UserAggregate?> FindByProviderAsync(
+	public abstract Task<User?> FindByProviderAsync(
 		Provider provider,
 		string providerId,
-		CancellationToken cancellationToken = default)
-	{
-		try
-		{
-			return await GetByProviderAsync(provider, providerId, cancellationToken);
-		}
-		catch (UserNotFoundException)
-		{
-			return null;
-		}
-	}
+		CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Зберігає користувача у репозиторії.
+	/// Зберігає дані користувача.
 	/// </summary>
-	/// <param name="user">Агрегат користувача.</param>
+	/// <param name="data">Дані користувача.</param>
+	/// <param name="id">Внутрішній ідентифікатор користувача, якщо він уже існує.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
-	/// <returns>Завдання збереження користувача.</returns>
-	public abstract Task SaveAsync(UserAggregate user, CancellationToken cancellationToken = default);
+	/// <returns>Внутрішній ідентифікатор збереженого користувача.</returns>
+	public abstract Task<UserId> SaveAsync(
+		UserData data,
+		UserId? id = null,
+		CancellationToken cancellationToken = default);
 }

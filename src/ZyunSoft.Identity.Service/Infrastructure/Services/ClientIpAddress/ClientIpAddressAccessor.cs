@@ -2,6 +2,8 @@ using System.Net;
 
 using Microsoft.Extensions.Primitives;
 
+using ZyunSoft.Identity.Service.Application.Services;
+
 namespace ZyunSoft.Identity.Service.Infrastructure.Services.ClientIpAddress;
 
 /// <summary>
@@ -37,7 +39,7 @@ public sealed class ClientIpAddressAccessor(IHttpContextAccessor httpContextAcce
 			return forwardedForIp;
 		}
 
-		return context.Connection.RemoteIpAddress?.ToString();
+		return context.Connection.RemoteIpAddress?.ToString() ?? IPAddress.Loopback.ToString();
 	}
 
 	private static bool TryGetHeaderIp(HttpContext context, string headerName, out string? ipAddress)

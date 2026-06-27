@@ -2,6 +2,8 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 using StackExchange.Redis;
 
+using ZyunSoft.Identity.Service.Infrastructure.Serialization.Extensions;
+
 namespace ZyunSoft.Identity.Service.Infrastructure.Cache.Extensions;
 
 /// <summary>
@@ -40,6 +42,8 @@ internal static class ServiceCollectionExtensions
 
 		_ = services.AddOptions<CacheOptions>()
 			.Bind(configuration.GetSection(CacheOptions.SectionName));
+
+		_ = services.AddSerializationDependencies();
 
 		AddRedisDependencies(services, configuration);
 

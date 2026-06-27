@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 
 using Microsoft.Extensions.Options;
 
@@ -6,6 +7,7 @@ using StackExchange.Redis;
 
 using ZyunSoft.Identity.Service.Infrastructure.Cache;
 using ZyunSoft.Identity.Service.Infrastructure.Persistence.Projects.Models;
+using ZyunSoft.Identity.Service.Infrastructure.Persistence.Projects.Stores.Translation;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Persistence.Projects;
 
@@ -14,8 +16,9 @@ namespace ZyunSoft.Identity.Service.Infrastructure.Persistence.Projects;
 /// </summary>
 internal sealed class ProjectCache(
 	IConnectionMultiplexer connectionMultiplexer,
+	JsonSerializerOptions jsonSerializerOptions,
 	IOptions<CacheOptions> cacheOptions)
-	: RedisCache<ProjectModel>(connectionMultiplexer, cacheOptions)
+	: RedisCache<ProjectModel>(connectionMultiplexer, jsonSerializerOptions, cacheOptions)
 {
 	/// <summary>
 	/// Знаходить модель проєкта за внутрішнім ідентифікатором.
@@ -47,6 +50,50 @@ internal sealed class ProjectCache(
 		ArgumentNullException.ThrowIfNull(model);
 
 		await StoreEntityAsync(model, cancellationToken: cancellationToken);
+	}
+
+	/// <summary>
+	/// Перевіряє, чи збігаються поля проєкта.
+	/// </summary>
+	/// <param name="left">Модель з БД.</param>
+	/// <param name="right">Дані для збереження.</param>
+	/// <returns>true, якщо поля однакові.</returns>
+	internal static bool AreProjectFieldsEqual(ProjectModel left, ProjectDataModel right)
+	{
+		ArgumentNullException.ThrowIfNull(left);
+		ArgumentNullException.ThrowIfNull(right);
+
+		return left.ExternalId == right.ExternalId
+			&& left.OwnerId == right.OwnerId
+			&& left.Fingerprint == right.Fingerprint
+			&& left.RequiredProviders == right.RequiredProviders
+			&& left.AuthDeliveryType == right.AuthDeliveryType
+			&& left.AuthDeliveryWebhookUrl == right.AuthDeliveryWebhookUrl
+			&& left.AuthDeliveryBrokerExchangeName == right.AuthDeliveryBrokerExchangeName
+			&& left.AuthDeliveryBrokerRoutingKey == right.AuthDeliveryBrokerRoutingKey;
+	}
+
+	/// <summary>
+	/// Перевіряє, чи збігаються переклади проєкта.
+	/// </summary>
+	/// <param name="left">Переклади з БД.</param>
+	/// <param name="right">Переклади для збереження.</param>
+	/// <returns>true, якщо переклади однакові.</returns>
+	internal static bool AreTranslationsEqual(
+		IReadOnlyCollection<ProjectTranslationModel> left,
+		IReadOnlyCollection<ProjectTranslationModel> right)
+	{
+		ArgumentNullException.ThrowIfNull(left);
+		ArgumentNullException.ThrowIfNull(right);
+
+		ProjectTranslationModel[] leftOrdered = [.. left.OrderBy(translation => translation.Language)];
+		ProjectTranslationModel[] rightOrdered = [.. right.OrderBy(translation => translation.Language)];
+
+		return leftOrdered.Length == rightOrdered.Length
+			&& leftOrdered.Zip(rightOrdered).All(pair =>
+				pair.First.Language == pair.Second.Language
+				&& pair.First.Name == pair.Second.Name
+				&& pair.First.Description == pair.Second.Description);
 	}
 
 	private string ComposeIdKey(long id)

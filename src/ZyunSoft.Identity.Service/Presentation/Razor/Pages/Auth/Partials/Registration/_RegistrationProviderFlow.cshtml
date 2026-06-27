@@ -6,22 +6,29 @@
     ViewData["FlowTitle"] = "Завершення реєстрації";
     ViewData["FlowDescription"] = "Оберіть спосіб входу, щоб завершити створення акаунта.";
     ViewData["Nickname"] = currentNickname;
-    ViewData["NicknameActionType"] = "registration";
     ViewData["NicknameActionLabel"] = "Змінити nickname";
 }
 
-<div class="surface-card">
-    <div class="space-y-5">
+<div class="ui-page-card">
+    <div class="ui-page-stack ui-page-stack--roomy">
         <partial name="Partials/Shared/_FlowHeader" />
         <partial name="Partials/Shared/_NicknamePanel" />
 
-        <div class="surface-panel space-y-4">
-            <div>
-                <p class="surface-label">Способи входу</p>
-                <p class="surface-text">Просто оберіть потрібний спосіб входу для завершення реєстрації.</p>
+        <div class="ui-page-card ui-block ui-block--spacious">
+            <div class="ui-block__header">
+                <p class="ui-block__title">Способи входу</p>
+                <p class="ui-block__text">Просто оберіть потрібний спосіб входу для завершення реєстрації.</p>
             </div>
 
             <partial name="Partials/Shared/_ProviderList" model="Model" />
+
+            <div class="ui-block__actions">
+                <form method="post" asp-page="/auth/index" asp-page-handler="startauthentication">
+                    <button type="submit" class="ui-button">
+                        Скасувати
+                    </button>
+                </form>
+            </div>
         </div>
     </div>
 </div>

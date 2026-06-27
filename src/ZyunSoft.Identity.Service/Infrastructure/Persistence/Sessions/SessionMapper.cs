@@ -17,38 +17,46 @@ internal static class SessionMapper
 	/// </summary>
 	/// <param name="model">Модель сесії.</param>
 	/// <returns>Доменний агрегат.</returns>
-	internal static SessionAggregate ToDomain(SessionModel model)
+	internal static Session ToDomain(SessionModel model)
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
-		return new SessionAggregate(
-			new SessionIdVO(model.Id),
-			new UserIdVO(model.UserId),
-			new ProjectIdVO(model.ProjectId),
-			(Provider)model.Provider,
-			new FingerprintVO(model.Fingerprint),
-			model.CreatedAt,
-			model.ExpiresAt);
+		return new Session(
+			new SessionId(model.Id),
+			new SessionData(
+				new UserId(model.UserId),
+				new ProjectId(model.ProjectId),
+				(Provider)model.Provider,
+				new Fingerprint(model.Fingerprint),
+				model.CreatedAt,
+				model.ExpiresAt));
 	}
 
 	/// <summary>
 	/// Перетворює доменний агрегат у модель.
 	/// </summary>
-	/// <param name="session">Агрегат сесії.</param>
+	/// <param name="data">Дані сесії.</param>
+	/// <param name="id">Ідентифікатор сесії, якщо він уже існує.</param>
 	/// <returns>Модель для persistence.</returns>
-	internal static SessionModel ToModel(SessionAggregate session)
+	internal static SessionModel ToModel(SessionData data, SessionId? id = null)
 	{
-		ArgumentNullException.ThrowIfNull(session);
+		ArgumentNullException.ThrowIfNull(data);
 
 		return new SessionModel
 		{
-			Id = session.Id.Value,
-			UserId = session.UserId.Value,
-			ProjectId = session.ProjectId.Value,
-			Provider = (long)session.Provider,
-			Fingerprint = session.Fingerprint.Value,
-			CreatedAt = session.CreatedAt,
-			ExpiresAt = session.ExpiresAt
+			Id = (id ?? SessionId.NewId()).Value,
+			UserId = data.UserId.Value,
+			ProjectId = data.ProjectId.Value,
+			Provider = (long)data.Provider,
+			Fingerprint = data.Fingerprint.Value,
+			CreatedAt = data.CreatedAt,
+			ExpiresAt = data.ExpiresAt
 		};
+	}
+
+	internal static SessionModel ToModel(Session session)
+	{
+		ArgumentNullException.ThrowIfNull(session);
+		return ToModel(session.Data, session.Id);
 	}
 }

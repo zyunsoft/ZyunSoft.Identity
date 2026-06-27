@@ -12,9 +12,9 @@ namespace ZyunSoft.Identity.Service.Infrastructure.Cache;
 /// <typeparam name="TModel">Тип моделі, яку кешуємо.</typeparam>
 internal abstract class RedisCache<TModel>(
 	IConnectionMultiplexer connectionMultiplexer,
+	JsonSerializerOptions jsonSerializerOptions,
 	IOptions<CacheOptions> cacheOptions)
 {
-	protected static readonly JsonSerializerOptions JsonSerializerOptions = new(JsonSerializerDefaults.Web);
 	private const string AliasesSuffix = ":aliases";
 
 	private const string GetModelByAliasScript = """
@@ -27,6 +27,7 @@ internal abstract class RedisCache<TModel>(
 		""";
 
 	private readonly IDatabase database = connectionMultiplexer.GetDatabase();
+	private readonly JsonSerializerOptions jsonSerializerOptions = jsonSerializerOptions;
 	private readonly CacheOptions options = cacheOptions.Value;
 
 	/// <summary>
@@ -44,7 +45,7 @@ internal abstract class RedisCache<TModel>(
 
 			return value.IsNullOrEmpty
 				? default
-				: JsonSerializer.Deserialize<TModel>(value.ToString(), JsonSerializerOptions);
+				: JsonSerializer.Deserialize<TModel>(value.ToString(), jsonSerializerOptions);
 		}
 		catch (RedisException)
 		{
@@ -82,7 +83,7 @@ internal abstract class RedisCache<TModel>(
 			var json = result.ToString();
 			return string.IsNullOrEmpty(json)
 				? default
-				: JsonSerializer.Deserialize<TModel>(json, JsonSerializerOptions);
+				: JsonSerializer.Deserialize<TModel>(json, jsonSerializerOptions);
 		}
 		catch (RedisException)
 		{
@@ -140,7 +141,7 @@ internal abstract class RedisCache<TModel>(
 
 		try
 		{
-			var json = JsonSerializer.Serialize(model, JsonSerializerOptions);
+			var json = JsonSerializer.Serialize(model, jsonSerializerOptions);
 			TimeSpan effectiveTimeToLive = timeToLive ?? options.TimeToLive;
 			_ = await database.StringSetAsync(key, json, effectiveTimeToLive);
 

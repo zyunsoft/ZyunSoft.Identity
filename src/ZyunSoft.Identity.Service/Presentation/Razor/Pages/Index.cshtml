@@ -4,13 +4,17 @@
 	ViewData["Title"] = "Home";
 }
 
-<section class="content-card">
-	Головна сторінка сервісу ідентифікації ZyunSoft. Тут буде розміщено інформацію про сервіс, його можливості та інструкції з використання.
-</section>
+<section class="ui-card space-y-4">
+	<div class="ui-hero">
+		<span class="ui-badge">Сервіс</span>
+		<h1 class="ui-hero-title">ZyunSoft Identity</h1>
+		<p class="ui-context-text">
+			Головна сторінка сервісу ідентифікації. Тут буде опис можливостей, сценарії входу та інструкції для інтеграції.
+		</p>
+	</div>
 
-<section class="content-card mt-3">
-	<div class="text-xs uppercase tracking-widest text-slate-500">Client IP</div>
-	<div class="mt-1 font-mono text-lg">
-		@(Model.ClientIpAddress ?? "не вдалося визначити")
+	<div class="ui-note">
+		<p class="ui-label">Client IP</p>
+		<p class="ui-value text-lg font-mono normal-case tracking-normal">@(Model.ClientIpAddress ?? "не вдалося визначити")</p>
 	</div>
 </section>

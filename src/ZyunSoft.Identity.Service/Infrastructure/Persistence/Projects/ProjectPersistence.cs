@@ -3,11 +3,10 @@ using Dapper;
 using Npgsql;
 
 using ZyunSoft.Identity.Service.Domain.Project;
-using ZyunSoft.Identity.Service.Domain.Project.Exceptions;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectExternalId;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectId;
-using ZyunSoft.Identity.Service.Infrastructure.Persistence.Projects.Mapping;
 using ZyunSoft.Identity.Service.Infrastructure.Persistence.Projects.Models;
+using ZyunSoft.Identity.Service.Infrastructure.Persistence.Projects.Stores.Translation;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Persistence.Projects;
 
@@ -134,36 +133,12 @@ internal sealed class ProjectPersistence(
 			auth_delivery_broker_routing_key = EXCLUDED.auth_delivery_broker_routing_key;
 		""";
 
-	private const string DeleteMissingTranslationsSql = """
-		DELETE FROM project_translations
-		WHERE project_id = @ProjectId
-			AND NOT (language = ANY(@Languages));
-		""";
-
-	private const string UpsertTranslationsSql = """
-		INSERT INTO project_translations (
-			project_id,
-			language,
-			name,
-			description
-		)
-		SELECT
-			@ProjectId,
-			translation.language,
-			translation.name,
-			translation.description
-		FROM UNNEST(@Languages, @Names, @Descriptions) AS translation(language, name, description)
-		ON CONFLICT (project_id, language) DO UPDATE SET
-			name = EXCLUDED.name,
-			description = EXCLUDED.description;
-		""";
-
 	/// <inheritdoc />
-	public override async Task<ProjectAggregate> GetByIdAsync(ProjectIdVO id, CancellationToken cancellationToken = default)
+	public override async Task<Project?> FindByIdAsync(ProjectId id, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(id);
 
-		return await GetByCachedOrSqlAsync(
+		return await FindByCachedOrSqlAsync(
 			await projectCache.FindByIdAsync(id.Value, cancellationToken),
 			SelectByIdSql,
 			new { Id = id.Value },
@@ -171,13 +146,13 @@ internal sealed class ProjectPersistence(
 	}
 
 	/// <inheritdoc />
-	public override async Task<ProjectAggregate> GetByExternalIdAsync(
-		ProjectExternalIdVO externalId,
+	public override async Task<Project?> FindByExternalIdAsync(
+		ProjectExternalId externalId,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(externalId);
 
-		return await GetByCachedOrSqlAsync(
+		return await FindByCachedOrSqlAsync(
 			await projectCache.FindByExternalIdAsync(externalId.Value, cancellationToken),
 			SelectByExternalIdSql,
 			new { ExternalId = externalId.Value },
@@ -185,66 +160,90 @@ internal sealed class ProjectPersistence(
 	}
 
 	/// <inheritdoc />
-	public override async Task SaveAsync(ProjectAggregate project, CancellationToken cancellationToken = default)
+	public override async Task<ProjectId> SaveAsync(
+		ProjectData data,
+		ProjectId? id = null,
+		CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(project);
+		ArgumentNullException.ThrowIfNull(data);
 
-		ProjectModel model = ProjectMapper.ToModel(project);
-		ProjectModel? storedModel = model.Id == 0 ? null : await projectCache.FindByIdAsync(model.Id, cancellationToken);
-		if (storedModel is null && model.Id != 0)
-		{
-			storedModel = await LoadProjectModelAsync(
-				SelectByIdSql,
-				new { model.Id },
-				throwIfNotFound: false,
-				cancellationToken: cancellationToken);
-		}
+		ProjectDataModel model = ProjectMapper.ToDataModel(data);
+		ProjectModel? storedModel = await LoadExistingModelAsync(model, id, cancellationToken);
 
-		var fieldsEqual = storedModel is not null && AreProjectFieldsEqual(storedModel, model);
-		var translationsEqual = storedModel is not null && AreTranslationsEqual(storedModel.Translations, model.Translations);
+		var fieldsEqual = storedModel is not null && ProjectCache.AreProjectFieldsEqual(storedModel, model);
+		var translationsEqual = storedModel is not null && ProjectCache.AreTranslationsEqual(storedModel.Translations, model.Translations);
 
 		if (storedModel is not null && fieldsEqual && translationsEqual)
 		{
-			return;
+			return new ProjectId(storedModel.Id);
 		}
 
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
 		await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(cancellationToken);
 
-		if (model.Id == 0 || storedModel is null || !fieldsEqual)
-		{
-			if (model.Id == 0)
-			{
-				var generatedId = await connection.QuerySingleAsync<long>(
-					new CommandDefinition(
-						InsertSql,
-						model,
-						transaction,
-						cancellationToken: cancellationToken));
-
-				model = model with { Id = generatedId };
-			}
-			else
-			{
-				_ = await connection.ExecuteAsync(
-					new CommandDefinition(
-						InsertWithIdSql,
-						model,
-						transaction,
-						cancellationToken: cancellationToken));
-			}
-		}
+		ProjectModel savedModel = await UpsertProjectAsync(model, id, connection, transaction, cancellationToken);
 
 		if (storedModel is null || !translationsEqual)
 		{
-			await SyncTranslationsAsync(connection, transaction, model, cancellationToken);
+			await ProjectTranslationStore.SyncAsync(
+				savedModel.Id,
+				savedModel.Translations,
+				connection,
+				transaction,
+				cancellationToken);
 		}
 
 		await transaction.CommitAsync(cancellationToken);
-		await projectCache.StoreAsync(model, cancellationToken);
+
+		await projectCache.StoreAsync(savedModel, cancellationToken);
+		return new ProjectId(savedModel.Id);
 	}
 
-	private async Task<ProjectAggregate> GetBySqlAsync(
+	private async Task<ProjectModel?> LoadExistingModelAsync(
+		ProjectDataModel model,
+		ProjectId? id,
+		CancellationToken cancellationToken)
+	{
+		ProjectModel? cachedModel = id is null
+			? await projectCache.FindByExternalIdAsync(model.ExternalId, cancellationToken)
+			: await projectCache.FindByIdAsync(id.Value, cancellationToken);
+
+		return cachedModel
+			?? (id is null
+				? await LoadProjectModelAsync(SelectByExternalIdSql, new { model.ExternalId }, cancellationToken)
+				: await LoadProjectModelAsync(SelectByIdSql, new { Id = id.Value }, cancellationToken));
+	}
+
+	private static async Task<ProjectModel> UpsertProjectAsync(
+		ProjectDataModel model,
+		ProjectId? id,
+		NpgsqlConnection connection,
+		NpgsqlTransaction transaction,
+		CancellationToken cancellationToken)
+	{
+		if (id is null)
+		{
+			var generatedId = await connection.QuerySingleAsync<long>(
+				new CommandDefinition(
+					InsertSql,
+					model,
+					transaction,
+					cancellationToken: cancellationToken));
+
+			return ProjectMapper.ToModel(model, generatedId);
+		}
+
+		_ = await connection.ExecuteAsync(
+			new CommandDefinition(
+				InsertWithIdSql,
+				model,
+				transaction,
+				cancellationToken: cancellationToken));
+
+		return ProjectMapper.ToModel(model, id.Value);
+	}
+
+	private async Task<Project?> FindBySqlAsync(
 		string sql,
 		object parameters,
 		CancellationToken cancellationToken)
@@ -253,7 +252,12 @@ internal sealed class ProjectPersistence(
 		using SqlMapper.GridReader reader = await connection.QueryMultipleAsync(
 			new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
 		IEnumerable<ProjectModel> projectModels = await reader.ReadAsync<ProjectModel>();
-		ProjectModel? model = projectModels.SingleOrDefault() ?? throw new ProjectNotFoundException();
+		ProjectModel? model = projectModels.SingleOrDefault();
+		if (model is null)
+		{
+			return null;
+		}
+
 		IReadOnlyCollection<ProjectTranslationModel> translations = [.. await reader.ReadAsync<ProjectTranslationModel>()];
 		model = model with { Translations = translations };
 		await projectCache.StoreAsync(model, cancellationToken);
@@ -261,7 +265,7 @@ internal sealed class ProjectPersistence(
 		return ProjectMapper.ToDomain(model);
 	}
 
-	private async Task<ProjectAggregate> GetByCachedOrSqlAsync(
+	private async Task<Project?> FindByCachedOrSqlAsync(
 		ProjectModel? cachedModel,
 		string sql,
 		object parameters,
@@ -272,13 +276,12 @@ internal sealed class ProjectPersistence(
 			return ProjectMapper.ToDomain(cachedModel);
 		}
 
-		return await GetBySqlAsync(sql, parameters, cancellationToken);
+		return await FindBySqlAsync(sql, parameters, cancellationToken);
 	}
 
 	private async Task<ProjectModel?> LoadProjectModelAsync(
 		string sql,
 		object parameters,
-		bool throwIfNotFound,
 		CancellationToken cancellationToken)
 	{
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
@@ -288,79 +291,10 @@ internal sealed class ProjectPersistence(
 		ProjectModel? model = projectModels.SingleOrDefault();
 		if (model is null)
 		{
-			if (throwIfNotFound)
-			{
-				throw new ProjectNotFoundException();
-			}
-
 			return null;
 		}
 
 		IReadOnlyCollection<ProjectTranslationModel> translations = [.. await reader.ReadAsync<ProjectTranslationModel>()];
 		return model with { Translations = translations };
-	}
-
-	private static async Task SyncTranslationsAsync(
-		NpgsqlConnection connection,
-		NpgsqlTransaction transaction,
-		ProjectModel model,
-		CancellationToken cancellationToken)
-	{
-		ProjectTranslationModel[] translations = [.. model.Translations];
-		short[] languages = [.. translations.Select(translation => (short)translation.Language)];
-		string[] names = [.. translations.Select(translation => translation.Name)];
-		string[] descriptions = [.. translations.Select(translation => translation.Description)];
-
-		_ = await connection.ExecuteAsync(
-			new CommandDefinition(
-				DeleteMissingTranslationsSql,
-				new { ProjectId = model.Id, Languages = languages },
-				transaction,
-				cancellationToken: cancellationToken));
-
-		if (translations.Length == 0)
-		{
-			return;
-		}
-
-		_ = await connection.ExecuteAsync(
-			new CommandDefinition(
-				UpsertTranslationsSql,
-				new
-				{
-					ProjectId = model.Id,
-					Languages = languages,
-					Names = names,
-					Descriptions = descriptions
-				},
-				transaction,
-				cancellationToken: cancellationToken));
-	}
-
-	private static bool AreProjectFieldsEqual(ProjectModel left, ProjectModel right)
-	{
-		return left.Id == right.Id
-			&& left.ExternalId == right.ExternalId
-			&& left.OwnerId == right.OwnerId
-			&& left.Fingerprint == right.Fingerprint
-			&& left.RequiredProviders == right.RequiredProviders
-			&& left.AuthDeliveryType == right.AuthDeliveryType
-			&& left.AuthDeliveryWebhookUrl == right.AuthDeliveryWebhookUrl
-			&& left.AuthDeliveryBrokerExchangeName == right.AuthDeliveryBrokerExchangeName
-			&& left.AuthDeliveryBrokerRoutingKey == right.AuthDeliveryBrokerRoutingKey;
-	}
-
-	private static bool AreTranslationsEqual(
-		IReadOnlyCollection<ProjectTranslationModel> left,
-		IReadOnlyCollection<ProjectTranslationModel> right)
-	{
-		ProjectTranslationModel[] leftOrdered = [.. left.OrderBy(translation => translation.Language)];
-		ProjectTranslationModel[] rightOrdered = [.. right.OrderBy(translation => translation.Language)];
-
-		return leftOrdered.Length == rightOrdered.Length
-			&& leftOrdered.Zip(rightOrdered).All(pair =>
-				pair.First.Language == pair.Second.Language
-				&& pair.First.Name == pair.Second.Name
-				&& pair.First.Description == pair.Second.Description);
 	}
 }

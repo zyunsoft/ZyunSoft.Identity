@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text.Json;
 
 using Microsoft.Extensions.Options;
 
@@ -16,8 +17,9 @@ namespace ZyunSoft.Identity.Service.Infrastructure.Persistence.AuthFlows;
 /// </summary>
 internal sealed class AuthFlowCache(
 	IConnectionMultiplexer connectionMultiplexer,
+	JsonSerializerOptions jsonSerializerOptions,
 	IOptions<CacheOptions> cacheOptions)
-	: RedisCache<AuthFlowModel>(connectionMultiplexer, cacheOptions)
+	: RedisCache<AuthFlowModel>(connectionMultiplexer, jsonSerializerOptions, cacheOptions)
 {
 	internal Task<AuthFlowModel?> FindByIdAsync(Guid id, CancellationToken cancellationToken = default)
 	{
@@ -25,8 +27,8 @@ internal sealed class AuthFlowCache(
 	}
 
 	internal Task<AuthFlowModel?> FindByIpAndProjectIdAsync(
-		IpAddressVO ipAddress,
-		ProjectIdVO projectId,
+		IpAddress ipAddress,
+		ProjectId projectId,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(ipAddress);
@@ -60,7 +62,7 @@ internal sealed class AuthFlowCache(
 		return ComposeKey($"authflows:id:{id:D}".ToLowerInvariant());
 	}
 
-	private string ComposeIpProjectKey(IpAddressVO ipAddress, ProjectIdVO projectId)
+	private string ComposeIpProjectKey(IpAddress ipAddress, ProjectId projectId)
 	{
 		return ComposeIpProjectKey(ipAddress.Address, projectId.Value);
 	}

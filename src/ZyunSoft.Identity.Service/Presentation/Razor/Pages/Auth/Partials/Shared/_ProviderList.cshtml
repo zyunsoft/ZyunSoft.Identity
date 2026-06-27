@@ -1,6 +1,6 @@
 @model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
 
-<div class="@(Model.IsLinkRequired ? "status-list" : "option-list")">
+<div class="@(Model.IsLinkRequired ? "ui-choice-list" : "ui-choice-grid")">
     @foreach (var method in Model.SignInMethods.Where(method => !Model.IsLinkRequired || method.IsRequired))
     {
         var optionIconClass = method.Name == "Discord"
@@ -14,26 +14,26 @@
 
         if (Model.IsLinkRequired)
         {
-            <div class="status-item @(method.IsConnected ? "border-emerald-400/20 bg-emerald-500/5" : "border-white/10 bg-white/5")">
-                <span class="status-item-left">
+            <div class="ui-choice-card ui-choice-card--stacked @(method.IsConnected ? "border-emerald-400/20 bg-emerald-500/5" : "border-white/10 bg-white/5")">
+                <span class="ui-choice-main">
                     <span class="@optionIconClass">
                         <iconify-icon icon="@method.Icon" class="@optionMarkClass"></iconify-icon>
                     </span>
-                    <span class="space-y-1">
-                        <span class="block text-base font-semibold text-white">@method.Name</span>
-                        <span class="block text-sm leading-6 text-slate-400">@method.Description</span>
+                    <span class="ui-choice-copy">
+                        <span class="ui-choice-title">@method.Name</span>
+                        <span class="ui-choice-description">@method.Description</span>
                     </span>
                 </span>
 
-                <span class="status-item-right">
+                <span class="ui-choice-side">
                     @if (method.IsConnected)
                     {
-                        <span class="status-state">Підключено</span>
+                        <span class="ui-choice-status">Підключено</span>
                     }
                     else
                     {
-                        <button type="button" class="status-action">
-                            <iconify-icon icon="mdi:link-variant" class="status-action-icon"></iconify-icon>
+                        <button type="button" class="ui-choice-action">
+                            <iconify-icon icon="mdi:link-variant" class="ui-choice-action-icon"></iconify-icon>
                             <span>Підключити</span>
                         </button>
                     }
@@ -42,12 +42,15 @@
         }
         else
         {
-            <button type="button" class="option-item">
-                <span class="option-item-left">
+            <button type="button" class="ui-choice-card">
+                <span class="ui-choice-main">
                     <span class="@optionIconClass">
                         <iconify-icon icon="@method.Icon" class="@optionMarkClass"></iconify-icon>
                     </span>
-                    <span>@method.Name</span>
+                    <span class="ui-choice-copy">
+                        <span class="ui-choice-title">@method.Name</span>
+                        <span class="ui-choice-description">@method.Description</span>
+                    </span>
                 </span>
             </button>
         }

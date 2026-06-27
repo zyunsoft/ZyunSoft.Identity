@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
-using ZyunSoft.Identity.Service.Infrastructure.Services.ClientIpAddress;
+using ZyunSoft.Identity.Service.Application.Services;
 using ZyunSoft.Identity.Service.Presentation.Razor.Constants;
 
 namespace ZyunSoft.Identity.Service.Presentation.Razor.Pages;

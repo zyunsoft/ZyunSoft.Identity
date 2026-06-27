@@ -4,56 +4,56 @@ include .env
 .EXPORT_ALL_VARIABLES:
 
 COMPOSE ?= docker compose
-DEV_COMPOSE_FILES ?= -f docker-compose.shared.yml -f docker-compose.yml
-PROD_COMPOSE_FILES ?= -f docker-compose.shared.yml -f docker-compose.prod.yml
-DEV_SERVICE ?= identity-dev
-DEV_CONTAINER_NAME ?= zyunsoft_identity_dev
-DEV_WORKDIR ?= /workspace
+COMPOSE_FILES ?= -f docker-compose.yml
+SERVICE ?= identity-dev
+CONTAINER_NAME ?= zyunsoft_identity_dev
+WORKDIR ?= /workspace
+SERVICE_IMAGE ?= zyunsoft/identity-service:dev
 
 ifeq ($(IN_DEVCONTAINER),1)
-DEV_UP_DEPS ?=
-DEV_SHELL ?= bash
-DEV_RUN ?= bash -lc
+UP_DEPS ?=
+SHELL_CMD ?= bash
+RUN_CMD ?= bash -lc
 else
-DEV_UP_DEPS ?= dev-up
-DEV_SHELL ?= $(COMPOSE) $(DEV_COMPOSE_FILES) exec $(DEV_SERVICE) bash
-DEV_RUN ?= $(COMPOSE) $(DEV_COMPOSE_FILES) exec $(DEV_SERVICE) bash -lc
+UP_DEPS ?= up
+SHELL_CMD ?= $(COMPOSE) $(COMPOSE_FILES) exec $(SERVICE) bash
+RUN_CMD ?= $(COMPOSE) $(COMPOSE_FILES) exec $(SERVICE) bash -lc
 endif
 
-.PHONY: dev-up dev-stop dev-down dev-shell dev-inspect db-migrate client-publish service-build-image service-push-image service-remove-image service-publish service-pull service-up service-deploy service-stop
+.PHONY: up stop down shell inspect db-migrate client-publish service-build-image service-push-image service-remove-image service-publish
 
-watch: $(DEV_UP_DEPS)
-	$(DEV_RUN) 'cd src/ZyunSoft.Identity.Service && dotnet watch'
+watch: $(UP_DEPS)
+	$(RUN_CMD) 'cd src/ZyunSoft.Identity.Service && dotnet watch'
 
-dev-up: dev-stop
+up: stop
 ifeq ($(IN_DEVCONTAINER),1)
-	@printf '%s\n' 'Вже всередині devcontainer ($(DEV_SERVICE)); пропускаю dev-up.'
+	@printf '%s\n' 'Вже всередині devcontainer ($(SERVICE)); пропускаю up.'
 else
-	$(COMPOSE) $(DEV_COMPOSE_FILES) up -d --build --force-recreate $(DEV_SERVICE)
+	$(COMPOSE) $(COMPOSE_FILES) up -d --build --force-recreate $(SERVICE)
 endif
 
-dev-stop:
+stop:
 ifeq ($(IN_DEVCONTAINER),1)
-	@printf '%s\n' 'Вже всередині devcontainer ($(DEV_SERVICE)); пропускаю dev-stop.'
+	@printf '%s\n' 'Вже всередині devcontainer ($(SERVICE)); пропускаю stop.'
 else
-	$(COMPOSE) $(DEV_COMPOSE_FILES) stop $(DEV_SERVICE)
+	$(COMPOSE) $(COMPOSE_FILES) stop $(SERVICE)
 endif
 
-dev-down:
+down:
 ifeq ($(IN_DEVCONTAINER),1)
-	@printf '%s\n' 'Вже всередині devcontainer ($(DEV_SERVICE)); пропускаю dev-down.'
+	@printf '%s\n' 'Вже всередині devcontainer ($(SERVICE)); пропускаю down.'
 else
-	$(COMPOSE) $(DEV_COMPOSE_FILES) down
+	$(COMPOSE) $(COMPOSE_FILES) down
 endif
 
-dev-shell: dev-up
-	$(DEV_SHELL)
+shell: up
+	$(SHELL_CMD)
 
-dev-inspect:
-	docker inspect $(DEV_CONTAINER_NAME) --format '{{ index .Config.Labels "traefik.http.routers.platform-identity-dev-secure.rule" }}'
+inspect:
+	docker inspect $(CONTAINER_NAME) --format '{{ index .Config.Labels "traefik.http.routers.zyunsoft_identity_secure.rule" }}'
 
-db-migrate: $(DEV_UP_DEPS)
-	$(DEV_RUN) 'dotnet run --project src/ZyunSoft.Identity.Migrator/ZyunSoft.Identity.Migrator.csproj -- up'
+db-migrate: $(UP_DEPS)
+	$(RUN_CMD) 'dotnet run --project src/ZyunSoft.Identity.Migrator/ZyunSoft.Identity.Migrator.csproj -- up'
 
 service-publish: service-build-image service-push-image service-remove-image
 
@@ -66,19 +66,8 @@ service-push-image:
 service-remove-image:
 	docker rmi "$(SERVICE_IMAGE)"
 
-service-deploy: service-pull service-up
-
-service-pull:
-	$(COMPOSE) $(PROD_COMPOSE_FILES) pull
-
-service-up:
-	$(COMPOSE) $(PROD_COMPOSE_FILES) up -d --force-recreate
-
-service-down:
-	$(COMPOSE) $(PROD_COMPOSE_FILES) down identity-prod
-
-client-publish: $(DEV_UP_DEPS)
+client-publish: $(UP_DEPS)
 	mkdir -p ./.packages
 	rm -f ./.packages/*.nupkg
-	$(DEV_RUN) 'dotnet pack src/ZyunSoft.Identity.ApiClient/ZyunSoft.Identity.ApiClient.csproj -c Release -o $(DEV_WORKDIR)/.packages'
-	$(DEV_RUN) 'dotnet nuget push "$(DEV_WORKDIR)/.packages/ZyunSoft.Identity.ApiClient.*.nupkg" --source "$(NUGET_SOURCE)" --api-key "$(NUGET_API_KEY)" --skip-duplicate'
+	$(RUN_CMD) 'dotnet pack src/ZyunSoft.Identity.ApiClient/ZyunSoft.Identity.ApiClient.csproj -c Release -o $(WORKDIR)/.packages'
+	$(RUN_CMD) 'dotnet nuget push "$(WORKDIR)/.packages/ZyunSoft.Identity.ApiClient.*.nupkg" --source "$(NUGET_SOURCE)" --api-key "$(NUGET_API_KEY)" --skip-duplicate'

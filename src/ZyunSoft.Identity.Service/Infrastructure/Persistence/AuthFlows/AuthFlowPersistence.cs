@@ -1,5 +1,4 @@
 using ZyunSoft.Identity.Service.Domain.AuthFlow;
-using ZyunSoft.Identity.Service.Domain.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.AuthFlowId;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.IpAddress;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectId;
@@ -12,34 +11,48 @@ namespace ZyunSoft.Identity.Service.Infrastructure.Persistence.AuthFlows;
 internal sealed class AuthFlowPersistence(AuthFlowCache authFlowCache) : AuthFlowRepository
 {
 	/// <inheritdoc />
-	public override async Task<AuthFlowAggregate> GetByIdAsync(AuthFlowIdVO id, CancellationToken cancellationToken = default)
+	public override async Task<AuthFlow?> FindByIdAsync(AuthFlowId id, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(id);
 
-		AuthFlowModel? model = await authFlowCache.FindByIdAsync(id.Value, cancellationToken) ?? throw new AuthFlowNotFoundException();
+		AuthFlowModel? model = await authFlowCache.FindByIdAsync(id.Value, cancellationToken);
+		if (model is null)
+		{
+			return null;
+		}
+
 		return AuthFlowMapper.ToDomain(model);
 	}
 
 	/// <inheritdoc />
-	public override async Task<AuthFlowAggregate> GetByIpAndProjectIdAsync(
-		IpAddressVO ipAddress,
-		ProjectIdVO projectId,
+	public override async Task<AuthFlow?> FindByIpAndProjectIdAsync(
+		IpAddress ipAddress,
+		ProjectId projectId,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(ipAddress);
 		ArgumentNullException.ThrowIfNull(projectId);
 
-		AuthFlowModel? model = await authFlowCache.FindByIpAndProjectIdAsync(ipAddress, projectId, cancellationToken)
-			?? throw new AuthFlowNotFoundException();
+		AuthFlowModel? model = await authFlowCache.FindByIpAndProjectIdAsync(ipAddress, projectId, cancellationToken);
+		if (model is null)
+		{
+			return null;
+		}
+
 		return AuthFlowMapper.ToDomain(model);
 	}
 
 	/// <inheritdoc />
-	public override async Task SaveAsync(AuthFlowAggregate authFlow, CancellationToken cancellationToken = default)
+	public override async Task<AuthFlowId> SaveAsync(
+		AuthFlowData data,
+		AuthFlowId? id = null,
+		CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(authFlow);
+		ArgumentNullException.ThrowIfNull(data);
 
-		AuthFlowModel model = AuthFlowMapper.ToModel(authFlow);
+		AuthFlowId actualId = id ?? AuthFlowId.NewId();
+		AuthFlowModel model = AuthFlowMapper.ToModel(data, actualId);
 		await authFlowCache.StoreAsync(model, cancellationToken);
+		return actualId;
 	}
 }

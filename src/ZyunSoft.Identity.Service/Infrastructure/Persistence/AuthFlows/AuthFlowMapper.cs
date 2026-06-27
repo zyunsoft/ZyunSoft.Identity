@@ -16,44 +16,51 @@ namespace ZyunSoft.Identity.Service.Infrastructure.Persistence.AuthFlows;
 /// </summary>
 internal static class AuthFlowMapper
 {
-	internal static AuthFlowAggregate ToDomain(AuthFlowModel model)
+	internal static AuthFlow ToDomain(AuthFlowModel model)
 	{
 		ArgumentNullException.ThrowIfNull(model);
 
-		return new AuthFlowAggregate(
-			new AuthFlowIdVO(model.Id),
-			new ProjectIdVO(model.ProjectId),
-			new IpAddressVO(model.IpAddress),
-			(AuthFlowType)model.Type,
-			(AuthFlowStatus)model.Status,
-			new AuthFlowSecretVO(model.Secret),
-			model.Provider.HasValue && model.ProviderId is not null
-				? new ProviderIdentityVO((Provider)model.Provider.Value, model.ProviderId)
-				: null,
-			model.UserId.HasValue ? new UserIdVO(model.UserId.Value) : null,
-			model.Nickname is not null ? new NicknameVO(model.Nickname) : null,
-			model.CreatedAt,
-			model.ExpiresAt);
+		return new AuthFlow(
+			new AuthFlowId(model.Id),
+			new AuthFlowData(
+				new ProjectId(model.ProjectId),
+				new IpAddress(model.IpAddress),
+				(AuthFlowType)model.Type,
+				(AuthFlowStatus)model.Status,
+				new AuthFlowSecret(model.Secret),
+				model.Provider.HasValue && model.ProviderId is not null
+					? new ProviderIdentity((Provider)model.Provider.Value, model.ProviderId)
+					: null,
+				model.UserId.HasValue ? new UserId(model.UserId.Value) : null,
+				model.Nickname is not null ? new Nickname(model.Nickname) : null,
+				model.CreatedAt,
+				model.ExpiresAt));
 	}
 
-	internal static AuthFlowModel ToModel(AuthFlowAggregate authFlow)
+	internal static AuthFlowModel ToModel(AuthFlowData data, AuthFlowId? id = null)
 	{
-		ArgumentNullException.ThrowIfNull(authFlow);
+		ArgumentNullException.ThrowIfNull(data);
 
 		return new AuthFlowModel
 		{
-			Id = authFlow.Id.Value,
-			ProjectId = authFlow.ProjectId.Value,
-			IpAddress = authFlow.IpAddress.Address,
-			Type = (long)authFlow.Type,
-			Status = (long)authFlow.Status,
-			Secret = authFlow.Secret.Value,
-			Provider = authFlow.ProviderIdentity is null ? null : (long)authFlow.ProviderIdentity.Provider,
-			ProviderId = authFlow.ProviderIdentity?.ProviderId,
-			UserId = authFlow.UserId?.Value,
-			Nickname = authFlow.Nickname?.Value,
-			CreatedAt = authFlow.CreatedAt,
-			ExpiresAt = authFlow.ExpiresAt
+			Id = (id ?? AuthFlowId.NewId()).Value,
+			ProjectId = data.ProjectId.Value,
+			IpAddress = data.IpAddress.Address,
+			Type = (long)data.Type,
+			Status = (long)data.Status,
+			Secret = data.Secret.Value,
+			Provider = data.ProviderIdentity is null ? null : (long)data.ProviderIdentity.Provider,
+			ProviderId = data.ProviderIdentity?.ProviderId,
+			UserId = data.UserId?.Value,
+			Nickname = data.Nickname?.Value,
+			CreatedAt = data.CreatedAt,
+			ExpiresAt = data.ExpiresAt
 		};
+	}
+
+	internal static AuthFlowModel ToModel(AuthFlow authFlow)
+	{
+		ArgumentNullException.ThrowIfNull(authFlow);
+		return ToModel(authFlow.Data, authFlow.Id);
 	}
 }

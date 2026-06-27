@@ -4,8 +4,8 @@ using Microsoft.Extensions.Options;
 
 using StackExchange.Redis;
 
+using ZyunSoft.Identity.Service.Application.Services.User;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
-using ZyunSoft.Identity.Service.Domain.User.Services;
 using ZyunSoft.Identity.Service.Infrastructure.Cache;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Services.User;
@@ -33,7 +33,7 @@ public sealed class UserNicknameReservationService(
 
 	/// <inheritdoc />
 	public async Task<bool> TryReserveAsync(
-		NicknameVO nickname,
+		Nickname nickname,
 		Guid authFlowId,
 		TimeSpan timeToLive,
 		CancellationToken cancellationToken = default)
@@ -55,7 +55,7 @@ public sealed class UserNicknameReservationService(
 
 	/// <inheritdoc />
 	public async Task<bool> RenewAsync(
-		NicknameVO nickname,
+		Nickname nickname,
 		Guid authFlowId,
 		TimeSpan timeToLive,
 		CancellationToken cancellationToken = default)
@@ -81,7 +81,7 @@ public sealed class UserNicknameReservationService(
 
 	/// <inheritdoc />
 	public async Task<bool> ReleaseAsync(
-		NicknameVO nickname,
+		Nickname nickname,
 		Guid authFlowId,
 		CancellationToken cancellationToken = default)
 	{
@@ -99,7 +99,7 @@ public sealed class UserNicknameReservationService(
 	}
 
 	/// <inheritdoc />
-	public async Task<bool> IsReservedAsync(NicknameVO nickname, CancellationToken cancellationToken = default)
+	public async Task<bool> IsReservedAsync(Nickname nickname, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
 		cancellationToken.ThrowIfCancellationRequested();

@@ -1,11 +1,9 @@
 @{
-    var flowPill = ViewData["FlowPill"] as string ?? string.Empty;
     var flowTitle = ViewData["FlowTitle"] as string ?? string.Empty;
     var flowDescription = ViewData["FlowDescription"] as string ?? string.Empty;
 }
 
-<div class="surface-hero">
-    <span class="surface-pill">@flowPill</span>
-    <h2 class="surface-title">@flowTitle</h2>
-    <p class="surface-text">@flowDescription</p>
+<div class="ui-flow-header">
+    <h2 class="ui-hero-title">@flowTitle</h2>
+    <p class="ui-block__text">@flowDescription</p>
 </div>

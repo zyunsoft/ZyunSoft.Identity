@@ -3,7 +3,6 @@ using Dapper;
 using Npgsql;
 
 using ZyunSoft.Identity.Service.Domain.Session;
-using ZyunSoft.Identity.Service.Domain.Session.Exceptions;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.SessionId;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Persistence.Sessions;
@@ -61,7 +60,7 @@ internal sealed class SessionPersistence(
 		""";
 
 	/// <inheritdoc />
-	public override async Task<SessionAggregate> GetByIdAsync(SessionIdVO id, CancellationToken cancellationToken = default)
+	public override async Task<Session?> FindByIdAsync(SessionId id, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(id);
 
@@ -71,34 +70,36 @@ internal sealed class SessionPersistence(
 			return await GetByModelOrRemoveExpiredAsync(cachedModel, cancellationToken);
 		}
 
-		SessionModel model = await LoadSessionModelAsync(
+		SessionModel? model = await LoadSessionModelAsync(
 			SelectByIdSql,
 			new { Id = id.Value },
-			throwIfNotFound: true,
-			cancellationToken: cancellationToken)
-			?? throw new SessionNotFoundException();
+			cancellationToken: cancellationToken);
+		if (model is null)
+		{
+			return null;
+		}
 		return await GetByModelOrRemoveExpiredAsync(model, cancellationToken);
 	}
 
 	/// <inheritdoc />
-	public override async Task SaveAsync(SessionAggregate session, CancellationToken cancellationToken = default)
+	public override async Task<SessionId> SaveAsync(
+		SessionData data,
+		SessionId? id = null,
+		CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(session);
+		ArgumentNullException.ThrowIfNull(data);
 
-		SessionModel model = SessionMapper.ToModel(session);
-		SessionModel? storedModel = await sessionCache.FindByIdAsync(model.Id, cancellationToken);
-		if (storedModel is null && model.Id != Guid.Empty)
-		{
-			storedModel = await LoadSessionModelAsync(
+		SessionId actualId = id ?? SessionId.NewId();
+		SessionModel model = SessionMapper.ToModel(data, actualId);
+		SessionModel? storedModel = await sessionCache.FindByIdAsync(model.Id, cancellationToken)
+			?? await LoadSessionModelAsync(
 				SelectByIdSql,
 				new { model.Id },
-				throwIfNotFound: false,
 				cancellationToken: cancellationToken);
-		}
 
 		if (storedModel is not null && storedModel == model)
 		{
-			return;
+			return actualId;
 		}
 
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
@@ -107,26 +108,22 @@ internal sealed class SessionPersistence(
 			new CommandDefinition(InsertSql, model, cancellationToken: cancellationToken));
 
 		await sessionCache.StoreAsync(model, cancellationToken);
+		return actualId;
 	}
 
 	private async Task<SessionModel?> LoadSessionModelAsync(
 		string sql,
 		object parameters,
-		bool throwIfNotFound,
 		CancellationToken cancellationToken)
 	{
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
 		SessionModel? model = await connection.QuerySingleOrDefaultAsync(
 			new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
-		if (model is null && throwIfNotFound)
-		{
-			throw new SessionNotFoundException();
-		}
 
 		return model;
 	}
 
-	private async Task<SessionAggregate> GetByModelOrRemoveExpiredAsync(
+	private async Task<Session?> GetByModelOrRemoveExpiredAsync(
 		SessionModel model,
 		CancellationToken cancellationToken)
 	{
@@ -136,7 +133,7 @@ internal sealed class SessionPersistence(
 		}
 
 		await DeleteExpiredSessionAsync(model.Id, cancellationToken);
-		throw new SessionNotFoundException();
+		return null;
 	}
 
 	private async Task DeleteExpiredSessionAsync(Guid id, CancellationToken cancellationToken)

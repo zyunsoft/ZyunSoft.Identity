@@ -13,17 +13,17 @@ internal static class SessionMapper
 	/// </summary>
 	/// <param name="session">Агрегат сесії.</param>
 	/// <returns>DTO сесії.</returns>
-	internal static SessionDto ToDto(SessionAggregate session)
+	internal static SessionDto ToDto(Session session)
 	{
 		ArgumentNullException.ThrowIfNull(session);
 
 		return new SessionDto(
 			session.Id.Value,
-			session.UserId.Value,
-			session.ProjectId.Value,
-			(long)session.Provider,
-			session.Fingerprint.Value,
-			session.CreatedAt,
-			session.ExpiresAt);
+			session.Data.UserId.Value,
+			session.Data.ProjectId.Value,
+			(long)session.Data.Provider,
+			session.Data.Fingerprint.Value,
+			session.Data.CreatedAt,
+			session.Data.ExpiresAt);
 	}
 }

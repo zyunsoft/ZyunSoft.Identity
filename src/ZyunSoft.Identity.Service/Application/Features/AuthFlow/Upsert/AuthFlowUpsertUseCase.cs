@@ -1,4 +1,5 @@
 using ZyunSoft.Identity.ApiClient.Contracts.Features.AuthFlow.Upsert;
+using ZyunSoft.Identity.Service.Application.Services.User;
 using ZyunSoft.Identity.Service.Domain.AuthFlow;
 using ZyunSoft.Identity.Service.Domain.AuthFlow.Enums;
 using ZyunSoft.Identity.Service.Domain.AuthFlow.Exceptions;
@@ -9,7 +10,8 @@ using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectId;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProviderIdentity;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.UserId;
 using ZyunSoft.Identity.Service.Domain.User;
-using ZyunSoft.Identity.Service.Domain.User.Services;
+
+using DomainAuthFlow = ZyunSoft.Identity.Service.Domain.AuthFlow.AuthFlow;
 
 namespace ZyunSoft.Identity.Service.Application.Features.AuthFlow.Upsert;
 
@@ -21,22 +23,22 @@ public sealed class AuthFlowUpsertUseCase(
 	UserRepository userRepository,
 	IUserNicknameReservationService nicknameReservationService)
 {
-	private async Task<AuthFlowAggregate?> GetExistingAuthFlowAsync(
-		ProjectIdVO projectId,
-		IpAddressVO ipAddress,
+	private async Task<DomainAuthFlow?> GetExistingAuthFlowAsync(
+		ProjectId projectId,
+		IpAddress ipAddress,
 		CancellationToken cancellationToken)
 	{
 		return await authFlowRepository.FindByIpAndProjectIdAsync(ipAddress, projectId, cancellationToken);
 	}
 
-	private static TimeSpan GetRemainingTimeToLive(AuthFlowAggregate authFlow)
+	private static TimeSpan GetRemainingTimeToLive(DomainAuthFlow authFlow)
 	{
-		return authFlow.ExpiresAt - DateTimeOffset.UtcNow;
+		return authFlow.Data.ExpiresAt - DateTimeOffset.UtcNow;
 	}
 
 	private async Task<bool> TryReserveNicknameAsync(
-		NicknameVO nickname,
-		AuthFlowAggregate authFlow,
+		Nickname nickname,
+		DomainAuthFlow authFlow,
 		CancellationToken cancellationToken)
 	{
 		return await nicknameReservationService.TryReserveAsync(
@@ -47,8 +49,8 @@ public sealed class AuthFlowUpsertUseCase(
 	}
 
 	private async Task<bool> RenewNicknameReservationAsync(
-		NicknameVO nickname,
-		AuthFlowAggregate authFlow,
+		Nickname nickname,
+		DomainAuthFlow authFlow,
 		CancellationToken cancellationToken)
 	{
 		return await nicknameReservationService.RenewAsync(
@@ -59,8 +61,8 @@ public sealed class AuthFlowUpsertUseCase(
 	}
 
 	private async Task EnsureNicknameReservationAsync(
-		NicknameVO nickname,
-		AuthFlowAggregate authFlow,
+		Nickname nickname,
+		DomainAuthFlow authFlow,
 		CancellationToken cancellationToken)
 	{
 		if (!await RenewNicknameReservationAsync(nickname, authFlow, cancellationToken)
@@ -71,7 +73,7 @@ public sealed class AuthFlowUpsertUseCase(
 	}
 
 	private async Task ReleaseNicknameBestEffortAsync(
-		NicknameVO? nickname,
+		Nickname? nickname,
 		Guid authFlowId,
 		CancellationToken cancellationToken)
 	{
@@ -90,12 +92,12 @@ public sealed class AuthFlowUpsertUseCase(
 		}
 	}
 
-	private async Task<AuthFlowAggregate> SwitchToSimpleFlowAsync(
-		AuthFlowAggregate authFlow,
-		Action<AuthFlowAggregate> prepareFlow,
+	private async Task<DomainAuthFlow> SwitchToSimpleFlowAsync(
+		DomainAuthFlow authFlow,
+		Action<DomainAuthFlow> prepareFlow,
 		CancellationToken cancellationToken)
 	{
-		NicknameVO? previousNickname = authFlow.Type == AuthFlowType.Registration ? authFlow.Nickname : null;
+		Nickname? previousNickname = authFlow.Data.Type == AuthFlowType.Registration ? authFlow.Data.Nickname : null;
 
 		prepareFlow(authFlow);
 		await authFlowRepository.RenewAsync(authFlow, cancellationToken);
@@ -104,9 +106,9 @@ public sealed class AuthFlowUpsertUseCase(
 		return authFlow;
 	}
 
-	private async Task<AuthFlowAggregate> SaveNewAuthFlowAsync(
-		AuthFlowAggregate authFlow,
-		NicknameVO? nickname,
+	private async Task<DomainAuthFlow> SaveNewAuthFlowAsync(
+		DomainAuthFlow authFlow,
+		Nickname? nickname,
 		CancellationToken cancellationToken)
 	{
 		if (nickname is not null)
@@ -124,7 +126,7 @@ public sealed class AuthFlowUpsertUseCase(
 
 		try
 		{
-			await authFlowRepository.SaveAsync(authFlow, cancellationToken);
+			_ = await authFlowRepository.SaveAsync(authFlow.Data, authFlow.Id, cancellationToken);
 		}
 		catch
 		{
@@ -139,8 +141,8 @@ public sealed class AuthFlowUpsertUseCase(
 		return authFlow;
 	}
 
-	private async Task<AuthFlowAggregate> SwitchToAuthenticationAsync(
-		AuthFlowAggregate authFlow,
+	private async Task<DomainAuthFlow> SwitchToAuthenticationAsync(
+		DomainAuthFlow authFlow,
 		CancellationToken cancellationToken)
 	{
 		return await SwitchToSimpleFlowAsync(
@@ -149,10 +151,10 @@ public sealed class AuthFlowUpsertUseCase(
 			cancellationToken);
 	}
 
-	private async Task<AuthFlowAggregate> SwitchToAddProviderAsync(
-		AuthFlowAggregate authFlow,
-		UserIdVO userId,
-		ProviderIdentityVO providerIdentity,
+	private async Task<DomainAuthFlow> SwitchToAddProviderAsync(
+		DomainAuthFlow authFlow,
+		UserId userId,
+		ProviderIdentity providerIdentity,
 		CancellationToken cancellationToken)
 	{
 		return await SwitchToSimpleFlowAsync(
@@ -161,12 +163,12 @@ public sealed class AuthFlowUpsertUseCase(
 			cancellationToken);
 	}
 
-	private async Task<AuthFlowAggregate> SwitchToRegistrationAsync(
-		AuthFlowAggregate authFlow,
-		NicknameVO nickname,
+	private async Task<DomainAuthFlow> SwitchToRegistrationAsync(
+		DomainAuthFlow authFlow,
+		Nickname nickname,
 		CancellationToken cancellationToken)
 	{
-		NicknameVO? previousNickname = authFlow.Type == AuthFlowType.Registration ? authFlow.Nickname : null;
+		Nickname? previousNickname = authFlow.Data.Type == AuthFlowType.Registration ? authFlow.Data.Nickname : null;
 		var isSameNickname = previousNickname is not null && previousNickname.Value == nickname.Value;
 
 		if (isSameNickname)
@@ -221,11 +223,11 @@ public sealed class AuthFlowUpsertUseCase(
 	{
 		ArgumentNullException.ThrowIfNull(input);
 
-		ProjectIdVO projectId = new(input.ProjectId);
-		IpAddressVO ipAddress = new(input.IpAddress);
-		AuthFlowAggregate? existingFlow = await GetExistingAuthFlowAsync(projectId, ipAddress, cancellationToken);
-		AuthFlowAggregate authFlow = existingFlow is null
-			? await SaveNewAuthFlowAsync(AuthFlowAggregate.CreateAuthentication(projectId, ipAddress), null, cancellationToken)
+		ProjectId projectId = new(input.ProjectId);
+		IpAddress ipAddress = new(input.IpAddress);
+		DomainAuthFlow? existingFlow = await GetExistingAuthFlowAsync(projectId, ipAddress, cancellationToken);
+		DomainAuthFlow authFlow = existingFlow is null
+			? await SaveNewAuthFlowAsync(DomainAuthFlow.CreateAuthentication(projectId, ipAddress), null, cancellationToken)
 			: await SwitchToAuthenticationAsync(existingFlow, cancellationToken);
 
 		return new AuthFlowUpsertResult(authFlow.Id.Value);
@@ -240,12 +242,12 @@ public sealed class AuthFlowUpsertUseCase(
 	{
 		ArgumentNullException.ThrowIfNull(input);
 
-		ProjectIdVO projectId = new(input.ProjectId);
-		IpAddressVO ipAddress = new(input.IpAddress);
-		NicknameVO nickname = new(input.Nickname);
-		AuthFlowAggregate? existingFlow = await GetExistingAuthFlowAsync(projectId, ipAddress, cancellationToken);
-		AuthFlowAggregate authFlow = existingFlow is null
-			? await SaveNewAuthFlowAsync(AuthFlowAggregate.CreateRegistration(projectId, ipAddress, nickname), nickname, cancellationToken)
+		ProjectId projectId = new(input.ProjectId);
+		IpAddress ipAddress = new(input.IpAddress);
+		Nickname nickname = new(input.Nickname);
+		DomainAuthFlow? existingFlow = await GetExistingAuthFlowAsync(projectId, ipAddress, cancellationToken);
+		DomainAuthFlow authFlow = existingFlow is null
+			? await SaveNewAuthFlowAsync(DomainAuthFlow.CreateRegistration(projectId, ipAddress, nickname), nickname, cancellationToken)
 			: await SwitchToRegistrationAsync(existingFlow, nickname, cancellationToken);
 
 		return new AuthFlowUpsertResult(authFlow.Id.Value);
@@ -260,13 +262,13 @@ public sealed class AuthFlowUpsertUseCase(
 	{
 		ArgumentNullException.ThrowIfNull(input);
 
-		ProjectIdVO projectId = new(input.ProjectId);
-		IpAddressVO ipAddress = new(input.IpAddress);
-		UserIdVO userId = new(input.UserId);
-		ProviderIdentityVO providerIdentity = new((Provider)input.Provider, input.ProviderId);
-		AuthFlowAggregate? existingFlow = await GetExistingAuthFlowAsync(projectId, ipAddress, cancellationToken);
-		AuthFlowAggregate authFlow = existingFlow is null
-			? await SaveNewAuthFlowAsync(AuthFlowAggregate.CreateAddProvider(projectId, ipAddress, userId, providerIdentity), null, cancellationToken)
+		ProjectId projectId = new(input.ProjectId);
+		IpAddress ipAddress = new(input.IpAddress);
+		UserId userId = new(input.UserId);
+		ProviderIdentity providerIdentity = new((Provider)input.Provider, input.ProviderId);
+		DomainAuthFlow? existingFlow = await GetExistingAuthFlowAsync(projectId, ipAddress, cancellationToken);
+		DomainAuthFlow authFlow = existingFlow is null
+			? await SaveNewAuthFlowAsync(DomainAuthFlow.CreateAddProvider(projectId, ipAddress, userId, providerIdentity), null, cancellationToken)
 			: await SwitchToAddProviderAsync(existingFlow, userId, providerIdentity, cancellationToken);
 
 		return new AuthFlowUpsertResult(authFlow.Id.Value);

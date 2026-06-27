@@ -5,13 +5,13 @@
 	ViewData["Nickname"] = Model.Nickname;
 }
 
-<section class="surface-shell">
-	<div class="surface-context">
-		<div class="surface-context-head">
-			<span class="surface-context-label">Проєкт</span>
-			<p class="surface-context-name">@Model.ProjectName</p>
+<section class="ui-shell ui-page-stack ui-page-stack--roomy pb-6 sm:pb-8">
+	<div class="ui-context ui-context--compact">
+		<div class="ui-context-head">
+			<span class="ui-badge">Проєкт</span>
+			<p class="ui-context-title">@Model.ProjectName</p>
 		</div>
-		<p class="surface-context-text">@Model.ProjectDescription</p>
+		<p class="ui-context-text">@Model.ProjectDescription</p>
 	</div>
 
 	@if (Model.IsAuthentication)
@@ -32,15 +32,15 @@
 	}
 	else if (Model.IsRegistration)
 	{
-		<partial name="Partials/Registration/_RegistrationFlow" />
-	}
-	else if (Model.IsRegistrationProvider)
-	{
 		<partial name="Partials/Registration/_RegistrationProviderFlow" />
 	}
 	else if (Model.IsLinkRequired)
 	{
 		<partial name="Partials/LinkRequired/_LinkRequiredFlow" />
+	}
+	else if (Model.IsFlowMissing)
+	{
+		<partial name="Partials/Missing/_FlowMissing" />
 	}
 	else
 	{
