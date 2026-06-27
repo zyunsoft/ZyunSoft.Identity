@@ -1,0 +1,21 @@
+@layer components {
+	.ui-block__header {
+		@apply flex flex-col gap-1.5;
+	}
+
+	.ui-block__title {
+		@apply text-xs font-semibold uppercase tracking-[0.24em] text-slate-400;
+	}
+
+	.ui-block__text {
+		@apply max-w-2xl text-sm leading-7 text-slate-300 sm:text-base;
+	}
+
+	.ui-block__text--compact {
+		@apply text-sm leading-6 text-slate-400;
+	}
+
+	.ui-block__actions {
+		@apply flex flex-wrap items-center gap-3;
+	}
+}

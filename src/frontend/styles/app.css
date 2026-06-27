@@ -1,0 +1,56 @@
+@import "tailwindcss";
+@import "./components/layout/shell.css";
+@import "./components/layout/card.css";
+@import "./components/layout/stack.css";
+@import "./components/layout/block.css";
+@import "./components/layout/header.css";
+@import "./components/layout/context.css";
+@import "./components/layout/badge.css";
+@import "./components/layout/hero.css";
+@import "./components/controls/button.css";
+@import "./components/controls/form.css";
+@import "./components/controls/field.css";
+@import "./components/controls/input.css";
+@import "./components/controls/label.css";
+@import "./components/controls/value.css";
+@import "./components/controls/actions.css";
+@import "./components/choices/grid.css";
+@import "./components/choices/card.css";
+@import "./components/choices/copy.css";
+@import "./components/choices/icon.css";
+@import "./components/choices/action.css";
+@import "./components/choices/status.css";
+@import "./components/feedback/note.css";
+@import "./components/feedback/error.css";
+
+@theme {
+	--font-sans: "Montserrat Variable", sans-serif;
+	--font-display: "Oswald Variable", sans-serif;
+}
+
+@layer base {
+	html {
+		@apply h-full scroll-smooth bg-slate-950 text-slate-100;
+	}
+
+	body {
+		@apply min-h-full antialiased;
+		background:
+			radial-gradient(circle at top left, rgb(34 211 238 / 0.22), transparent 26%),
+			radial-gradient(circle at 85% 12%, rgb(59 130 246 / 0.2), transparent 24%),
+			radial-gradient(circle at 50% 105%, rgb(15 23 42 / 0.9), transparent 40%),
+			linear-gradient(180deg, rgb(2 6 23) 0%, rgb(3 7 18) 40%, rgb(15 23 42) 100%);
+	}
+
+	a {
+		@apply transition-colors duration-200;
+	}
+
+	::selection {
+		@apply bg-cyan-300 text-slate-950;
+	}
+
+	[x-cloak] {
+		display: none !important;
+	}
+}

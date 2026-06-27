@@ -1,19 +1,19 @@
-@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.auth.IndexModel
 
 @{
     ViewData["FlowPill"] = "Авторизація";
-    ViewData["FlowTitle"] = "Авторизацію скасовано";
-    ViewData["FlowDescription"] = "Повернення до попереднього стану без підтвердження входу.";
+    ViewData["FlowTitle"] = "Авторизацію підтверджено";
+    ViewData["FlowDescription"] = "Вхід успішно підтверджено. Можете продовжити роботу з сервісом.";
 }
 
-<div class="ui-page-card">
-    <div class="ui-page-stack ui-page-stack--roomy">
+<div class="ui-card ui-card--compact">
+    <div class="ui-stack ui-stack--roomy">
         <partial name="Partials/Shared/_FlowHeader" />
         <partial name="Partials/Shared/_NicknamePanel" />
 
         <div class="ui-note ui-block">
             <p class="ui-block__title">Статус</p>
-            <p class="ui-block__text">Нічого не змінилося, можна спробувати ще раз.</p>
+            <p class="ui-block__text">Сесія авторизації активна.</p>
             <div class="ui-block__actions">
                 <a asp-page="/Profile/Index"
                    class="ui-button--primary">

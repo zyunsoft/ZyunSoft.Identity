@@ -1,0 +1,9 @@
+@layer components {
+	.ui-choice-grid {
+		@apply grid gap-3 sm:grid-cols-2 lg:grid-cols-3;
+	}
+
+	.ui-choice-list {
+		@apply flex flex-col gap-3;
+	}
+}

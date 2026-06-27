@@ -1,4 +1,4 @@
-@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.auth.IndexModel
 
 @{
     ViewData["FlowPill"] = "Авторизація";
@@ -6,11 +6,11 @@
     ViewData["FlowDescription"] = "Запитана сесія більше недоступна або посилання застаріло.";
 }
 
-<div class="ui-page-card">
-    <div class="ui-page-stack ui-page-stack--roomy">
+<div class="ui-card ui-card--compact">
+    <div class="ui-stack ui-stack--roomy">
         <partial name="Partials/Shared/_FlowHeader" />
 
-        <div class="ui-page-card ui-block">
+        <div class="ui-card ui-card--compact ui-block">
             <p class="ui-block__text">
                 Спробуйте відкрити актуальне посилання ще раз або поверніться до застосунку й запустіть авторизацію заново.
             </p>

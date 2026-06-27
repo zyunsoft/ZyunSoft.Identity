@@ -1,0 +1,9 @@
+@layer components {
+	.ui-card {
+		@apply rounded-3xl border border-white/10 bg-white/5 p-6 text-slate-200 shadow-2xl shadow-black/20 backdrop-blur-xl;
+	}
+
+	.ui-card--compact {
+		@apply p-5 sm:p-6;
+	}
+}

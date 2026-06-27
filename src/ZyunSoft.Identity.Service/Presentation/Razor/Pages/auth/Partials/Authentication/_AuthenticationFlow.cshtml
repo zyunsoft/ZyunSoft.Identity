@@ -1,0 +1,106 @@
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.auth.IndexModel
+
+@{
+    ViewData["FlowPill"] = "Авторизація";
+    ViewData["FlowTitle"] = "Увійдіть через доступний спосіб входу";
+    ViewData["FlowDescription"] = "Оберіть спосіб входу, з яким хочете продовжити.";
+    var currentNickname = Model.Nickname ?? string.Empty;
+    var errorCode = Model.ErrorCode;
+    var hasNicknameTakenError = errorCode == "nickname-taken";
+    var hasNicknameEmptyError = errorCode == "nickname-empty";
+    var hasNicknameTooShortError = errorCode == "nickname-too-short";
+    var hasNicknameTooLongError = errorCode == "nickname-too-long";
+    var hasNicknameInvalidError = errorCode == "nickname-invalid";
+    var hasNicknameError = hasNicknameTakenError
+        || hasNicknameEmptyError
+        || hasNicknameTooShortError
+        || hasNicknameTooLongError
+        || hasNicknameInvalidError;
+    var registrationShouldBeOpen = hasNicknameError;
+}
+
+<div class="ui-card ui-card--compact" x-data="{ registrationOpen: @(registrationShouldBeOpen.ToString().ToLowerInvariant()) }">
+    <div class="ui-stack ui-stack--compact">
+        <partial name="Partials/Shared/_FlowHeader" />
+        <partial name="Partials/Shared/_ProviderList" model="Model" />
+
+        <div class="ui-stack ui-stack--compact">
+            <template x-if="registrationOpen">
+                <div class="ui-card ui-card--compact ui-block ui-block--roomy">
+                    <div class="ui-block__header">
+                        <p class="ui-block__title">Реєстрація</p>
+                        <p class="ui-block__text">Виберіть nickname, який буде використовуватися для цього акаунта.</p>
+                    </div>
+
+                    <form method="post" action="/auth?handler=startregistration" class="ui-form ui-form--roomy">
+                        <div class="ui-field">
+                            <label for="registration-nickname" class="ui-label">
+                                Nickname
+                            </label>
+                            <input id="registration-nickname"
+                                   name="nickname"
+                                   type="text"
+                                   value="@currentNickname"
+                                   class="ui-input @(hasNicknameError ? "ui-input--error" : string.Empty)"
+                                   placeholder="Оберіть nickname"
+                                   aria-label="Nickname"
+                                   aria-invalid="@(hasNicknameError.ToString().ToLowerInvariant())" />
+                        </div>
+
+                        @if (hasNicknameError)
+                        {
+                            <div class="ui-error" role="alert">
+                                <div class="ui-error-title">
+                                    <iconify-icon icon="mdi:alert-circle-outline" class="ui-error-icon"></iconify-icon>
+                                    <span>Помилка</span>
+                                </div>
+                                <p>
+                                    @if (hasNicknameTakenError)
+                                    {
+                                        <text>Цей nickname вже зайнятий. Спробуйте інший.</text>
+                                    }
+                                    else if (hasNicknameEmptyError)
+                                    {
+                                        <text>Nickname не може бути порожнім.</text>
+                                    }
+                                    else if (hasNicknameTooShortError)
+                                    {
+                                        <text>Nickname занадто короткий.</text>
+                                    }
+                                    else if (hasNicknameTooLongError)
+                                    {
+                                        <text>Nickname занадто довгий.</text>
+                                    }
+                                    else if (hasNicknameInvalidError)
+                                    {
+                                        <text>Nickname містить некоректні символи.</text>
+                                    }
+                                </p>
+                            </div>
+                        }
+
+                        <div class="ui-block__actions">
+                            <button type="submit" class="ui-button--primary">
+                                Продовжити
+                            </button>
+                            <button type="button"
+                                    x-on:click="registrationOpen = false"
+                                    class="ui-button">
+                                Скасувати
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </template>
+
+            <template x-if="!registrationOpen">
+                <button type="button"
+                        class="ui-button self-start"
+                        x-on:click="registrationOpen = true"
+                        x-bind:aria-expanded="registrationOpen">
+                    Зареєструватися
+                </button>
+            </template>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,21 @@
+@layer components {
+	.ui-context {
+		@apply mb-5 rounded-3xl border border-white/10 bg-white/5 px-5 py-4 shadow-lg shadow-black/20 backdrop-blur-2xl;
+	}
+
+	.ui-context--compact {
+		@apply mb-4 px-4 py-3.5;
+	}
+
+	.ui-context-head {
+		@apply flex items-center gap-3;
+	}
+
+	.ui-context-title {
+		@apply font-display text-lg uppercase tracking-[0.18em] text-white sm:text-xl;
+	}
+
+	.ui-context-text {
+		@apply max-w-2xl text-sm leading-7 text-slate-300 sm:text-base;
+	}
+}

@@ -1,0 +1,5 @@
+@layer components {
+	.ui-choice-status {
+		@apply inline-flex items-center rounded-full px-1 py-0.5 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-200/90;
+	}
+}

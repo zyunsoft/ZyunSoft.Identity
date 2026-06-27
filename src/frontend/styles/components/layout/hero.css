@@ -1,0 +1,9 @@
+@layer components {
+	.ui-hero {
+		@apply flex flex-col gap-3;
+	}
+
+	.ui-hero-title {
+		@apply max-w-full font-display text-2xl uppercase tracking-[0.08em] text-white text-balance sm:text-3xl;
+	}
+}

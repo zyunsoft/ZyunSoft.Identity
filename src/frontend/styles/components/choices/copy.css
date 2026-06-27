@@ -1,0 +1,13 @@
+@layer components {
+	.ui-choice-copy {
+		@apply flex flex-col gap-0.5;
+	}
+
+	.ui-choice-title {
+		@apply text-base font-semibold text-white;
+	}
+
+	.ui-choice-description {
+		@apply text-sm leading-6 text-slate-400;
+	}
+}

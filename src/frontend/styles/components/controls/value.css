@@ -1,0 +1,5 @@
+@layer components {
+	.ui-value {
+		@apply mt-2 font-display text-2xl uppercase tracking-[0.08em] text-white;
+	}
+}

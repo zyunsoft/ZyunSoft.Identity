@@ -1,4 +1,4 @@
-@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.auth.IndexModel
 
 @{
     var currentNickname = ViewData["Nickname"] as string ?? string.Empty;
@@ -8,11 +8,11 @@
     ViewData["FlowDescription"] = "Введіть nickname і перейдіть до наступного кроку.";
 }
 
-<div class="ui-page-card">
-    <div class="ui-page-stack ui-page-stack--roomy">
+<div class="ui-card ui-card--compact">
+    <div class="ui-stack ui-stack--roomy">
         <partial name="Partials/Shared/_FlowHeader" />
 
-        <form class="ui-page-card ui-block ui-block--roomy" method="post" action="/auth?handler=startregistration">
+        <form class="ui-card ui-card--compact ui-block ui-block--roomy" method="post" action="/auth?handler=startregistration">
             <div class="ui-field">
                 <label class="ui-label" for="register-name">Nickname</label>
                 <input id="register-name"

@@ -1,0 +1,17 @@
+@layer components {
+	.ui-choice-card {
+		@apply flex w-full items-center justify-between rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-left text-sm font-semibold text-slate-100 transition hover:border-cyan-300/30 hover:bg-white/10;
+	}
+
+	.ui-choice-card--stacked {
+		@apply flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between;
+	}
+
+	.ui-choice-main {
+		@apply flex items-center gap-3;
+	}
+
+	.ui-choice-side {
+		@apply flex flex-wrap items-center gap-2 sm:justify-end;
+	}
+}

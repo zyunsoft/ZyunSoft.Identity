@@ -3,7 +3,7 @@ import "htmx.org";
 
 import "@fontsource-variable/montserrat/index.css";
 import "@fontsource-variable/oswald/index.css";
-import "./styles.css";
+import "./styles/app.css";
 
 import Alpine from "alpinejs";
 

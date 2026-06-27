@@ -1,0 +1,23 @@
+@layer components {
+	.ui-stack {
+		@apply flex flex-col gap-4;
+	}
+
+	.ui-stack--roomy,
+	.ui-block--roomy {
+		@apply gap-6;
+	}
+
+	.ui-stack--compact {
+		@apply gap-3;
+	}
+
+	.ui-stack--spacious,
+	.ui-block--spacious {
+		@apply gap-5;
+	}
+
+	.ui-block {
+		@apply flex flex-col gap-4;
+	}
+}

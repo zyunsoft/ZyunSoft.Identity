@@ -1,4 +1,4 @@
-@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.auth.IndexModel
 
 @{
     var currentCode = Model.ConfirmationCode ?? string.Empty;
@@ -11,12 +11,12 @@
         : "Підтвердіть авторизацію, щоб продовжити.";
 }
 
-<div class="ui-page-card">
-    <div class="ui-page-stack ui-page-stack--roomy">
+<div class="ui-card ui-card--compact">
+    <div class="ui-stack ui-stack--roomy">
         <partial name="Partials/Shared/_FlowHeader" />
         <partial name="Partials/Shared/_NicknamePanel" />
 
-        <div class="ui-page-card ui-block ui-block--spacious">
+        <div class="ui-card ui-card--compact ui-block ui-block--spacious">
             @if (hasTwoFactorEnabled)
             {
                 <div class="ui-block__header">

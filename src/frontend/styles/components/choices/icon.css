@@ -1,0 +1,25 @@
+@layer components {
+	.ui-choice-icon {
+		@apply inline-flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl border bg-slate-950/70 text-cyan-200 shadow-inner shadow-black/30;
+	}
+
+	.ui-choice-icon--discord {
+		@apply border-violet-400/25 bg-linear-to-br from-violet-400/18 via-indigo-500/14 to-slate-950/90 text-violet-100;
+	}
+
+	.ui-choice-icon--telegram {
+		@apply border-[#2AABEE]/30 bg-linear-to-br from-[#2AABEE]/25 to-[#0F172A]/90 text-[#9BDCFD];
+	}
+
+	.ui-choice-icon--google {
+		@apply border-cyan-300/20 bg-linear-to-br from-cyan-300/15 via-white/5 to-slate-950/90 text-cyan-100;
+	}
+
+	.ui-choice-icon-mark {
+		@apply block max-h-none max-w-none text-[1.55rem] leading-none;
+	}
+
+	.ui-choice-icon-mark--discord {
+		@apply text-[1.2rem];
+	}
+}

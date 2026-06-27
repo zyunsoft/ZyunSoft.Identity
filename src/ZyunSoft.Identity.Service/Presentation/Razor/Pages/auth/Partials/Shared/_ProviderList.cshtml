@@ -1,16 +1,16 @@
-@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.auth.IndexModel
 
 <div class="@(Model.FlowType == AuthFlowState.LinkRequired ? "ui-choice-list" : "ui-choice-grid")">
     @foreach (var method in Model.SignInMethods.Where(method => Model.FlowType != AuthFlowState.LinkRequired || method.IsRequired))
     {
         var optionIconClass = method.Name == "Discord"
-            ? "option-icon option-icon--discord"
+            ? "ui-choice-icon ui-choice-icon--discord"
             : method.Name == "Telegram"
-                ? "option-icon option-icon--telegram"
-                : "option-icon option-icon--google";
+                ? "ui-choice-icon ui-choice-icon--telegram"
+                : "ui-choice-icon ui-choice-icon--google";
         var optionMarkClass = method.Name == "Discord"
-            ? "option-icon-mark option-icon-mark--discord"
-            : "option-icon-mark";
+            ? "ui-choice-icon-mark ui-choice-icon-mark--discord"
+            : "ui-choice-icon-mark";
 
         if (Model.FlowType == AuthFlowState.LinkRequired)
         {

@@ -18,7 +18,7 @@ using ZyunSoft.Identity.Service.Presentation.Razor.Enums;
 using ZyunSoft.Identity.Service.Presentation.Razor.Mapping;
 using ZyunSoft.Identity.Service.Presentation.Razor.Services;
 
-namespace ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth;
+namespace ZyunSoft.Identity.Service.Presentation.Razor.Pages.auth;
 
 [AllowAnonymous]
 public sealed class IndexModel(

@@ -1,11 +1,11 @@
 @page "/auth/{uuid:guid?}"
-@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.auth.IndexModel
 @{
 	ViewData["Title"] = "Auth Flow";
 	ViewData["Nickname"] = Model.Nickname;
 }
 
-<section class="ui-shell ui-page-stack ui-page-stack--roomy pb-6 sm:pb-8">
+<section class="ui-shell ui-stack ui-stack--roomy pb-6 sm:pb-8">
 	@if (Model.CurrentProject is not null)
 	{
 		<div class="ui-context ui-context--compact">
