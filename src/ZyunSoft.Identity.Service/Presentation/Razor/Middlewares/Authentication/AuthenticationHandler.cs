@@ -5,8 +5,12 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
-using ZyunSoft.Identity.Service.Application.Features.Auth.BySession;
-using ZyunSoft.Identity.Service.Contracts.Features.Auth.BySession;
+using ZyunSoft.Identity.Service.Application.Services;
+using ZyunSoft.Identity.Service.Domain.Project;
+using ZyunSoft.Identity.Service.Domain.Session;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectExternalId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.SessionId;
+using ZyunSoft.Identity.Service.Infrastructure.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Presentation.Razor.Constants;
 
 namespace ZyunSoft.Identity.Service.Presentation.Razor.Middlewares.Authentication;
@@ -18,10 +22,14 @@ internal sealed class AuthenticationHandler(
 	IOptionsMonitor<AuthenticationSchemeOptions> options,
 	ILoggerFactory logger,
 	UrlEncoder encoder,
-	AuthBySessionUseCase authBySessionUseCase,
-	IConfiguration configuration)
+	ProjectRepository projectRepository,
+	SessionRepository sessionRepository,
+	IFingerprintService fingerprintService,
+	IOptions<AuthenticationEnvironmentOptions> authenticationEnvironmentOptions)
 	: AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
+	private const string AuthenticationClaimSessionId = "session_id";
+
 	protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
 	{
 		SessionCredentialsDto? sessionCredentials = TryGetSessionCredentials(Request);
@@ -30,21 +38,29 @@ internal sealed class AuthenticationHandler(
 			return AuthenticateResult.NoResult();
 		}
 
-		Guid projectExternalId = GetRequiredProjectExternalId();
-		AuthBySessionResult authResult = await authBySessionUseCase.ExecuteAsync(
-			new AuthBySessionInput(projectExternalId, sessionCredentials),
+		Guid projectExternalId = authenticationEnvironmentOptions.Value.ProjectExternalId;
+		ProjectExternalId projectExternalIdValue = new(projectExternalId);
+		Project? project = await projectRepository.FindByExternalIdAsync(
+			projectExternalIdValue,
 			Context.RequestAborted);
+		if (project is null)
+		{
+			return AuthenticateResult.Fail("Session authentication failed.");
+		}
 
-		if (!authResult.IsAuthenticated || authResult.Project is null)
+		var fingerprint = fingerprintService.Create(sessionCredentials.Secret);
+		SessionId sessionId = new(sessionCredentials.Id);
+		Session? session = await sessionRepository.FindByIdAsync(
+			sessionId,
+			Context.RequestAborted);
+		if (session is null || !session.CanAuthenticateFor(project.Id, fingerprint))
 		{
 			return AuthenticateResult.Fail("Session authentication failed.");
 		}
 
 		List<Claim> claims =
 		[
-			new(AuthenticationClaimTypes.SessionId, sessionCredentials.Id.ToString()),
-			new(AuthenticationClaimTypes.ProjectName, authResult.Project.Name),
-			new(AuthenticationClaimTypes.ProjectDescription, authResult.Project.Description)
+			new(AuthenticationClaimSessionId, sessionCredentials.Id.ToString())
 		];
 
 		ClaimsIdentity identity = new(claims, AuthenticationDefaults.Scheme);
@@ -56,14 +72,12 @@ internal sealed class AuthenticationHandler(
 
 	protected override Task HandleChallengeAsync(AuthenticationProperties properties)
 	{
-		Response.Redirect("/auth");
-		return Task.CompletedTask;
+		return RedirectToAuthPage();
 	}
 
 	protected override Task HandleForbiddenAsync(AuthenticationProperties properties)
 	{
-		Response.Redirect("/auth");
-		return Task.CompletedTask;
+		return RedirectToAuthPage();
 	}
 
 	private static SessionCredentialsDto? TryGetSessionCredentials(HttpRequest request)
@@ -87,15 +101,9 @@ internal sealed class AuthenticationHandler(
 		return new SessionCredentialsDto(sessionId, sessionSecretValue);
 	}
 
-	private Guid GetRequiredProjectExternalId()
+	private Task RedirectToAuthPage()
 	{
-		var value = configuration[AuthenticationEnvironmentVariableNames.ProjectExternalId];
-		if (!Guid.TryParse(value, out Guid projectExternalId))
-		{
-			throw new InvalidOperationException(
-				$"Змінна середовища '{AuthenticationEnvironmentVariableNames.ProjectExternalId}' має містити коректний GUID.");
-		}
-
-		return projectExternalId;
+		Response.Redirect("/auth");
+		return Task.CompletedTask;
 	}
 }

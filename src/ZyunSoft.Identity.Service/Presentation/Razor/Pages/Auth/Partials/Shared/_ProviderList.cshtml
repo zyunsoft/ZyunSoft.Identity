@@ -1,7 +1,7 @@
 @model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
 
-<div class="@(Model.IsLinkRequired ? "ui-choice-list" : "ui-choice-grid")">
-    @foreach (var method in Model.SignInMethods.Where(method => !Model.IsLinkRequired || method.IsRequired))
+<div class="@(Model.FlowType == AuthFlowState.LinkRequired ? "ui-choice-list" : "ui-choice-grid")">
+    @foreach (var method in Model.SignInMethods.Where(method => Model.FlowType != AuthFlowState.LinkRequired || method.IsRequired))
     {
         var optionIconClass = method.Name == "Discord"
             ? "option-icon option-icon--discord"
@@ -12,7 +12,7 @@
             ? "option-icon-mark option-icon-mark--discord"
             : "option-icon-mark";
 
-        if (Model.IsLinkRequired)
+        if (Model.FlowType == AuthFlowState.LinkRequired)
         {
             <div class="ui-choice-card ui-choice-card--stacked @(method.IsConnected ? "border-emerald-400/20 bg-emerald-500/5" : "border-white/10 bg-white/5")">
                 <span class="ui-choice-main">

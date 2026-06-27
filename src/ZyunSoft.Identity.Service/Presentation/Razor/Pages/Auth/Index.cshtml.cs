@@ -3,66 +3,40 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Options;
 
-using ZyunSoft.Identity.ApiClient.Contracts.Features.AuthFlow.Upsert;
-using ZyunSoft.Identity.Service.Application.Features.Auth.Page;
-using ZyunSoft.Identity.Service.Application.Features.AuthFlow.UpdateStatus;
-using ZyunSoft.Identity.Service.Application.Features.AuthFlow.Upsert;
-using ZyunSoft.Identity.Service.Application.Features.Project.ByExternalId;
-using ZyunSoft.Identity.Service.Application.Services;
-using ZyunSoft.Identity.Service.Contracts.Features.Auth.Page;
-using ZyunSoft.Identity.Service.Contracts.Features.AuthFlow.UpdateStatus;
-using ZyunSoft.Identity.Service.Contracts.Features.Project.ByExternalId;
-using ZyunSoft.Identity.Service.Domain.AuthFlow.Enums;
-using ZyunSoft.Identity.Service.Domain.AuthFlow.Exceptions;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname.Exceptions;
-using ZyunSoft.Identity.Service.Presentation.Razor.Constants;
+using ZyunSoft.Identity.Service.Application.Context;
+using ZyunSoft.Identity.Service.Domain.AuthFlow;
+using ZyunSoft.Identity.Service.Domain.Project;
+using ZyunSoft.Identity.Service.Domain.Shared.Enums;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.AuthFlowId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.IpAddress;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectExternalId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectId;
+using ZyunSoft.Identity.Service.Infrastructure.Configuration.Authentication;
+using ZyunSoft.Identity.Service.Presentation.Razor.Enums;
+using ZyunSoft.Identity.Service.Presentation.Razor.Mapping;
+using ZyunSoft.Identity.Service.Presentation.Razor.Services;
 
 namespace ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth;
 
 [AllowAnonymous]
 public sealed class IndexModel(
-	ResolveAuthPageContextUseCase resolveAuthPageContextUseCase,
-	AuthFlowUpsertUseCase authFlowUpsertUseCase,
-	UpdateAuthFlowStatusUseCase updateAuthFlowStatusUseCase,
-	GetProjectByExternalIdUseCase getProjectByExternalIdUseCase,
-	IClientIpAddressAccessor clientIpAddressAccessor,
-	IConfiguration configuration) : PageModel
+	ProjectRepository projectRepository,
+	AuthFlowRepository authFlowRepository,
+	IClientIpAddressService clientIpAddressService,
+	ICurrentLanguageContext currentLanguageContext,
+	IOptions<AuthenticationEnvironmentOptions> authenticationEnvironmentOptions) : PageModel
 {
-	private const string DefaultProjectName = "Zyun ID";
-	private const string DefaultProjectDescription = "Вхід, реєстрація та підключення способів входу.";
-	private const string AuthenticationType = "authentication";
-	private const string ConfirmType = "confirm";
-	private const string ConfirmedType = "confirmed";
-	private const string CancelledType = "cancelled";
-	private const string RegistrationType = "registration";
-	private const string LinkRequiredType = "link-required";
-	private const string MissingType = "missing";
-
-	public string FlowType { get; private set; } = AuthenticationType;
+	public AuthFlowState FlowType { get; private set; } = AuthFlowState.Authentication;
 	public Guid? Uuid { get; private set; }
 	public string? Nickname { get; private set; }
 	public string? ConfirmationCode { get; private set; }
 	public string? ErrorCode { get; private set; }
 	public bool IsTwoFactorEnabled { get; private set; }
 	public IReadOnlyList<SignInMethodViewModel> SignInMethods { get; private set; } = [];
-	public string ProjectName { get; private set; } = DefaultProjectName;
-	public string ProjectDescription { get; private set; } = DefaultProjectDescription;
-	public bool ShouldExposeAuthFlowId { get; private set; } = true;
-
-	public bool IsAuthentication => FlowType == AuthenticationType;
-	public bool IsConfirm => FlowType == ConfirmType;
-	public bool IsConfirmed => FlowType == ConfirmedType;
-	public bool IsCancelled => FlowType == CancelledType;
-	public bool IsRegistration => FlowType == RegistrationType;
-	public bool IsLinkRequired => FlowType == LinkRequiredType;
-	public bool IsFlowMissing => FlowType == MissingType;
-	public bool HasNicknameTakenError => ErrorCode == "nickname-taken";
-	public bool HasNicknameEmptyError => ErrorCode == "nickname-empty";
-	public bool HasNicknameTooShortError => ErrorCode == "nickname-too-short";
-	public bool HasNicknameTooLongError => ErrorCode == "nickname-too-long";
-	public bool HasNicknameInvalidError => ErrorCode == "nickname-invalid";
-	public bool HasTwoFactorInvalidError => ErrorCode is "twofa-invalid" or "2fa-invalid";
+	public Project? CurrentProject { get; private set; }
+	public Language CurrentLanguage { get; private set; }
 
 	public async Task<IActionResult> OnGetAsync(
 		Guid? uuid = null,
@@ -72,246 +46,99 @@ public sealed class IndexModel(
 		string? error = null,
 		CancellationToken cancellationToken = default)
 	{
-		Uuid = uuid;
-
-		ResolveAuthPageContextInput contextInput = new(
-			uuid,
-			GetRequiredProjectExternalId(),
-			clientIpAddressAccessor.GetCurrentIpAddress(),
-			true);
-
-		ResolveAuthPageContextResult contextResult = await resolveAuthPageContextUseCase.ExecuteAsync(
-			contextInput,
+		Project fallbackProject = await projectRepository.GetByExternalIdAsync(
+			new ProjectExternalId(authenticationEnvironmentOptions.Value.ProjectExternalId),
 			cancellationToken);
 
-		ShouldExposeAuthFlowId = CanExposeAuthFlowId(contextResult.Project.ExternalId);
-		Uuid = contextResult.AuthFlowId ?? uuid;
-		ProjectName = contextResult.Project.Name;
-		ProjectDescription = contextResult.Project.Description;
-		Nickname = contextResult.Nickname ?? NormalizeText(nickname);
+		CurrentProject = fallbackProject;
+		CurrentLanguage = currentLanguageContext.Current;
+		Nickname = string.IsNullOrWhiteSpace(nickname) ? null : nickname.Trim();
+		ConfirmationCode = string.IsNullOrWhiteSpace(code) ? null : code.Trim();
+		ErrorCode = string.IsNullOrWhiteSpace(error) ? null : error.Trim().ToLowerInvariant();
+		IsTwoFactorEnabled = twofa ?? false;
+		SignInMethods = BuildSignInMethods();
 		ViewData["Nickname"] = Nickname;
 
-		FlowType = ResolveFlowType(contextResult);
-
-		if (!ShouldExposeAuthFlowId && uuid.HasValue)
+		if (uuid.HasValue)
 		{
-			return RedirectToPage("/auth/index", new { nickname, code, twofa, error });
+			AuthFlow? authFlow = await authFlowRepository.FindByIdAsync(
+				new AuthFlowId(uuid.Value),
+				cancellationToken);
+
+			if (authFlow is null)
+			{
+				FlowType = AuthFlowState.Missing;
+				Uuid = null;
+				return Page();
+			}
+
+			CurrentProject = await projectRepository.GetByIdAsync(
+				authFlow.Data.ProjectId,
+				cancellationToken);
+			CurrentLanguage = currentLanguageContext.Current;
+
+			return ApplyAuthFlow(authFlow);
 		}
 
-		ConfirmationCode = NormalizeText(code);
-		IsTwoFactorEnabled = twofa ?? false;
-		ErrorCode = NormalizeErrorCode(error);
-		SignInMethods = BuildSignInMethods();
+		IpAddress ipAddress = clientIpAddressService.GetCurrentIpAddress();
+		ProjectId projectId = fallbackProject.Id;
 
-		return Page();
-	}
-
-	public async Task<IActionResult> OnPostConfirmAsync(Guid uuid, CancellationToken cancellationToken = default)
-	{
-		UpdateAuthFlowStatusResult result = await updateAuthFlowStatusUseCase.ExecuteAsync(
-			new UpdateAuthFlowStatusInput(uuid, AuthFlowStatus.Succeeded),
+		AuthFlow? existingAuthFlow = await authFlowRepository.FindByIpAndProjectIdAsync(
+			ipAddress,
+			projectId,
 			cancellationToken);
 
-		return await RedirectToAuthPageAsync(result.AuthFlowId, cancellationToken);
+		if (existingAuthFlow is null)
+		{
+			existingAuthFlow = AuthFlow.CreateAuthentication(projectId, ipAddress);
+			_ = await authFlowRepository.SaveAsync(existingAuthFlow.Data, existingAuthFlow.Id, cancellationToken);
+		}
+
+		return ApplyAuthFlow(existingAuthFlow);
 	}
 
-	public async Task<IActionResult> OnPostCancelAsync(Guid uuid, CancellationToken cancellationToken = default)
+	public Task<IActionResult> OnPostConfirmAsync(Guid uuid, CancellationToken cancellationToken = default)
 	{
-		UpdateAuthFlowStatusResult result = await updateAuthFlowStatusUseCase.ExecuteAsync(
-			new UpdateAuthFlowStatusInput(uuid, AuthFlowStatus.Cancelled),
-			cancellationToken);
+		_ = uuid;
+		_ = cancellationToken;
 
-		return await RedirectToAuthPageAsync(result.AuthFlowId, cancellationToken);
+		return Task.FromResult<IActionResult>(Redirect("/auth"));
 	}
 
-	public async Task<IActionResult> OnPostStartRegistrationAsync(
+	public Task<IActionResult> OnPostCancelAsync(Guid uuid, CancellationToken cancellationToken = default)
+	{
+		_ = uuid;
+		_ = cancellationToken;
+
+		return Task.FromResult<IActionResult>(Redirect("/auth"));
+	}
+
+	public Task<IActionResult> OnPostStartRegistrationAsync(
 		string nickname,
 		CancellationToken cancellationToken = default)
 	{
-		try
-		{
-			GetProjectByExternalIdResult projectResult = await getProjectByExternalIdUseCase.ExecuteAsync(
-				new GetProjectByExternalIdInput(GetRequiredProjectExternalId()),
-				cancellationToken);
+		_ = nickname;
+		_ = cancellationToken;
 
-			var currentIpAddress = clientIpAddressAccessor.GetCurrentIpAddress();
-
-			AuthFlowUpsertResult result = await authFlowUpsertUseCase.ExecuteAsync(
-				new AuthFlowUpsertRegistrationInput(
-					projectResult.Project.Id,
-					currentIpAddress ?? string.Empty,
-					nickname),
-				cancellationToken);
-
-			return RedirectToAuthPage(projectResult.Project.ExternalId, result.AuthFlowId);
-		}
-		catch (AuthFlowRegistrationNicknameUnavailableException)
-		{
-			return RedirectToAuthPage(null, null, new
-			{
-				nickname,
-				error = "nickname-taken"
-			});
-		}
-		catch (NicknameEmptyException)
-		{
-			return RedirectToAuthPage(null, null, new
-			{
-				nickname,
-				error = "nickname-empty"
-			});
-		}
-		catch (NicknameTooShortException)
-		{
-			return RedirectToAuthPage(null, null, new
-			{
-				nickname,
-				error = "nickname-too-short"
-			});
-		}
-		catch (NicknameTooLongException)
-		{
-			return RedirectToAuthPage(null, null, new
-			{
-				nickname,
-				error = "nickname-too-long"
-			});
-		}
-		catch (NicknameInvalidCharactersException)
-		{
-			return RedirectToAuthPage(null, null, new
-			{
-				nickname,
-				error = "nickname-invalid"
-			});
-		}
+		return Task.FromResult<IActionResult>(Redirect("/auth"));
 	}
 
-	public async Task<IActionResult> OnPostStartAuthenticationAsync(CancellationToken cancellationToken = default)
+	public Task<IActionResult> OnPostStartAuthenticationAsync(CancellationToken cancellationToken = default)
 	{
-		GetProjectByExternalIdResult projectResult = await getProjectByExternalIdUseCase.ExecuteAsync(
-			new GetProjectByExternalIdInput(GetRequiredProjectExternalId()),
-			cancellationToken);
+		_ = cancellationToken;
 
-		var currentIpAddress = clientIpAddressAccessor.GetCurrentIpAddress();
-
-		AuthFlowUpsertResult result = await authFlowUpsertUseCase.ExecuteAsync(
-			new AuthFlowUpsertAuthenticationInput(
-				projectResult.Project.Id,
-				currentIpAddress ?? string.Empty),
-			cancellationToken);
-
-		return RedirectToAuthPage(projectResult.Project.ExternalId, result.AuthFlowId);
+		return Task.FromResult<IActionResult>(Redirect("/auth"));
 	}
 
-	private Guid GetRequiredProjectExternalId()
+	private PageResult ApplyAuthFlow(AuthFlow authFlow)
 	{
-		var value = configuration[AuthenticationEnvironmentVariableNames.ProjectExternalId];
-		if (!Guid.TryParse(value, out Guid projectExternalId))
-		{
-			throw new InvalidOperationException(
-				$"Змінна середовища '{AuthenticationEnvironmentVariableNames.ProjectExternalId}' має містити коректний GUID.");
-		}
+		ArgumentNullException.ThrowIfNull(authFlow);
 
-		return projectExternalId;
-	}
+		Uuid = authFlow.Id.Value;
+		FlowType = AuthFlowStateMapper.Map(authFlow);
+		Nickname = authFlow.Data.Nickname?.Value ?? Nickname;
 
-	private bool CanExposeAuthFlowId(Guid projectExternalId)
-	{
-		return projectExternalId != GetRequiredProjectExternalId();
-	}
-
-	private RedirectToPageResult RedirectToAuthPage(Guid? projectExternalId, Guid? authFlowId, object? routeValues = null)
-	{
-		if (authFlowId is not null && projectExternalId.HasValue && CanExposeAuthFlowId(projectExternalId.Value))
-		{
-			return RedirectToPage("/auth/index", new { uuid = authFlowId.Value });
-		}
-
-		return routeValues is null
-			? RedirectToPage("/auth/index")
-			: RedirectToPage("/auth/index", routeValues);
-	}
-
-	private async Task<IActionResult> RedirectToAuthPageAsync(Guid authFlowId, CancellationToken cancellationToken)
-	{
-		ResolveAuthPageContextResult contextResult = await resolveAuthPageContextUseCase.ExecuteAsync(
-			new ResolveAuthPageContextInput(
-				authFlowId,
-				GetRequiredProjectExternalId(),
-				clientIpAddressAccessor.GetCurrentIpAddress(),
-				false),
-			cancellationToken);
-
-		return contextResult.Project.ExternalId == GetRequiredProjectExternalId()
-			? RedirectToPage("/auth/index")
-			: RedirectToPage("/auth/index", new { uuid = authFlowId });
-	}
-
-	private static string ResolveFlowType(ResolveAuthPageContextResult contextResult)
-	{
-		ArgumentNullException.ThrowIfNull(contextResult);
-
-		if (contextResult.IsAuthFlowMissing)
-		{
-			return MissingType;
-		}
-
-		if (contextResult.AuthFlowStatus is AuthFlowStatus.Succeeded)
-		{
-			return ConfirmedType;
-		}
-
-		if (contextResult.AuthFlowStatus is AuthFlowStatus.Cancelled or AuthFlowStatus.Failed or AuthFlowStatus.Expired)
-		{
-			return CancelledType;
-		}
-
-		if (contextResult.AuthFlowStatus is AuthFlowStatus.Pending)
-		{
-			return contextResult.AuthFlowType is null
-				? AuthenticationType
-				: ToPendingFlowTypeName(contextResult.AuthFlowType.Value);
-		}
-
-		if (contextResult.AuthFlowType is not null)
-		{
-			return ToPendingFlowTypeName(contextResult.AuthFlowType.Value);
-		}
-
-		return AuthenticationType;
-	}
-
-	private static string ToPendingFlowTypeName(AuthFlowType flowType)
-	{
-		return flowType switch
-		{
-			AuthFlowType.Authentication => AuthenticationType,
-			AuthFlowType.Registration => RegistrationType,
-			AuthFlowType.AddProvider => LinkRequiredType,
-			_ => AuthenticationType
-		};
-	}
-
-	private static string? NormalizeText(string? value)
-	{
-		if (string.IsNullOrWhiteSpace(value))
-		{
-			return null;
-		}
-
-		return value.Trim();
-	}
-
-	private static string? NormalizeErrorCode(string? errorCode)
-	{
-		var normalizedValue = NormalizeText(errorCode);
-		if (normalizedValue is null)
-		{
-			return null;
-		}
-
-		return normalizedValue.ToLowerInvariant();
+		return Page();
 	}
 
 	private static IReadOnlyList<SignInMethodViewModel> BuildSignInMethods()

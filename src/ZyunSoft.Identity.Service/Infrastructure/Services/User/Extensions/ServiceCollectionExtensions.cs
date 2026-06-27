@@ -1,4 +1,4 @@
-using ZyunSoft.Identity.Service.Application.Services.User;
+using ZyunSoft.Identity.Service.Infrastructure.Services.User.NicknameReservation.Extensions;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Services.User.Extensions;
 
@@ -16,7 +16,7 @@ internal static class ServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		_ = services.AddSingleton<IUserNicknameReservationService, UserNicknameReservationService>();
+		_ = services.AddInfrastructureServicesUserNicknameReservationDependencies();
 
 		return services;
 	}

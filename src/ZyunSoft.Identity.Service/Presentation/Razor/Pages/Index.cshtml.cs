@@ -1,8 +1,9 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
-using ZyunSoft.Identity.Service.Application.Services;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.IpAddress;
 using ZyunSoft.Identity.Service.Presentation.Razor.Constants;
+using ZyunSoft.Identity.Service.Presentation.Razor.Services;
 
 namespace ZyunSoft.Identity.Service.Presentation.Razor.Pages;
 
@@ -10,18 +11,18 @@ namespace ZyunSoft.Identity.Service.Presentation.Razor.Pages;
 /// Модель головної сторінки.
 /// </summary>
 [Authorize(AuthenticationSchemes = AuthenticationDefaults.Scheme)]
-public sealed class IndexModel(IClientIpAddressAccessor clientIpAddressAccessor) : PageModel
+public sealed class IndexModel(IClientIpAddressService clientIpAddressService) : PageModel
 {
 	/// <summary>
 	/// IP-адреса поточного клієнта.
 	/// </summary>
-	public string? ClientIpAddress { get; private set; }
+	public IpAddress ClientIpAddress { get; private set; } = new(System.Net.IPAddress.Loopback);
 
 	/// <summary>
 	/// Обробляє GET-запит головної сторінки.
 	/// </summary>
 	public void OnGet()
 	{
-		ClientIpAddress = clientIpAddressAccessor.GetCurrentIpAddress();
+		ClientIpAddress = clientIpAddressService.GetCurrentIpAddress();
 	}
 }

@@ -2,7 +2,7 @@
 
 @{
     var currentNickname = ViewData["Nickname"] as string ?? string.Empty;
-    var hasNicknameTakenError = Model.HasNicknameTakenError;
+    var hasNicknameTakenError = Model.ErrorCode == "nickname-taken";
     ViewData["FlowPill"] = "Реєстрація";
     ViewData["FlowTitle"] = "Оберіть nickname";
     ViewData["FlowDescription"] = "Введіть nickname і перейдіть до наступного кроку.";
@@ -12,7 +12,7 @@
     <div class="ui-page-stack ui-page-stack--roomy">
         <partial name="Partials/Shared/_FlowHeader" />
 
-        <form class="ui-page-card ui-block ui-block--roomy" method="post" asp-page="/auth/index" asp-page-handler="startregistration">
+        <form class="ui-page-card ui-block ui-block--roomy" method="post" action="/auth?handler=startregistration">
             <div class="ui-field">
                 <label class="ui-label" for="register-name">Nickname</label>
                 <input id="register-name"
@@ -38,7 +38,7 @@
             <div class="ui-block__actions">
                 <button type="submit" class="ui-button--primary">Продовжити</button>
                 <button type="submit"
-                        asp-page-handler="startauthentication"
+                        formaction="/auth?handler=startauthentication"
                         class="ui-button">
                     Скасувати
                 </button>

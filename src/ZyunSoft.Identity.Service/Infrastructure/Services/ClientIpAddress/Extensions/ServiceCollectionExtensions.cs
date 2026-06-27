@@ -1,4 +1,4 @@
-using ZyunSoft.Identity.Service.Application.Services;
+using ZyunSoft.Identity.Service.Presentation.Razor.Services;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Services.ClientIpAddress.Extensions;
 
@@ -17,7 +17,7 @@ internal static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 
 		_ = services.AddHttpContextAccessor();
-		_ = services.AddScoped<IClientIpAddressAccessor, ClientIpAddressAccessor>();
+		_ = services.AddScoped<IClientIpAddressService, ClientIpAddressService>();
 
 		return services;
 	}

@@ -23,7 +23,7 @@
             <partial name="Partials/Shared/_ProviderList" model="Model" />
 
             <div class="ui-block__actions">
-                <form method="post" asp-page="/auth/index" asp-page-handler="startauthentication">
+                <form method="post" action="/auth?handler=startauthentication">
                     <button type="submit" class="ui-button">
                         Скасувати
                     </button>

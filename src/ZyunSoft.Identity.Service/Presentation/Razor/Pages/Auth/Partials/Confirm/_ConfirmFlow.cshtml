@@ -2,7 +2,7 @@
 
 @{
     var currentCode = Model.ConfirmationCode ?? string.Empty;
-    var hasInvalidCodeError = Model.HasTwoFactorInvalidError;
+    var hasInvalidCodeError = Model.ErrorCode is "twofa-invalid" or "2fa-invalid";
     var hasTwoFactorEnabled = Model.IsTwoFactorEnabled;
     ViewData["FlowPill"] = "Авторизація";
     ViewData["FlowTitle"] = "Підтвердження авторизації";
@@ -31,7 +31,7 @@
                 </p>
             }
 
-            <form method="post" asp-page="/auth/index" class="ui-form ui-form--roomy">
+            <form method="post" action="/auth" class="ui-form ui-form--roomy">
                 @if (Model.Uuid.HasValue)
                 {
                     <input type="hidden" name="uuid" value="@Model.Uuid.Value" />
@@ -68,12 +68,12 @@
 
                 <div class="ui-block__actions">
                     <button type="submit"
-                            asp-page-handler="confirm"
+                            formaction="/auth?handler=confirm"
                             class="ui-button--primary">
                         Підтвердити
                     </button>
                     <button type="submit"
-                            asp-page-handler="cancel"
+                            formaction="/auth?handler=cancel"
                             class="ui-button">
                         Скасувати
                     </button>

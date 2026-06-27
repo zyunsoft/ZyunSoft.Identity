@@ -1,7 +1,7 @@
 namespace ZyunSoft.Identity.Service.Presentation.Razor.Constants;
 
 /// <summary>
-/// Назви cookie для auth.
+/// Константи імен cookie для auth middleware.
 /// </summary>
 internal static class AuthenticationCookieNames
 {
