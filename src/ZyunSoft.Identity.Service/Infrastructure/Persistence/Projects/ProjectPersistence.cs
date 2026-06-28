@@ -179,6 +179,7 @@ internal sealed class ProjectPersistence(
 		}
 
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
+		await connection.OpenAsync(cancellationToken);
 		await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(cancellationToken);
 
 		ProjectModel savedModel = await UpsertProjectAsync(model, id, connection, transaction, cancellationToken);

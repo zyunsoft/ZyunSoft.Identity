@@ -1,4 +1,5 @@
 using ZyunSoft.Identity.Service.Presentation.Razor.Middlewares.Extensions;
+using ZyunSoft.Identity.Service.Presentation.Razor.Services.Extensions;
 
 namespace ZyunSoft.Identity.Service.Presentation.Razor.Extensions;
 
@@ -17,6 +18,7 @@ internal static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 
 		_ = services.AddRazorMiddlewaresDependencies();
+		_ = services.AddPresentationRazorServicesDependencies();
 
 		return services;
 	}

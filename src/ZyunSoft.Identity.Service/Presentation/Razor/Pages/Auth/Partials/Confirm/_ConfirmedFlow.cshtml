@@ -2,7 +2,7 @@
 
 @{
     ViewData["FlowPill"] = "Авторизація";
-    ViewData["FlowTitle"] = "Авторизацію підтверджено";
+    ViewData["FlowTitle"] = "Авторизацію успішно завершено";
     ViewData["FlowDescription"] = "Вхід успішно підтверджено. Можете продовжити роботу з сервісом.";
 }
 
@@ -10,6 +10,22 @@
     <div class="ui-stack ui-stack--roomy">
         <partial name="Partials/Shared/_FlowHeader" />
         <partial name="Partials/Shared/_NicknamePanel" />
+
+        @if (Model.CurrentUser is not null)
+        {
+            <div class="ui-note ui-block">
+                <p class="ui-block__title">Користувач</p>
+                <p class="ui-block__text">
+                    @Model.CurrentUser.Data.Nickname.Value
+                </p>
+                <div class="ui-block__actions">
+                    <a asp-page="/Profile/Index"
+                       class="ui-button--primary">
+                        Відкрити профіль
+                    </a>
+                </div>
+            </div>
+        }
 
         <div class="ui-note ui-block">
             <p class="ui-block__title">Статус</p>

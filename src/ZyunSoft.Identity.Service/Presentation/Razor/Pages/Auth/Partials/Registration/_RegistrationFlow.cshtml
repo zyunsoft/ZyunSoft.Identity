@@ -2,7 +2,6 @@
 
 @{
     var currentNickname = ViewData["Nickname"] as string ?? string.Empty;
-    var hasNicknameTakenError = Model.ErrorCode == AuthErrorCodes.NicknameTaken;
     ViewData["FlowPill"] = "Реєстрація";
     ViewData["FlowTitle"] = "Оберіть nickname";
     ViewData["FlowDescription"] = "Введіть nickname і перейдіть до наступного кроку.";
@@ -19,7 +18,7 @@
                 <input id="register-name"
                        name="nickname"
                        value="@currentNickname"
-                       class="ui-input @(hasNicknameTakenError ? "ui-input--error" : string.Empty)"
+                       class="ui-input @(Model.HasNicknameError ? "ui-input--error" : string.Empty)"
                        type="text"
                        placeholder="Оберіть nickname"
                        required
@@ -27,18 +26,16 @@
                        maxlength="20"
                        pattern="[a-z0-9_]{3,20}"
                        title="Nickname має містити 3-20 символів: a-z, 0-9 або _"
-                       aria-invalid="@(hasNicknameTakenError.ToString().ToLowerInvariant())" />
+                       aria-invalid="@(Model.HasNicknameError.ToString().ToLowerInvariant())" />
             </div>
-            @if (hasNicknameTakenError)
+            @if (Model.HasNicknameError)
             {
                 <div class="ui-error" role="alert">
                     <div class="ui-error-title">
                         <iconify-icon icon="mdi:alert-circle-outline" class="ui-error-icon"></iconify-icon>
                         <span>Помилка</span>
                     </div>
-                    <p>
-                        Цей nickname вже зайнятий. Спробуйте інший.
-                    </p>
+                    <p>@Model.NicknameErrorMessage</p>
                 </div>
             }
             <div class="ui-block__actions">

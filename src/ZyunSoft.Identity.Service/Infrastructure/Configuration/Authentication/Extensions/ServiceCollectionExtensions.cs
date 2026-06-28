@@ -1,3 +1,5 @@
+using ZyunSoft.Identity.Service.Infrastructure.Configuration.Extensions;
+
 namespace ZyunSoft.Identity.Service.Infrastructure.Configuration.Authentication.Extensions;
 
 /// <summary>
@@ -23,14 +25,7 @@ internal static class ServiceCollectionExtensions
 		_ = services.AddOptions<AuthenticationEnvironmentOptions>()
 			.Configure(options =>
 			{
-				var value = configuration[ProjectExternalIdKey];
-				if (!Guid.TryParse(value, out Guid projectExternalId))
-				{
-					throw new InvalidOperationException(
-						$"Змінна середовища '{ProjectExternalIdKey}' має містити коректний GUID.");
-				}
-
-				options.ProjectExternalId = projectExternalId;
+				options.ProjectExternalId = configuration.GetRequiredGuid(ProjectExternalIdKey);
 			})
 			.Validate(options => options.ProjectExternalId != Guid.Empty)
 			.ValidateOnStart();

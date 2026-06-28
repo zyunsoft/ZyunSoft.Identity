@@ -1,0 +1,8 @@
+@page "/api/webhook/telegram"
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Api.Webhook.Telegram.IndexModel
+@{
+    ViewData["Title"] = "Telegram callback";
+    ViewData["WebhookProviderName"] = "Telegram";
+}
+
+<partial name="../Partials/_WebhookCallback" model="Model" />

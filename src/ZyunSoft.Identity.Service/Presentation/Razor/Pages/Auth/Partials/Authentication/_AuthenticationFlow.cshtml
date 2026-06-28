@@ -5,18 +5,7 @@
     ViewData["FlowTitle"] = "Увійдіть через доступний спосіб входу";
     ViewData["FlowDescription"] = "Оберіть спосіб входу, з яким хочете продовжити.";
     var currentNickname = Model.Nickname ?? string.Empty;
-    var errorCode = Model.ErrorCode;
-    var hasNicknameTakenError = errorCode == AuthErrorCodes.NicknameTaken;
-    var hasNicknameEmptyError = errorCode == AuthErrorCodes.NicknameEmpty;
-    var hasNicknameTooShortError = errorCode == AuthErrorCodes.NicknameTooShort;
-    var hasNicknameTooLongError = errorCode == AuthErrorCodes.NicknameTooLong;
-    var hasNicknameInvalidError = errorCode == AuthErrorCodes.NicknameInvalid;
-    var hasNicknameError = hasNicknameTakenError
-        || hasNicknameEmptyError
-        || hasNicknameTooShortError
-        || hasNicknameTooLongError
-        || hasNicknameInvalidError;
-    var registrationShouldBeOpen = hasNicknameError;
+    var registrationShouldBeOpen = Model.HasNicknameError;
 }
 
 <div class="ui-card ui-card--compact" x-data="{ registrationOpen: @(registrationShouldBeOpen.ToString().ToLowerInvariant()) }">
@@ -46,7 +35,7 @@
                                    name="nickname"
                                    type="text"
                                    value="@currentNickname"
-                                   class="ui-input @(hasNicknameError ? "ui-input--error" : string.Empty)"
+                                   class="ui-input @(Model.HasNicknameError ? "ui-input--error" : string.Empty)"
                                    placeholder="Оберіть nickname"
                                    required
                                    minlength="3"
@@ -54,38 +43,17 @@
                                    pattern="[a-z0-9_]{3,20}"
                                    title="Nickname має містити 3-20 символів: a-z, 0-9 або _"
                                    aria-label="Nickname"
-                                   aria-invalid="@(hasNicknameError.ToString().ToLowerInvariant())" />
+                                   aria-invalid="@(Model.HasNicknameError.ToString().ToLowerInvariant())" />
                         </div>
 
-                        @if (hasNicknameError)
+                        @if (Model.HasNicknameError)
                         {
                             <div class="ui-error" role="alert">
                                 <div class="ui-error-title">
                                     <iconify-icon icon="mdi:alert-circle-outline" class="ui-error-icon"></iconify-icon>
                                     <span>Помилка</span>
                                 </div>
-                                <p>
-                                    @if (hasNicknameTakenError)
-                                    {
-                                        <text>Цей nickname вже зайнятий. Спробуйте інший.</text>
-                                    }
-                                    else if (hasNicknameEmptyError)
-                                    {
-                                        <text>Nickname не може бути порожнім.</text>
-                                    }
-                                    else if (hasNicknameTooShortError)
-                                    {
-                                        <text>Nickname занадто короткий.</text>
-                                    }
-                                    else if (hasNicknameTooLongError)
-                                    {
-                                        <text>Nickname занадто довгий.</text>
-                                    }
-                                    else if (hasNicknameInvalidError)
-                                    {
-                                        <text>Nickname містить некоректні символи.</text>
-                                    }
-                                </p>
+                                <p>@Model.NicknameErrorMessage</p>
                             </div>
                         }
 

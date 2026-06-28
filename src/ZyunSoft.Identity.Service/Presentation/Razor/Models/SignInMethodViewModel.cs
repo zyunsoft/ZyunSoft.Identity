@@ -29,4 +29,9 @@ public sealed class SignInMethodViewModel
 	/// Ознака підключеного способу входу.
 	/// </summary>
 	public bool IsConnected { get; init; }
+
+	/// <summary>
+	/// URL для переходу до способу входу.
+	/// </summary>
+	public string? Url { get; init; }
 }

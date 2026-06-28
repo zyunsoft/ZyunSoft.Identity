@@ -2,7 +2,6 @@
 
 @{
     var currentCode = Model.ConfirmationCode ?? string.Empty;
-    var hasInvalidCodeError = Model.ErrorCode is "twofa-invalid" or "2fa-invalid";
     var hasTwoFactorEnabled = Model.IsTwoFactorEnabled;
     ViewData["FlowPill"] = "Авторизація";
     ViewData["FlowTitle"] = "Підтвердження авторизації";
@@ -39,22 +38,22 @@
                         <input id="confirm-code"
                                name="code"
                                value="@currentCode"
-                               class="ui-input @(hasInvalidCodeError ? "ui-input--error" : string.Empty)"
+                               class="ui-input @(Model.HasConfirmationError ? "ui-input--error" : string.Empty)"
                                type="text"
                                inputmode="numeric"
                                autocomplete="one-time-code"
                                placeholder="123456"
-                               aria-invalid="@(hasInvalidCodeError.ToString().ToLowerInvariant())" />
+                               aria-invalid="@(Model.HasConfirmationError.ToString().ToLowerInvariant())" />
                     </div>
 
-                    @if (hasInvalidCodeError)
+                    @if (Model.HasConfirmationError)
                     {
                         <div class="ui-error" role="alert">
                             <div class="ui-error-title">
                                 <iconify-icon icon="mdi:alert-circle-outline" class="ui-error-icon"></iconify-icon>
                                 <span>Помилка</span>
                             </div>
-                            <p>Невірний код підтвердження. Спробуйте ще раз.</p>
+                            <p>@Model.ConfirmationErrorMessage</p>
                         </div>
                     }
                 }
@@ -63,9 +62,16 @@
                     <a href="/auth" class="ui-button--primary">
                         Підтвердити
                     </a>
-                    <a href="/auth" class="ui-button">
-                        Скасувати
-                    </a>
+                    <form method="post" asp-page-handler="Cancel">
+                        @if (Model.Uuid.HasValue)
+                        {
+                            <input type="hidden" name="uuid" value="@Model.Uuid.Value" />
+                        }
+
+                        <button type="submit" class="ui-button">
+                            Скасувати
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>

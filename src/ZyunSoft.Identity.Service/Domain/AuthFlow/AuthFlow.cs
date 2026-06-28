@@ -118,12 +118,26 @@ public sealed class AuthFlow
 	}
 
 	/// <summary>
-	/// Прив'язує provider identity.
+	/// Завершує auth flow успішно.
 	/// </summary>
-	public void AttachProviderIdentity(ProviderIdentity identity)
+	public void CompleteSuccess(UserId userId, ProviderIdentity providerIdentity)
 	{
-		ArgumentNullException.ThrowIfNull(identity);
-		Data.ProviderIdentity = identity;
+		ArgumentNullException.ThrowIfNull(userId);
+		ArgumentNullException.ThrowIfNull(providerIdentity);
+
+		Data.ProviderIdentity = providerIdentity;
+		Data.UserId = userId;
+		Renew();
+		Data.Status = AuthFlowStatus.Succeeded;
+	}
+
+	/// <summary>
+	/// Перевіряє, чи flow можна завершити в очікуваному типі.
+	/// </summary>
+	public bool CanComplete(AuthFlowType expectedType)
+	{
+		return Data.Status is AuthFlowStatus.Pending
+			&& Data.Type == expectedType;
 	}
 
 	/// <summary>
@@ -165,30 +179,6 @@ public sealed class AuthFlow
 		Data.ProviderIdentity = providerIdentity;
 		Data.UserId = userId;
 		Data.Nickname = null;
-	}
-
-	/// <summary>
-	/// Завершує auth flow успішно.
-	/// </summary>
-	public void Succeed()
-	{
-		Data.Status = AuthFlowStatus.Succeeded;
-	}
-
-	/// <summary>
-	/// Позначає auth flow як помилковий.
-	/// </summary>
-	public void Fail()
-	{
-		Data.Status = AuthFlowStatus.Failed;
-	}
-
-	/// <summary>
-	/// Скасовує auth flow.
-	/// </summary>
-	public void Cancel()
-	{
-		Data.Status = AuthFlowStatus.Cancelled;
 	}
 
 	/// <summary>

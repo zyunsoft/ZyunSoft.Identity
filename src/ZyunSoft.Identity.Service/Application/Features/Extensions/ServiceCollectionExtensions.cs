@@ -1,3 +1,4 @@
+using ZyunSoft.Identity.Service.Application.Features.Auth.Extensions;
 using ZyunSoft.Identity.Service.Application.Features.User.Extensions;
 
 namespace ZyunSoft.Identity.Service.Application.Features.Extensions;
@@ -16,6 +17,7 @@ internal static class ServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
+		_ = services.AddApplicationFeaturesAuthDependencies();
 		_ = services.AddApplicationFeaturesUserDependencies();
 
 		return services;

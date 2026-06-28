@@ -10,4 +10,6 @@ internal static class AuthErrorCodes
 	internal const string NicknameTooShort = "nickname-too-short";
 	internal const string NicknameTooLong = "nickname-too-long";
 	internal const string NicknameInvalid = "nickname-invalid";
+	internal const string TwoFactorInvalid = "twofa-invalid";
+	internal const string LegacyTwoFactorInvalid = "2fa-invalid";
 }

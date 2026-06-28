@@ -51,6 +51,21 @@ internal static class FlagsHelper
 	}
 
 	/// <summary>
+	/// Перевіряє, чи в поточному значенні бракує хоча б одного прапорця з required-маски.
+	/// </summary>
+	/// <typeparam name="TEnum">Тип enum.</typeparam>
+	/// <param name="required">Обов'язкові прапорці.</param>
+	/// <param name="value">Поточне значення.</param>
+	/// <returns>True, якщо бракує хоча б одного прапорця.</returns>
+	internal static bool HasAnyMissing<TEnum>(TEnum required, TEnum value)
+		where TEnum : struct, Enum
+	{
+		var rawRequired = Convert.ToInt64(required, CultureInfo.InvariantCulture);
+		var rawValue = Convert.ToInt64(value, CultureInfo.InvariantCulture);
+		return (rawRequired & ~rawValue) != 0;
+	}
+
+	/// <summary>
 	/// Додає прапорець до поточного значення.
 	/// </summary>
 	/// <typeparam name="TEnum">Тип enum.</typeparam>

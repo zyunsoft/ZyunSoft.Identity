@@ -8,6 +8,7 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHealthChecks();
 builder.Services.AddControllers();
+builder.Services.AddHttpClient();
 
 builder.Services.AddRazorPages()
 	.AddRazorPagesOptions(options =>

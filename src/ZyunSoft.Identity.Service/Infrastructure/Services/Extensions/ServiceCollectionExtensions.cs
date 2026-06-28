@@ -1,3 +1,4 @@
+using ZyunSoft.Identity.Service.Infrastructure.Services.Auth.Extensions;
 using ZyunSoft.Identity.Service.Infrastructure.Services.ClientIpAddress.Extensions;
 using ZyunSoft.Identity.Service.Infrastructure.Services.Fingerprint.Extensions;
 using ZyunSoft.Identity.Service.Infrastructure.Services.User.Extensions;
@@ -22,6 +23,7 @@ internal static class ServiceCollectionExtensions
 
 		_ = services.AddInfrastructureServicesFingerprintDependencies();
 		_ = services.AddInfrastructureServicesClientIpAddressDependencies();
+		_ = services.AddInfrastructureServicesAuthDependencies();
 		_ = services.AddInfrastructureServicesUserDependencies();
 
 		return services;

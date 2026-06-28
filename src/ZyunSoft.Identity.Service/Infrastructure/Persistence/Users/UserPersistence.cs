@@ -264,6 +264,7 @@ internal sealed class UserPersistence(
 		var fieldsEqual = storedModel is not null && UserCache.AreUserFieldsEqual(storedModel, model);
 
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
+		await connection.OpenAsync(cancellationToken);
 
 		await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(cancellationToken);
 

@@ -1,0 +1,33 @@
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Api.Webhook.WebhookCallbackPageModelBase
+@{
+    var providerName = ViewData["WebhookProviderName"] as string ?? "Провайдер";
+    var title = Model.ErrorTitle ?? $"{providerName} авторизація";
+    var message = Model.ErrorMessage ?? "Обробка завершилась без помилки.";
+}
+
+<section class="ui-shell ui-page-stack ui-page-stack--compact pb-6 sm:pb-8">
+    <div class="ui-card ui-card--compact ui-block ui-block--roomy">
+        <div class="ui-block__header">
+            <p class="ui-block__title">@providerName</p>
+            <h1 class="ui-hero-title">@title</h1>
+            <p class="ui-block__text">@message</p>
+        </div>
+
+        @if (Model.HasError)
+        {
+            <div class="ui-error" role="alert">
+                <div class="ui-error-title">
+                    <iconify-icon icon="mdi:alert-circle-outline" class="ui-error-icon"></iconify-icon>
+                    <span>Помилка</span>
+                </div>
+                <p>@message</p>
+            </div>
+        }
+
+        <div class="ui-block__actions">
+            <a href="@Model.GetAuthReturnUrl()" class="ui-button--primary">
+                Повернутися до авторизації
+            </a>
+        </div>
+    </div>
+</section>

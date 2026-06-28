@@ -1,4 +1,7 @@
 using ZyunSoft.Identity.Service.Infrastructure.Configuration.Authentication.Extensions;
+using ZyunSoft.Identity.Service.Infrastructure.Configuration.Discord.Extensions;
+using ZyunSoft.Identity.Service.Infrastructure.Configuration.Google.Extensions;
+using ZyunSoft.Identity.Service.Infrastructure.Configuration.Telegram.Extensions;
 
 namespace ZyunSoft.Identity.Service.Infrastructure.Configuration.Extensions;
 
@@ -20,6 +23,10 @@ internal static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentNullException.ThrowIfNull(configuration);
 
-		return services.AddAuthenticationConfigurationDependencies(configuration);
+		return services
+			.AddAuthenticationConfigurationDependencies(configuration)
+			.AddDiscordConfigurationDependencies(configuration)
+			.AddGoogleConfigurationDependencies(configuration)
+			.AddTelegramConfigurationDependencies(configuration);
 	}
 }

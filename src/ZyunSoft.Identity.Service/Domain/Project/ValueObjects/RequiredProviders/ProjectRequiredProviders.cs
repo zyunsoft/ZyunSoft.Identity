@@ -42,6 +42,16 @@ public sealed record ProjectRequiredProviders
 	}
 
 	/// <summary>
+	/// Перевіряє, чи бракує хоча б одного обов'язкового провайдера.
+	/// </summary>
+	/// <param name="connectedProviders">Підключені провайдери.</param>
+	/// <returns>True, якщо бракує хоча б одного провайдера.</returns>
+	public bool HasAnyMissing(Provider connectedProviders)
+	{
+		return FlagsHelper.HasAnyMissing(Value, connectedProviders);
+	}
+
+	/// <summary>
 	/// Додає провайдер до обов'язкових.
 	/// </summary>
 	/// <param name="provider">Провайдер для додавання.</param>

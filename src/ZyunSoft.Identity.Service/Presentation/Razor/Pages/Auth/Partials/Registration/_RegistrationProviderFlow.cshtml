@@ -23,7 +23,7 @@
             <partial name="Partials/Shared/_ProviderList" model="Model" />
 
             <div class="ui-block__actions">
-                <form method="post" asp-page-handler="CancelRegistration">
+                <form method="post" asp-page-handler="Cancel">
                     @if (Model.Uuid.HasValue)
                     {
                         <input type="hidden" name="uuid" value="@Model.Uuid.Value" />

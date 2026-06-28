@@ -32,27 +32,54 @@
                     }
                     else
                     {
-                        <button type="button" class="ui-choice-action">
-                            <iconify-icon icon="mdi:link-variant" class="ui-choice-action-icon"></iconify-icon>
-                            <span>Підключити</span>
-                        </button>
+                        @if (!string.IsNullOrWhiteSpace(method.Url))
+                        {
+                            <a href="@method.Url" class="ui-choice-action">
+                                <iconify-icon icon="mdi:link-variant" class="ui-choice-action-icon"></iconify-icon>
+                                <span>Підключити</span>
+                            </a>
+                        }
+                        else
+                        {
+                            <button type="button" class="ui-choice-action">
+                                <iconify-icon icon="mdi:link-variant" class="ui-choice-action-icon"></iconify-icon>
+                                <span>Підключити</span>
+                            </button>
+                        }
                     }
                 </span>
             </div>
         }
         else
         {
-            <button type="button" class="ui-choice-card">
-                <span class="ui-choice-main">
-                    <span class="@optionIconClass">
-                        <iconify-icon icon="@method.Icon" class="@optionMarkClass"></iconify-icon>
+            if (!string.IsNullOrWhiteSpace(method.Url))
+            {
+                <a href="@method.Url" class="ui-choice-card">
+                    <span class="ui-choice-main">
+                        <span class="@optionIconClass">
+                            <iconify-icon icon="@method.Icon" class="@optionMarkClass"></iconify-icon>
+                        </span>
+                        <span class="ui-choice-copy">
+                            <span class="ui-choice-title">@method.Name</span>
+                            <span class="ui-choice-description">@method.Description</span>
+                        </span>
                     </span>
-                    <span class="ui-choice-copy">
-                        <span class="ui-choice-title">@method.Name</span>
-                        <span class="ui-choice-description">@method.Description</span>
+                </a>
+            }
+            else
+            {
+                <button type="button" class="ui-choice-card">
+                    <span class="ui-choice-main">
+                        <span class="@optionIconClass">
+                            <iconify-icon icon="@method.Icon" class="@optionMarkClass"></iconify-icon>
+                        </span>
+                        <span class="ui-choice-copy">
+                            <span class="ui-choice-title">@method.Name</span>
+                            <span class="ui-choice-description">@method.Description</span>
+                        </span>
                     </span>
-                </span>
-            </button>
+                </button>
+            }
         }
     }
 </div>
