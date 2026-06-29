@@ -21,7 +21,6 @@ namespace ZyunSoft.Identity.Service.Infrastructure.Services.Auth.Telegram;
 public sealed class TelegramAuthService(
 	IHttpContextAccessor httpContextAccessor,
 	IHttpClientFactory httpClientFactory,
-	ILogger<TelegramAuthService> logger,
 	IOptions<TelegramEnvironmentOptions> telegramEnvironmentOptions) : ITelegramAuthService
 {
 	private const string TelegramHttpClientName = "TelegramAuth";
@@ -102,11 +101,6 @@ public sealed class TelegramAuthService(
 		var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
 		if (!response.IsSuccessStatusCode)
 		{
-			logger.LogWarning(
-				"Telegram token exchange failed. Status: {StatusCode}. Response: {ResponseBody}",
-				(int)response.StatusCode,
-				responseBody);
-
 			throw new InvalidOperationException(
 				$"Telegram token exchange failed with status {(int)response.StatusCode}: {responseBody}");
 		}
@@ -121,11 +115,6 @@ public sealed class TelegramAuthService(
 		}
 		catch (JsonException ex)
 		{
-			logger.LogWarning(
-				ex,
-				"Telegram token response could not be parsed. Response: {ResponseBody}",
-				responseBody);
-
 			throw new InvalidOperationException("Telegram повернув некоректну відповідь.", ex);
 		}
 	}
@@ -137,11 +126,6 @@ public sealed class TelegramAuthService(
 		var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
 		if (!response.IsSuccessStatusCode)
 		{
-			logger.LogWarning(
-				"Telegram OpenID configuration request failed. Status: {StatusCode}. Response: {ResponseBody}",
-				(int)response.StatusCode,
-				responseBody);
-
 			throw new InvalidOperationException(
 				$"Telegram OpenID configuration request failed with status {(int)response.StatusCode}: {responseBody}");
 		}
@@ -155,11 +139,6 @@ public sealed class TelegramAuthService(
 		}
 		catch (JsonException ex)
 		{
-			logger.LogWarning(
-				ex,
-				"Telegram OpenID configuration could not be parsed. Response: {ResponseBody}",
-				responseBody);
-
 			throw new InvalidOperationException("Telegram повернув некоректну відповідь.", ex);
 		}
 	}
@@ -174,11 +153,6 @@ public sealed class TelegramAuthService(
 		var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
 		if (!response.IsSuccessStatusCode)
 		{
-			logger.LogWarning(
-				"Telegram JWKS request failed. Status: {StatusCode}. Response: {ResponseBody}",
-				(int)response.StatusCode,
-				responseBody);
-
 			throw new InvalidOperationException(
 				$"Telegram JWKS request failed with status {(int)response.StatusCode}: {responseBody}");
 		}

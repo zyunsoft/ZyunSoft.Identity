@@ -132,6 +132,19 @@ public sealed class AuthFlow
 	}
 
 	/// <summary>
+	/// Підтверджує успішний auth flow.
+	/// </summary>
+	public void Confirm()
+	{
+		if (Data.Status != AuthFlowStatus.Succeeded)
+		{
+			throw new AuthFlowInvalidStateException();
+		}
+
+		Data.Status = AuthFlowStatus.Confirmed;
+	}
+
+	/// <summary>
 	/// Скасовує auth flow.
 	/// </summary>
 	public void Cancel()

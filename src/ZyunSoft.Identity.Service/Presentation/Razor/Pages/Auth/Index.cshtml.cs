@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -116,6 +117,12 @@ public sealed class IndexModel(
 		string? error = null,
 		CancellationToken cancellationToken = default)
 	{
+		var isAuthenticated = await IsAuthenticatedAsync();
+		if (uuid is null && isAuthenticated)
+		{
+			return Redirect("/");
+		}
+
 		SetState(
 			nickname: nickname,
 			confirmationCode: code,
@@ -126,6 +133,11 @@ public sealed class IndexModel(
 			uuid,
 			async (authFlow, token) =>
 			{
+				if (isAuthenticated && IsServiceProject())
+				{
+					return Redirect("/");
+				}
+
 				if (authFlow.Data.Status == AuthFlowStatus.Cancelled)
 				{
 					SetState(
@@ -305,6 +317,9 @@ public sealed class IndexModel(
 
 				if (currentProject.Data.ExternalId.Value == authenticationEnvironmentOptions.Value.ProjectExternalId)
 				{
+					authFlow.Confirm();
+					_ = await authFlowRepository.SaveAsync(authFlow.Data, authFlow.Id, token);
+
 					CookieOptions options = new()
 					{
 						Expires = session.Data.ExpiresAt,
@@ -321,7 +336,9 @@ public sealed class IndexModel(
 					return Redirect("/");
 				}
 
-				FlowType = AuthFlowState.Confirmed;
+				authFlow.Confirm();
+				_ = await authFlowRepository.SaveAsync(authFlow.Data, authFlow.Id, token);
+
 				return Redirect($"/auth/{authFlow.Id.Value:D}");
 			},
 			cancellationToken);
@@ -370,15 +387,15 @@ public sealed class IndexModel(
 	{
 		ArgumentNullException.ThrowIfNull(authFlow);
 
+		User? currentUser = authFlow.Data.UserId is null
+			? null
+			: await userRepository.GetByIdAsync(authFlow.Data.UserId, cancellationToken);
+
 		if (authFlow.Data.Status == AuthFlowStatus.Succeeded)
 		{
 			await ApplySucceededAuthFlowAsync(authFlow, cancellationToken);
 			return Page();
 		}
-
-		User? currentUser = authFlow.Data.UserId is null
-			? null
-			: await userRepository.GetByIdAsync(authFlow.Data.UserId, cancellationToken);
 
 		SetState(
 			flowType: AuthFlowStateMapper.Map(authFlow),
@@ -431,7 +448,9 @@ public sealed class IndexModel(
 			return;
 		}
 
-		ApplyReadyState(AuthFlowState.Confirmed, user);
+		ApplyReadyState(
+			AuthFlowState.Confirm,
+			user);
 		_ = await authFlowRepository.SaveAsync(authFlow.Data, authFlow.Id, cancellationToken);
 	}
 
@@ -439,7 +458,7 @@ public sealed class IndexModel(
 	{
 		ArgumentNullException.ThrowIfNull(authFlow);
 
-		if (authFlow.Data.Status != AuthFlowStatus.Pending)
+		if (authFlow.Data.Status is not (AuthFlowStatus.Pending or AuthFlowStatus.Succeeded))
 		{
 			return;
 		}
@@ -512,5 +531,16 @@ public sealed class IndexModel(
 		}
 
 		return await onFound(authFlow, cancellationToken);
+	}
+
+	private async Task<bool> IsAuthenticatedAsync()
+	{
+		AuthenticateResult authenticateResult = await HttpContext.AuthenticateAsync(AuthenticationDefaults.Scheme);
+		return authenticateResult.Succeeded;
+	}
+
+	private bool IsServiceProject()
+	{
+		return CurrentProject?.Data.ExternalId.Value == authenticationEnvironmentOptions.Value.ProjectExternalId;
 	}
 }

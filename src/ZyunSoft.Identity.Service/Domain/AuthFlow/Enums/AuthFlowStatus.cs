@@ -16,17 +16,22 @@ public enum AuthFlowStatus : long
 	Succeeded = 2,
 
 	/// <summary>
+	/// Підтверджено.
+	/// </summary>
+	Confirmed = 3,
+
+	/// <summary>
 	/// Завершено з помилкою.
 	/// </summary>
-	Failed = 3,
+	Failed = 4,
 
 	/// <summary>
 	/// Скасовано.
 	/// </summary>
-	Cancelled = 4,
+	Cancelled = 5,
 
 	/// <summary>
 	/// Прострочено.
 	/// </summary>
-	Expired = 5
+	Expired = 6
 }

@@ -34,6 +34,11 @@ internal static class AuthFlowStateMapper
 
 		if (status is AuthFlowStatus.Succeeded)
 		{
+			return AuthFlowState.Confirm;
+		}
+
+		if (status is AuthFlowStatus.Confirmed)
+		{
 			return AuthFlowState.Confirmed;
 		}
 
