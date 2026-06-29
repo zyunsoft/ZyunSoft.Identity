@@ -34,7 +34,7 @@ public sealed class SignInMethodService(
 			{
 				Name = "Discord",
 				Icon = "fa-brands:discord",
-				Description = "Вхід через Discord.",
+				Description = "Вхід через Discord",
 				IsRequired = requiredProviders.Contains(Provider.Discord),
 				IsConnected = discordConnected,
 				Url = authFlow is not null
@@ -45,7 +45,7 @@ public sealed class SignInMethodService(
 			{
 				Name = "Telegram",
 				Icon = "mdi:telegram",
-				Description = "Вхід через Telegram.",
+				Description = "Вхід через Telegram",
 				IsRequired = requiredProviders.Contains(Provider.Telegram),
 				IsConnected = telegramConnected,
 				Url = authFlow is not null
@@ -56,7 +56,7 @@ public sealed class SignInMethodService(
 			{
 				Name = "Google",
 				Icon = "logos:google-icon",
-				Description = "Додатковий спосіб входу.",
+				Description = "Додатковий спосіб входу",
 				IsRequired = requiredProviders.Contains(Provider.Google),
 				IsConnected = googleConnected,
 				Url = authFlow is not null

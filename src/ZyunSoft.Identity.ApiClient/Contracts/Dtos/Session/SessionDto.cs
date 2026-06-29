@@ -7,7 +7,7 @@ namespace ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
 /// <param name="UserId">Ідентифікатор користувача.</param>
 /// <param name="ProjectId">Ідентифікатор проєкта.</param>
 /// <param name="Provider">Провайдер сесії.</param>
-/// <param name="Fingerprint">Фінгерпрінт сесії.</param>
+/// <param name="SecretHash">Хеш секрету сесії.</param>
 /// <param name="CreatedAt">Дата створення сесії.</param>
 /// <param name="ExpiresAt">Дата завершення дії сесії.</param>
 public sealed record SessionDto(
@@ -15,6 +15,6 @@ public sealed record SessionDto(
 	long UserId,
 	long ProjectId,
 	long Provider,
-	string Fingerprint,
+	string SecretHash,
 	DateTimeOffset CreatedAt,
 	DateTimeOffset ExpiresAt);

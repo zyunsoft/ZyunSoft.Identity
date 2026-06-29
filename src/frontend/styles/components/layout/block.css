@@ -8,11 +8,7 @@
 	}
 
 	.ui-block__text {
-		@apply max-w-2xl text-sm leading-7 text-slate-300 sm:text-base;
-	}
-
-	.ui-block__text--compact {
-		@apply text-sm leading-6 text-slate-400;
+		@apply w-full text-sm leading-7 text-slate-300 sm:text-base;
 	}
 
 	.ui-block__actions {

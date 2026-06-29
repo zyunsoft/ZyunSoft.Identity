@@ -55,4 +55,12 @@ internal sealed class AuthFlowPersistence(AuthFlowCache authFlowCache) : AuthFlo
 		await authFlowCache.StoreAsync(model, cancellationToken);
 		return actualId;
 	}
+
+	/// <inheritdoc />
+	public override Task DeleteAsync(AuthFlowId id, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(id);
+
+		return authFlowCache.RemoveByIdAsync(id.Value, cancellationToken);
+	}
 }

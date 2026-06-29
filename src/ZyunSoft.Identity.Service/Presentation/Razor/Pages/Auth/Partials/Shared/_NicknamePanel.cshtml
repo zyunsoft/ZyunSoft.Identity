@@ -1,13 +1,12 @@
+@model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
+
 @{
-    var currentNickname = ViewData["Nickname"] as string ?? "zyunsoft";
+    var currentNickname = Model.Nickname ?? "zyunsoft";
 }
 
 <div class="ui-note ui-block">
     <div class="ui-block__header">
-        <p class="ui-block__title">Nickname</p>
+        <p class="ui-block__title">Псевдонім</p>
         <p class="ui-value">@currentNickname</p>
-        <p class="ui-block__text ui-block__text--compact">
-            Цей nickname буде використовуватися для входу та відображення в сервісі.
-        </p>
     </div>
 </div>

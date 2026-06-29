@@ -23,7 +23,7 @@ public sealed class CreateProjects : Migration
 				.WithColumn("id").AsInt64().PrimaryKey().Identity()
 				.WithColumn("external_id").AsGuid().NotNullable().Unique()
 				.WithColumn("owner_id").AsInt64().NotNullable()
-				.WithColumn("fingerprint").AsString(int.MaxValue).NotNullable()
+				.WithColumn("secret_hash").AsString(int.MaxValue).NotNullable()
 				.WithColumn("required_providers").AsInt64().NotNullable()
 				.WithColumn("auth_delivery_type").AsInt16().NotNullable()
 				.WithColumn("auth_delivery_webhook_url").AsString(int.MaxValue).Nullable()
@@ -57,7 +57,7 @@ public sealed class CreateProjects : Migration
 			INSERT INTO {DatabaseTableNames.Projects} (
 				external_id,
 				owner_id,
-				fingerprint,
+				secret_hash,
 				required_providers,
 				auth_delivery_type,
 				auth_delivery_webhook_url,

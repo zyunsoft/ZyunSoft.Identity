@@ -1,11 +1,10 @@
 @model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
 
 @{
-    var currentNickname = ViewData["Nickname"] as string ?? "zyunsoft";
+    var currentNickname = Model.Nickname ?? "zyunsoft";
     ViewData["FlowPill"] = "Стан доступу";
     ViewData["FlowTitle"] = "Потрібно підключити спосіб входу";
-    ViewData["FlowDescription"] = "Тут показані лише обов’язкові способи входу для цього проєкту.";
-    ViewData["Nickname"] = currentNickname;
+    ViewData["FlowDescription"] = "Для цього проєкту доступні лише обов’язкові способи входу. Підключіть їх, щоб продовжити.";
 }
 
 <div class="ui-card ui-card--compact">
@@ -16,14 +15,10 @@
         <div class="ui-card ui-card--compact ui-block ui-block--spacious">
             <div class="ui-block__header">
                 <p class="ui-block__title">Способи входу</p>
-                <p class="ui-block__text">Ліворуч показано спосіб входу, праворуч - підключення.</p>
+                <p class="ui-block__text">Підключіть потрібні способи входу, щоб продовжити.</p>
             </div>
 
             <partial name="Partials/Shared/_ProviderList" model="Model" />
-
-            <p class="ui-block__text text-slate-400">
-                Продовжити можна після підключення обов’язкових способів.
-            </p>
         </div>
     </div>
 </div>

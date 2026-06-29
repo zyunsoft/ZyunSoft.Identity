@@ -1,5 +1,5 @@
 @layer components {
 	.ui-flow-header {
-		@apply inline-flex max-w-full flex-col gap-1.5;
+		@apply flex w-full flex-col gap-1.5;
 	}
 }

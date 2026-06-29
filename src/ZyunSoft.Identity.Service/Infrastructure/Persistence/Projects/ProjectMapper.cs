@@ -6,9 +6,9 @@ using ZyunSoft.Identity.Service.Domain.Project.Entities.AuthDelivery.ValueObject
 using ZyunSoft.Identity.Service.Domain.Project.Entities.AuthDelivery.ValueObjects.Webhook;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.RequiredProviders;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Fingerprint;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectExternalId;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.SecretHash;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.UserId;
 using ZyunSoft.Identity.Service.Infrastructure.Persistence.Projects.Models;
 using ZyunSoft.Identity.Service.Infrastructure.Persistence.Projects.Stores.Translation;
@@ -34,7 +34,7 @@ internal static class ProjectMapper
 			new ProjectData(
 				new ProjectExternalId(model.ExternalId),
 				new UserId(model.OwnerId),
-				new Fingerprint(model.Fingerprint),
+				new SecretHash(model.SecretHash),
 				new ProjectRequiredProviders((Provider)model.RequiredProviders),
 				ToAuthDelivery(model),
 				model.Translations.Select(ProjectTranslationMapper.ToDomain)));
@@ -53,7 +53,7 @@ internal static class ProjectMapper
 		{
 			ExternalId = data.ExternalId.Value,
 			OwnerId = data.OwnerId.Value,
-			Fingerprint = data.Fingerprint.Value,
+			SecretHash = data.SecretHash.Value,
 			RequiredProviders = (long)data.RequiredProviders.Value,
 			AuthDeliveryType = (long)data.AuthDelivery.Type,
 			AuthDeliveryWebhookUrl = data.AuthDelivery.Webhook?.Url.ToString(),
@@ -72,7 +72,7 @@ internal static class ProjectMapper
 			Id = id,
 			ExternalId = model.ExternalId,
 			OwnerId = model.OwnerId,
-			Fingerprint = model.Fingerprint,
+			SecretHash = model.SecretHash,
 			RequiredProviders = model.RequiredProviders,
 			AuthDeliveryType = model.AuthDeliveryType,
 			AuthDeliveryWebhookUrl = model.AuthDeliveryWebhookUrl,

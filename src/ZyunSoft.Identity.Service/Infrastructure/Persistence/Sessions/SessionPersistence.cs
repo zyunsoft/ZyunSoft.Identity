@@ -20,7 +20,7 @@ internal sealed class SessionPersistence(
 			user_id AS UserId,
 			project_id AS ProjectId,
 			provider AS Provider,
-			fingerprint AS Fingerprint,
+			secret_hash AS SecretHash,
 			created_at AS CreatedAt,
 			expires_at AS ExpiresAt
 		FROM sessions
@@ -33,7 +33,7 @@ internal sealed class SessionPersistence(
 			user_id,
 			project_id,
 			provider,
-			fingerprint,
+			secret_hash,
 			created_at,
 			expires_at
 		)
@@ -42,7 +42,7 @@ internal sealed class SessionPersistence(
 			@UserId,
 			@ProjectId,
 			@Provider,
-			@Fingerprint,
+			@SecretHash,
 			@CreatedAt,
 			@ExpiresAt
 		)
@@ -50,7 +50,7 @@ internal sealed class SessionPersistence(
 			user_id = EXCLUDED.user_id,
 			project_id = EXCLUDED.project_id,
 			provider = EXCLUDED.provider,
-			fingerprint = EXCLUDED.fingerprint,
+			secret_hash = EXCLUDED.secret_hash,
 			expires_at = EXCLUDED.expires_at;
 		""";
 

@@ -24,7 +24,7 @@ internal sealed class AuthenticationHandler(
 	UrlEncoder encoder,
 	ProjectRepository projectRepository,
 	SessionRepository sessionRepository,
-	IFingerprintService fingerprintService,
+	ISecretHashService secretHashService,
 	IOptions<AuthenticationEnvironmentOptions> authenticationEnvironmentOptions)
 	: AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
@@ -48,12 +48,12 @@ internal sealed class AuthenticationHandler(
 			return AuthenticateResult.Fail("Session authentication failed.");
 		}
 
-		var fingerprint = fingerprintService.Create(sessionCredentials.Secret);
+		var secretHash = secretHashService.Create(sessionCredentials.Secret);
 		SessionId sessionId = new(sessionCredentials.Id);
 		Session? session = await sessionRepository.FindByIdAsync(
 			sessionId,
 			Context.RequestAborted);
-		if (session is null || !session.CanAuthenticateFor(project.Id, fingerprint))
+		if (session is null || !session.CanAuthenticateFor(project.Id, secretHash))
 		{
 			return AuthenticateResult.Fail("Session authentication failed.");
 		}

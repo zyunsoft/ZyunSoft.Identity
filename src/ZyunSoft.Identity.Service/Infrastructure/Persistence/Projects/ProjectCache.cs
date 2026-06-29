@@ -65,7 +65,7 @@ internal sealed class ProjectCache(
 
 		return left.ExternalId == right.ExternalId
 			&& left.OwnerId == right.OwnerId
-			&& left.Fingerprint == right.Fingerprint
+			&& left.SecretHash == right.SecretHash
 			&& left.RequiredProviders == right.RequiredProviders
 			&& left.AuthDeliveryType == right.AuthDeliveryType
 			&& left.AuthDeliveryWebhookUrl == right.AuthDeliveryWebhookUrl

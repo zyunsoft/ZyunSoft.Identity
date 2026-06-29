@@ -132,6 +132,14 @@ public sealed class AuthFlow
 	}
 
 	/// <summary>
+	/// Скасовує auth flow.
+	/// </summary>
+	public void Cancel()
+	{
+		Data.Status = AuthFlowStatus.Cancelled;
+	}
+
+	/// <summary>
 	/// Перевіряє, чи flow можна завершити в очікуваному типі.
 	/// </summary>
 	public bool CanComplete(AuthFlowType expectedType)

@@ -5,8 +5,8 @@ using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Description;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.Name;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.RequiredProviders;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Fingerprint;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectExternalId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.SecretHash;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.UserId;
 
 namespace ZyunSoft.Identity.Service.Domain.Project;
@@ -27,9 +27,9 @@ public sealed class ProjectData
 	public UserId OwnerId { get; internal set; }
 
 	/// <summary>
-	/// Фінгерпрінт проєкта.
+	/// Хеш секрету проєкта.
 	/// </summary>
-	public Fingerprint Fingerprint { get; internal set; }
+	public SecretHash SecretHash { get; internal set; }
 
 	/// <summary>
 	/// Обов'язкові провайдери для проєкта.
@@ -50,14 +50,14 @@ public sealed class ProjectData
 	internal ProjectData(
 		ProjectExternalId externalId,
 		UserId ownerId,
-		Fingerprint fingerprint,
+		SecretHash secretHash,
 		ProjectRequiredProviders requiredProviders,
 		ProjectAuthDelivery authDelivery,
 		IEnumerable<ProjectTranslation> translations)
 	{
 		ArgumentNullException.ThrowIfNull(externalId);
 		ArgumentNullException.ThrowIfNull(ownerId);
-		ArgumentNullException.ThrowIfNull(fingerprint);
+		ArgumentNullException.ThrowIfNull(secretHash);
 		ArgumentNullException.ThrowIfNull(requiredProviders);
 		ArgumentNullException.ThrowIfNull(authDelivery);
 		ArgumentNullException.ThrowIfNull(translations);
@@ -81,7 +81,7 @@ public sealed class ProjectData
 
 		ExternalId = externalId;
 		OwnerId = ownerId;
-		Fingerprint = fingerprint;
+		SecretHash = secretHash;
 		RequiredProviders = requiredProviders;
 		AuthDelivery = authDelivery;
 	}
@@ -137,12 +137,12 @@ public sealed class ProjectData
 	}
 
 	/// <summary>
-	/// Оновлює фінгерпрінт проєкта.
+	/// Оновлює хеш секрету проєкта.
 	/// </summary>
-	public void UpdateFingerprint(Fingerprint fingerprint)
+	public void UpdateSecretHash(SecretHash secretHash)
 	{
-		ArgumentNullException.ThrowIfNull(fingerprint);
-		Fingerprint = fingerprint;
+		ArgumentNullException.ThrowIfNull(secretHash);
+		SecretHash = secretHash;
 	}
 
 	/// <summary>

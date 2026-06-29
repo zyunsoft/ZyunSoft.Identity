@@ -22,7 +22,7 @@ internal static class SessionMapper
 			session.Data.UserId.Value,
 			session.Data.ProjectId.Value,
 			(long)session.Data.Provider,
-			session.Data.Fingerprint.Value,
+			session.Data.SecretHash.Value,
 			session.Data.CreatedAt,
 			session.Data.ExpiresAt);
 	}

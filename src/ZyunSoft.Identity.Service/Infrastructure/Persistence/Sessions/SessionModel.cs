@@ -26,9 +26,9 @@ internal sealed record SessionModel
 	public long Provider { get; init; }
 
 	/// <summary>
-	/// Фінгерпрінт сесії.
+	/// Хеш секрету сесії.
 	/// </summary>
-	public string Fingerprint { get; init; } = string.Empty;
+	public string SecretHash { get; init; } = string.Empty;
 
 	/// <summary>
 	/// Дата створення сесії.

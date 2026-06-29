@@ -6,8 +6,8 @@
     ViewData["FlowPill"] = "Авторизація";
     ViewData["FlowTitle"] = "Підтвердження авторизації";
     ViewData["FlowDescription"] = hasTwoFactorEnabled
-        ? "Якщо для акаунта увімкнено 2FA, введіть одноразовий код."
-        : "Підтвердіть авторизацію, щоб продовжити.";
+        ? "Якщо для облікового запису ввімкнено 2FA, введіть код підтвердження."
+        : "Підтвердьте вхід, щоб продовжити.";
 }
 
 <div class="ui-card ui-card--compact">
@@ -19,18 +19,23 @@
             @if (hasTwoFactorEnabled)
             {
                 <div class="ui-block__header">
-                    <p class="ui-label">2FA код</p>
-                    <p class="ui-block__text">Введіть код із застосунку або з резервного способу підтвердження.</p>
+                    <p class="ui-label">Код 2FA</p>
+                    <p class="ui-block__text">Введіть код із застосунку або резервний код.</p>
                 </div>
             }
             else
             {
                 <p class="ui-block__text">
-                    2FA для цього акаунта не ввімкнено.
+                    Для цього облікового запису 2FA не ввімкнено.
                 </p>
             }
 
-            <div class="ui-form ui-form--roomy">
+            <form method="post" asp-page-handler="Confirm" class="ui-form ui-form--roomy">
+                @if (Model.Uuid.HasValue)
+                {
+                    <input type="hidden" name="uuid" value="@Model.Uuid.Value" />
+                }
+
                 @if (hasTwoFactorEnabled)
                 {
                     <div class="ui-field">
@@ -59,21 +64,18 @@
                 }
 
                 <div class="ui-block__actions">
-                    <a href="/auth" class="ui-button--primary">
+                    <button type="submit" class="ui-button--primary">
                         Підтвердити
-                    </a>
-                    <form method="post" asp-page-handler="Cancel">
-                        @if (Model.Uuid.HasValue)
-                        {
-                            <input type="hidden" name="uuid" value="@Model.Uuid.Value" />
-                        }
+                    </button>
 
-                        <button type="submit" class="ui-button">
-                            Скасувати
-                        </button>
-                    </form>
+                    <button type="submit"
+                            asp-page-handler="CancelAuthFlow"
+                            class="ui-button"
+                            formnovalidate>
+                        Скасувати
+                    </button>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
 </div>

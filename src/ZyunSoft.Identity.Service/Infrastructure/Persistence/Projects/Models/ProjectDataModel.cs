@@ -11,7 +11,7 @@ internal record ProjectDataModel
 
 	public long OwnerId { get; init; }
 
-	public string Fingerprint { get; init; } = string.Empty;
+	public string SecretHash { get; init; } = string.Empty;
 
 	public long RequiredProviders { get; init; }
 

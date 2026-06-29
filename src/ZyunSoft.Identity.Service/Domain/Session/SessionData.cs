@@ -1,7 +1,7 @@
 using ZyunSoft.Identity.Service.Domain.Session.Exceptions;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Fingerprint;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.SecretHash;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.UserId;
 
 namespace ZyunSoft.Identity.Service.Domain.Session;
@@ -27,9 +27,9 @@ public sealed class SessionData
 	public Provider Provider { get; }
 
 	/// <summary>
-	/// Фінгерпрінт сесії.
+	/// Хеш секрету сесії.
 	/// </summary>
-	public Fingerprint Fingerprint { get; internal set; }
+	public SecretHash SecretHash { get; internal set; }
 
 	/// <summary>
 	/// Дата створення сесії.
@@ -45,13 +45,13 @@ public sealed class SessionData
 		UserId userId,
 		ProjectId projectId,
 		Provider provider,
-		Fingerprint fingerprint,
+		SecretHash secretHash,
 		DateTimeOffset createdAt,
 		DateTimeOffset expiresAt)
 	{
 		ArgumentNullException.ThrowIfNull(userId);
 		ArgumentNullException.ThrowIfNull(projectId);
-		ArgumentNullException.ThrowIfNull(fingerprint);
+		ArgumentNullException.ThrowIfNull(secretHash);
 
 		if (expiresAt <= createdAt)
 		{
@@ -61,7 +61,7 @@ public sealed class SessionData
 		UserId = userId;
 		ProjectId = projectId;
 		Provider = provider;
-		Fingerprint = fingerprint;
+		SecretHash = secretHash;
 		CreatedAt = createdAt;
 		ExpiresAt = expiresAt;
 	}

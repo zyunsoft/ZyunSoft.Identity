@@ -1,12 +1,10 @@
 @model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
 
 @{
-    var currentNickname = ViewData["Nickname"] as string ?? "zyunsoft";
     ViewData["FlowPill"] = "Реєстрація";
     ViewData["FlowTitle"] = "Завершення реєстрації";
-    ViewData["FlowDescription"] = "Оберіть спосіб входу, щоб завершити створення акаунта.";
-    ViewData["Nickname"] = currentNickname;
-    ViewData["NicknameActionLabel"] = "Змінити nickname";
+    ViewData["FlowDescription"] = "Оберіть спосіб входу, щоб завершити створення облікового запису.";
+    ViewData["NicknameActionLabel"] = "Змінити псевдонім";
 }
 
 <div class="ui-card ui-card--compact">
@@ -17,13 +15,13 @@
         <div class="ui-card ui-card--compact ui-block ui-block--spacious">
             <div class="ui-block__header">
                 <p class="ui-block__title">Способи входу</p>
-                <p class="ui-block__text">Просто оберіть потрібний спосіб входу для завершення реєстрації.</p>
+                <p class="ui-block__text">Оберіть потрібний спосіб входу для завершення реєстрації.</p>
             </div>
 
             <partial name="Partials/Shared/_ProviderList" model="Model" />
 
             <div class="ui-block__actions">
-                <form method="post" asp-page-handler="Cancel">
+                <form method="post" asp-page-handler="ReturnToAuthentication">
                     @if (Model.Uuid.HasValue)
                     {
                         <input type="hidden" name="uuid" value="@Model.Uuid.Value" />

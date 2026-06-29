@@ -1,7 +1,7 @@
 using ZyunSoft.Identity.Service.Domain.Session.Exceptions;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Fingerprint;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.SecretHash;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.SessionId;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.UserId;
 
@@ -38,7 +38,7 @@ public sealed class Session
 		UserId userId,
 		ProjectId projectId,
 		Provider provider,
-		Fingerprint fingerprint,
+		SecretHash secretHash,
 		DateTimeOffset? expiresAt = null,
 		DateTimeOffset? createdAt = null)
 	{
@@ -47,7 +47,7 @@ public sealed class Session
 
 		return new Session(
 			SessionId.NewId(),
-			new SessionData(userId, projectId, provider, fingerprint, actualCreatedAt, actualExpiresAt));
+			new SessionData(userId, projectId, provider, secretHash, actualCreatedAt, actualExpiresAt));
 	}
 
 	/// <summary>
@@ -61,12 +61,12 @@ public sealed class Session
 	/// <summary>
 	/// Перевіряє, чи можна використати сесію для автентифікації проєкта.
 	/// </summary>
-	public bool CanAuthenticateFor(ProjectId projectId, string fingerprint)
+	public bool CanAuthenticateFor(ProjectId projectId, string secretHash)
 	{
 		ArgumentNullException.ThrowIfNull(projectId);
 
 		return Data.ProjectId.Value == projectId.Value
-			&& Data.Fingerprint.Matches(fingerprint);
+			&& Data.SecretHash.Matches(secretHash);
 	}
 
 	/// <summary>

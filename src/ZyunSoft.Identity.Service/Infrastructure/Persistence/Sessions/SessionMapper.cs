@@ -1,7 +1,7 @@
 using ZyunSoft.Identity.Service.Domain.Session;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Fingerprint;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectId;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.SecretHash;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.SessionId;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.UserId;
 
@@ -27,7 +27,7 @@ internal static class SessionMapper
 				new UserId(model.UserId),
 				new ProjectId(model.ProjectId),
 				(Provider)model.Provider,
-				new Fingerprint(model.Fingerprint),
+				new SecretHash(model.SecretHash),
 				model.CreatedAt,
 				model.ExpiresAt));
 	}
@@ -48,7 +48,7 @@ internal static class SessionMapper
 			UserId = data.UserId.Value,
 			ProjectId = data.ProjectId.Value,
 			Provider = (long)data.Provider,
-			Fingerprint = data.Fingerprint.Value,
+			SecretHash = data.SecretHash.Value,
 			CreatedAt = data.CreatedAt,
 			ExpiresAt = data.ExpiresAt
 		};

@@ -1,10 +1,10 @@
 @model ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth.IndexModel
 
 @{
-    var currentNickname = ViewData["Nickname"] as string ?? string.Empty;
+    var currentNickname = Model.Nickname ?? string.Empty;
     ViewData["FlowPill"] = "Реєстрація";
-    ViewData["FlowTitle"] = "Оберіть nickname";
-    ViewData["FlowDescription"] = "Введіть nickname і перейдіть до наступного кроку.";
+    ViewData["FlowTitle"] = "Створення псевдоніма";
+    ViewData["FlowDescription"] = "Вкажіть псевдонім, щоб продовжити.";
 }
 
 <div class="ui-card ui-card--compact">
@@ -14,18 +14,18 @@
         <form class="ui-card ui-card--compact ui-block ui-block--roomy" method="post" asp-page-handler="StartRegistration">
 
             <div class="ui-field">
-                <label class="ui-label" for="register-name">Nickname</label>
+                <label class="ui-label" for="register-name">Псевдонім</label>
                 <input id="register-name"
                        name="nickname"
                        value="@currentNickname"
                        class="ui-input @(Model.HasNicknameError ? "ui-input--error" : string.Empty)"
                        type="text"
-                       placeholder="Оберіть nickname"
+                       placeholder="Оберіть псевдонім"
                        required
                        minlength="3"
                        maxlength="20"
                        pattern="[a-z0-9_]{3,20}"
-                       title="Nickname має містити 3-20 символів: a-z, 0-9 або _"
+                                  title="Псевдонім має містити 3-20 символів: a-z, 0-9 або _"
                        aria-invalid="@(Model.HasNicknameError.ToString().ToLowerInvariant())" />
             </div>
             @if (Model.HasNicknameError)

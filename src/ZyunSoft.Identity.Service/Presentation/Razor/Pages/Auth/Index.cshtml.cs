@@ -1,5 +1,3 @@
-#pragma warning disable CS1591
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -7,18 +5,22 @@ using Microsoft.Extensions.Options;
 
 using ZyunSoft.Identity.Service.Application.Context;
 using ZyunSoft.Identity.Service.Application.Features.User.Services;
+using ZyunSoft.Identity.Service.Application.Services;
 using ZyunSoft.Identity.Service.Domain.AuthFlow;
 using ZyunSoft.Identity.Service.Domain.AuthFlow.Enums;
+using ZyunSoft.Identity.Service.Domain.AuthFlow.ValueObjects.Secret;
 using ZyunSoft.Identity.Service.Domain.Project;
 using ZyunSoft.Identity.Service.Domain.Project.ValueObjects.RequiredProviders;
+using ZyunSoft.Identity.Service.Domain.Session;
 using ZyunSoft.Identity.Service.Domain.Shared.Enums;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.AuthFlowId;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.IpAddress;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.Nickname.Exceptions;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectExternalId;
-using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProjectId;
 using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.ProviderIdentity;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.SecretHash;
+using ZyunSoft.Identity.Service.Domain.Shared.ValueObjects.UserId;
 using ZyunSoft.Identity.Service.Domain.User;
 using ZyunSoft.Identity.Service.Infrastructure.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Presentation.Razor.Constants;
@@ -30,32 +32,82 @@ using ZyunSoft.Identity.Service.Presentation.Razor.Services.SignInMethod;
 
 namespace ZyunSoft.Identity.Service.Presentation.Razor.Pages.Auth;
 
+/// <summary>
+/// Модель сторінки авторизації.
+/// </summary>
 [AllowAnonymous]
 public sealed class IndexModel(
 	ProjectRepository projectRepository,
 	AuthFlowRepository authFlowRepository,
 	UserRepository userRepository,
+	SessionRepository sessionRepository,
+	ISecretHashService secretHashService,
 	UserNicknameReservationService userNicknameReservationService,
 	IClientIpAddressService clientIpAddressService,
 	ICurrentLanguageContext currentLanguageContext,
 	SignInMethodService signInMethodService,
 	IOptions<AuthenticationEnvironmentOptions> authenticationEnvironmentOptions) : PageModel
 {
+	/// <summary>
+	/// Поточний стан auth flow.
+	/// </summary>
 	public AuthFlowState FlowType { get; private set; } = AuthFlowState.Authentication;
+	/// <summary>
+	/// Ідентифікатор поточного auth flow.
+	/// </summary>
 	public Guid? Uuid { get; private set; }
+	/// <summary>
+	/// Поточний користувач, якщо він уже визначений.
+	/// </summary>
 	public User? CurrentUser { get; private set; }
+	/// <summary>
+	/// Поточний nickname.
+	/// </summary>
 	public string? Nickname { get; private set; }
+	/// <summary>
+	/// Код підтвердження.
+	/// </summary>
 	public string? ConfirmationCode { get; private set; }
+	/// <summary>
+	/// Код останньої помилки валідації.
+	/// </summary>
 	public string? ErrorCode { get; private set; }
-	public string? NicknameErrorMessage => GetNicknameErrorMessage(ErrorCode);
+	/// <summary>
+	/// Текст помилки nickname, якщо вона є.
+	/// </summary>
+	public string? NicknameErrorMessage => AuthErrorMessageMapper.MapNickname(ErrorCode);
+	/// <summary>
+	/// Показує, чи є помилка nickname.
+	/// </summary>
 	public bool HasNicknameError => NicknameErrorMessage is not null;
-	public string? ConfirmationErrorMessage => GetConfirmationErrorMessage(ErrorCode);
+	/// <summary>
+	/// Текст помилки підтвердження, якщо вона є.
+	/// </summary>
+	public string? ConfirmationErrorMessage => AuthErrorMessageMapper.MapConfirmation(ErrorCode);
+	/// <summary>
+	/// Показує, чи є помилка підтвердження.
+	/// </summary>
 	public bool HasConfirmationError => ConfirmationErrorMessage is not null;
+	/// <summary>
+	/// Показує, чи ввімкнено двофакторну перевірку.
+	/// </summary>
 	public bool IsTwoFactorEnabled { get; private set; }
+	/// <summary>
+	/// Доступні способи входу.
+	/// </summary>
 	public IReadOnlyList<SignInMethodViewModel> SignInMethods { get; private set; } = [];
+	/// <summary>
+	/// Поточний проєкт для auth flow.
+	/// </summary>
 	public Project? CurrentProject { get; private set; }
+	/// <summary>
+	/// Поточна мова відображення.
+	/// </summary>
 	public Language CurrentLanguage { get; } = currentLanguageContext.Current;
 
+	/// <summary>
+	/// Відображає сторінку авторизації.
+	/// </summary>
 	public async Task<IActionResult> OnGetAsync(
 		Guid? uuid = null,
 		string? nickname = null,
@@ -64,115 +116,259 @@ public sealed class IndexModel(
 		string? error = null,
 		CancellationToken cancellationToken = default)
 	{
-		LoadPageState(nickname, code, error, twofa);
+		SetState(
+			nickname: nickname,
+			confirmationCode: code,
+			errorCode: error,
+			isTwoFactorEnabled: twofa ?? false);
 
-		AuthFlow? authFlow = await ResolveAuthFlowAsync(uuid, cancellationToken);
-		if (authFlow is null)
-		{
-			FlowType = AuthFlowState.Missing;
-			Uuid = null;
-			return Page();
-		}
+		return await ExecuteWithAuthFlowAsync(
+			uuid,
+			async (authFlow, token) =>
+			{
+				if (authFlow.Data.Status == AuthFlowStatus.Cancelled)
+				{
+					SetState(
+						flowType: AuthFlowState.Cancelled,
+						uuid: authFlow.Id.Value,
+						currentUser: null,
+						nickname: authFlow.Data.Nickname?.Value ?? Nickname,
+						signInMethods: [],
+						currentProject: CurrentProject);
+					await authFlowRepository.DeleteAsync(authFlow.Id, token);
+					return Page();
+				}
 
-		return await ApplyAuthFlowAsync(authFlow, cancellationToken);
+				return await ApplyAuthFlowAsync(authFlow, token);
+			},
+			cancellationToken);
 	}
 
+	/// <summary>
+	/// Починає реєстрацію.
+	/// </summary>
 	public async Task<IActionResult> OnPostStartRegistrationAsync(
 		Guid? uuid,
 		string nickname,
 		CancellationToken cancellationToken = default)
 	{
-		LoadPageState(nickname, null, null, null);
+		SetState(
+			nickname: nickname,
+			isTwoFactorEnabled: false);
 
-		AuthFlow? authFlow = await ResolveAuthFlowAsync(uuid, cancellationToken);
-		if (authFlow is null)
-		{
-			FlowType = AuthFlowState.Missing;
-			Uuid = null;
-			return Page();
-		}
-
-		try
-		{
-			Nickname nicknameValue = new(nickname);
-			var nicknameTaken = await userNicknameReservationService.IsTakenAsync(nicknameValue, cancellationToken);
-			if (nicknameTaken)
+		return await ExecuteWithAuthFlowAsync(
+			uuid,
+			async (authFlow, token) =>
 			{
-				return ReturnNicknameErrorAsync(authFlow, nicknameValue.Value, AuthErrorCodes.NicknameTaken);
-			}
+				PageResult ReturnNicknameError(string currentNickname, string currentErrorCode)
+				{
+					SetState(
+						flowType: AuthFlowState.Authentication,
+						uuid: authFlow.Id.Value,
+						nickname: currentNickname,
+						errorCode: currentErrorCode,
+						signInMethods: signInMethodService.Build(CurrentProject!, authFlow, null),
+						currentProject: CurrentProject);
+					return Page();
+				}
 
-			authFlow.PrepareRegistration(nicknameValue);
-			_ = await authFlowRepository.SaveAsync(authFlow.Data, authFlow.Id, cancellationToken);
+				try
+				{
+					Nickname nicknameValue = new(nickname);
+					var nicknameTaken = await userNicknameReservationService.IsTakenAsync(nicknameValue, token);
+					if (nicknameTaken)
+					{
+						return ReturnNicknameError(nicknameValue.Value, AuthErrorCodes.NicknameTaken);
+					}
 
-			TimeSpan timeToLive = authFlow.Data.ExpiresAt - DateTimeOffset.UtcNow;
-			var reserved = await userNicknameReservationService.TryReserveAsync(
-				nicknameValue,
-				authFlow.Id.Value,
-				timeToLive,
-				cancellationToken);
-			if (!reserved)
-			{
-				authFlow.PrepareAuthentication();
-				_ = await authFlowRepository.SaveAsync(authFlow.Data, authFlow.Id, cancellationToken);
-				return ReturnNicknameErrorAsync(authFlow, nicknameValue.Value, AuthErrorCodes.NicknameTaken);
-			}
+					authFlow.PrepareRegistration(nicknameValue);
+					_ = await authFlowRepository.SaveAsync(authFlow.Data, authFlow.Id, token);
 
-			await RenewAuthFlowLifecycleAsync(authFlow, cancellationToken);
+					TimeSpan timeToLive = authFlow.Data.ExpiresAt - DateTimeOffset.UtcNow;
+					var reserved = await userNicknameReservationService.TryReserveAsync(
+						nicknameValue,
+						authFlow.Id.Value,
+						timeToLive,
+						token);
+					if (!reserved)
+					{
+						authFlow.PrepareAuthentication();
+						_ = await authFlowRepository.SaveAsync(authFlow.Data, authFlow.Id, token);
+						return ReturnNicknameError(nicknameValue.Value, AuthErrorCodes.NicknameTaken);
+					}
 
-			return Redirect($"/auth/{authFlow.Id.Value:D}");
-		}
-		catch (NicknameEmptyException)
-		{
-			return ReturnNicknameErrorAsync(authFlow, nickname, AuthErrorCodes.NicknameEmpty);
-		}
-		catch (NicknameTooShortException)
-		{
-			return ReturnNicknameErrorAsync(authFlow, nickname, AuthErrorCodes.NicknameTooShort);
-		}
-		catch (NicknameTooLongException)
-		{
-			return ReturnNicknameErrorAsync(authFlow, nickname, AuthErrorCodes.NicknameTooLong);
-		}
-		catch (NicknameInvalidCharactersException)
-		{
-			return ReturnNicknameErrorAsync(authFlow, nickname, AuthErrorCodes.NicknameInvalid);
-		}
+					return Redirect($"/auth/{authFlow.Id.Value:D}");
+				}
+				catch (NicknameEmptyException)
+				{
+					return ReturnNicknameError(nickname, AuthErrorCodes.NicknameEmpty);
+				}
+				catch (NicknameTooShortException)
+				{
+					return ReturnNicknameError(nickname, AuthErrorCodes.NicknameTooShort);
+				}
+				catch (NicknameTooLongException)
+				{
+					return ReturnNicknameError(nickname, AuthErrorCodes.NicknameTooLong);
+				}
+				catch (NicknameInvalidCharactersException)
+				{
+					return ReturnNicknameError(nickname, AuthErrorCodes.NicknameInvalid);
+				}
+			},
+			cancellationToken);
 	}
 
-	public async Task<IActionResult> OnPostCancelAsync(
+	/// <summary>
+	/// Повертає auth flow у стан авторизації.
+	/// </summary>
+	public async Task<IActionResult> OnPostReturnToAuthenticationAsync(
 		Guid? uuid,
 		CancellationToken cancellationToken = default)
 	{
-		AuthFlow? authFlow = await ResolveAuthFlowAsync(uuid, cancellationToken);
-		if (authFlow is null)
-		{
-			return Redirect("/auth");
-		}
-
-		if (authFlow.Data.Status == AuthFlowStatus.Pending)
-		{
-			Nickname? reservedNickname = authFlow.Data.Nickname;
-			if (reservedNickname is not null)
+		return await ExecuteWithAuthFlowAsync(
+			uuid,
+			async (authFlow, token) =>
 			{
-				_ = await userNicknameReservationService.ReleaseAsync(
-					reservedNickname,
-					authFlow.Id.Value,
-					cancellationToken);
+				await ReleaseReservedNicknameIfNeededAsync(authFlow, token);
+
+				authFlow.PrepareAuthentication();
+				_ = await authFlowRepository.SaveAsync(authFlow.Data, authFlow.Id, token);
+
+				return Redirect($"/auth/{authFlow.Id.Value:D}");
+			},
+			cancellationToken,
+			() => Redirect("/auth"));
+	}
+
+	/// <summary>
+	/// Скасовує auth flow.
+	/// </summary>
+	public async Task<IActionResult> OnPostCancelAuthFlowAsync(
+		Guid? uuid,
+		CancellationToken cancellationToken = default)
+	{
+		return await ExecuteWithAuthFlowAsync(
+			uuid,
+			async (authFlow, token) =>
+			{
+				await ReleaseReservedNicknameIfNeededAsync(authFlow, token);
+
+				authFlow.Cancel();
+				_ = await authFlowRepository.SaveAsync(authFlow.Data, authFlow.Id, token);
+				return Redirect($"/auth/{authFlow.Id.Value:D}");
+			},
+			cancellationToken,
+			() => Redirect("/auth"));
+	}
+
+	/// <summary>
+	/// Підтверджує поточний auth flow.
+	/// </summary>
+	public async Task<IActionResult> OnPostConfirmAsync(
+		Guid? uuid,
+		string? code = null,
+		CancellationToken cancellationToken = default)
+	{
+		SetState(
+			confirmationCode: code);
+
+		return await ExecuteWithAuthFlowAsync(
+			uuid,
+			async (authFlow, token) =>
+			{
+				if (authFlow.Data.Status is not AuthFlowStatus.Succeeded)
+				{
+					return await ApplyAuthFlowAsync(authFlow, token);
+				}
+
+				await ApplySucceededAuthFlowAsync(authFlow, token);
+
+				if (FlowType is AuthFlowState.LinkRequired)
+				{
+					return Page();
+				}
+
+				Project currentProject = CurrentProject!;
+				UserId userId = authFlow.Data.UserId!;
+				ProviderIdentity providerIdentity = authFlow.Data.ProviderIdentity!;
+
+				var secret = AuthFlowSecret.NewSecret().Value;
+				var secretHash = secretHashService.Create(secret);
+				Session session = Session.Create(
+					userId,
+					currentProject.Id,
+					providerIdentity.Provider,
+					new SecretHash(secretHash));
+
+				_ = await sessionRepository.SaveAsync(session.Data, session.Id, cancellationToken);
+
+				if (currentProject.Data.ExternalId.Value == authenticationEnvironmentOptions.Value.ProjectExternalId)
+				{
+					CookieOptions options = new()
+					{
+						Expires = session.Data.ExpiresAt,
+						HttpOnly = true,
+						SameSite = SameSiteMode.Lax,
+						Secure = Request.IsHttps,
+						Path = "/",
+						IsEssential = true
+					};
+
+					Response.Cookies.Append(AuthenticationCookieNames.SessionId, session.Id.Value.ToString(), options);
+					Response.Cookies.Append(AuthenticationCookieNames.SessionSecret, secret, options);
+
+					return Redirect("/");
+				}
+
+				FlowType = AuthFlowState.Confirmed;
+				return Redirect($"/auth/{authFlow.Id.Value:D}");
+			},
+			cancellationToken);
+	}
+
+	private async Task<AuthFlow?> GetAuthFlowAsync(Guid? uuid, CancellationToken cancellationToken)
+	{
+		if (uuid.HasValue)
+		{
+			AuthFlow? authFlowById = await authFlowRepository.FindByIdAsync(
+				new AuthFlowId(uuid.Value),
+				cancellationToken);
+			if (authFlowById is null)
+			{
+				return null;
 			}
+
+			CurrentProject = await projectRepository.GetByIdAsync(authFlowById.Data.ProjectId, cancellationToken);
+			SetState(
+				currentProject: CurrentProject,
+				nickname: authFlowById.Data.Nickname?.Value);
+
+			return authFlowById;
 		}
 
-		authFlow.PrepareAuthentication();
-		_ = await authFlowRepository.SaveAsync(authFlow.Data, authFlow.Id, cancellationToken);
-		await RenewAuthFlowLifecycleAsync(authFlow, cancellationToken);
+		IpAddress ipAddress = clientIpAddressService.GetCurrentIpAddress();
+		CurrentProject = await projectRepository.GetByExternalIdAsync(
+			new ProjectExternalId(authenticationEnvironmentOptions.Value.ProjectExternalId),
+			cancellationToken);
 
-		return Redirect($"/auth/{authFlow.Id.Value:D}");
+		AuthFlow? existingAuthFlow = await authFlowRepository.FindByIpAndProjectIdAsync(
+			ipAddress,
+			CurrentProject.Id,
+			cancellationToken);
+		if (existingAuthFlow is not null)
+		{
+			return existingAuthFlow;
+		}
+
+		AuthFlow createdAuthFlow = AuthFlow.CreateAuthentication(CurrentProject.Id, ipAddress);
+		_ = await authFlowRepository.SaveAsync(createdAuthFlow.Data, createdAuthFlow.Id, cancellationToken);
+		return createdAuthFlow;
 	}
 
 	private async Task<PageResult> ApplyAuthFlowAsync(AuthFlow authFlow, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(authFlow);
-
-		await RenewAuthFlowLifecycleAsync(authFlow, cancellationToken);
 
 		if (authFlow.Data.Status == AuthFlowStatus.Succeeded)
 		{
@@ -180,64 +376,73 @@ public sealed class IndexModel(
 			return Page();
 		}
 
-		ApplyPendingAuthFlow(authFlow);
+		User? currentUser = authFlow.Data.UserId is null
+			? null
+			: await userRepository.GetByIdAsync(authFlow.Data.UserId, cancellationToken);
+
+		SetState(
+			flowType: AuthFlowStateMapper.Map(authFlow),
+			uuid: authFlow.Id.Value,
+			currentUser: currentUser,
+			nickname: authFlow.Data.Nickname?.Value
+				?? currentUser?.Data.Nickname.Value
+				?? Nickname,
+			signInMethods: signInMethodService.Build(CurrentProject!, authFlow, currentUser),
+			currentProject: CurrentProject);
 
 		return Page();
-	}
-
-	private void ApplyPendingAuthFlow(AuthFlow authFlow)
-	{
-		ArgumentNullException.ThrowIfNull(authFlow);
-
-		Uuid = authFlow.Id.Value;
-		FlowType = AuthFlowStateMapper.Map(authFlow);
-		Nickname = authFlow.Data.Nickname?.Value ?? Nickname;
-		CurrentUser = null;
-		SignInMethods = signInMethodService.Build(CurrentProject!, authFlow, null);
 	}
 
 	private async Task ApplySucceededAuthFlowAsync(AuthFlow authFlow, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(authFlow);
 
-		Uuid = authFlow.Id.Value;
-		_ = CurrentProject
-			?? throw new InvalidOperationException("Поточний проєкт не був ініціалізований через auth flow.");
+		Project currentProject = CurrentProject!;
+
+		void ApplyReadyState(AuthFlowState nextFlowType, User? user)
+		{
+			SetState(
+				flowType: nextFlowType,
+				uuid: authFlow.Id.Value,
+				currentUser: user,
+				nickname: authFlow.Data.Nickname?.Value ?? user?.Data.Nickname.Value ?? Nickname,
+				signInMethods: signInMethodService.Build(currentProject, authFlow, user),
+				currentProject: currentProject);
+		}
 
 		if (authFlow.Data.UserId is null)
 		{
-			ApplySuccessState(authFlow, null);
-			FlowType = AuthFlowState.Confirm;
+			ApplyReadyState(AuthFlowState.Confirm, null);
 			_ = await authFlowRepository.SaveAsync(authFlow.Data, authFlow.Id, cancellationToken);
 			return;
 		}
 
 		User user = await userRepository.GetByIdAsync(authFlow.Data.UserId, cancellationToken);
-		ApplySuccessState(authFlow, user);
 
-		if (await TrySwitchToLinkRequiredAsync(authFlow, user, cancellationToken))
+		ProjectRequiredProviders requiredProviders = currentProject.Data.RequiredProviders;
+		Provider connectedProviders = user.Data.ToProviderMask();
+		if (requiredProviders.HasAnyMissing(connectedProviders))
 		{
+			ProviderIdentity providerIdentity = authFlow.Data.ProviderIdentity!;
+
+			authFlow.PrepareAddProvider(user.Id, providerIdentity);
+			ApplyReadyState(AuthFlowState.LinkRequired, user);
+			_ = await authFlowRepository.SaveAsync(authFlow.Data, authFlow.Id, cancellationToken);
 			return;
 		}
 
-		FlowType = AuthFlowState.Confirm;
+		ApplyReadyState(AuthFlowState.Confirmed, user);
 		_ = await authFlowRepository.SaveAsync(authFlow.Data, authFlow.Id, cancellationToken);
 	}
 
-	private void ApplySuccessState(AuthFlow authFlow, User? user)
+	private async Task ReleaseReservedNicknameIfNeededAsync(AuthFlow authFlow, CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(authFlow);
 
-		CurrentUser = user;
-		Nickname = authFlow.Data.Nickname?.Value ?? user?.Data.Nickname.Value ?? Nickname;
-		SignInMethods = signInMethodService.Build(CurrentProject!, authFlow, user);
-	}
-
-	private async Task RenewAuthFlowLifecycleAsync(AuthFlow authFlow, CancellationToken cancellationToken)
-	{
-		ArgumentNullException.ThrowIfNull(authFlow);
-
-		await authFlowRepository.RenewAsync(authFlow, cancellationToken);
+		if (authFlow.Data.Status != AuthFlowStatus.Pending)
+		{
+			return;
+		}
 
 		Nickname? reservedNickname = authFlow.Data.Nickname;
 		if (reservedNickname is null)
@@ -245,141 +450,67 @@ public sealed class IndexModel(
 			return;
 		}
 
-		TimeSpan timeToLive = authFlow.Data.ExpiresAt - DateTimeOffset.UtcNow;
-		if (timeToLive <= TimeSpan.Zero)
-		{
-			return;
-		}
-
-		_ = await userNicknameReservationService.RenewAsync(
+		_ = await userNicknameReservationService.ReleaseAsync(
 			reservedNickname,
 			authFlow.Id.Value,
-			timeToLive,
 			cancellationToken);
 	}
 
-	private void LoadPageState(
-		string? nickname,
-		string? code,
-		string? error,
-		bool? twofa)
+	private void SetState(
+		AuthFlowState flowType = AuthFlowState.Authentication,
+		Guid? uuid = null,
+		User? currentUser = null,
+		string? nickname = null,
+		string? confirmationCode = null,
+		string? errorCode = null,
+		bool isTwoFactorEnabled = false,
+		IReadOnlyList<SignInMethodViewModel>? signInMethods = null,
+		Project? currentProject = null)
 	{
+		FlowType = flowType;
+		Uuid = uuid;
+		CurrentUser = currentUser;
 		Nickname = nickname;
-		ConfirmationCode = code;
-		ErrorCode = error;
-		IsTwoFactorEnabled = twofa ?? false;
-		SignInMethods = [];
-		ViewData["Nickname"] = Nickname;
-	}
-
-	private async Task<AuthFlow?> ResolveAuthFlowAsync(Guid? uuid, CancellationToken cancellationToken)
-	{
-		return uuid.HasValue
-			? await ResolveAuthFlowByIdAsync(uuid.Value, cancellationToken)
-			: await GetOrCreateServiceAuthFlowAsync(cancellationToken);
-	}
-
-	private async Task<AuthFlow?> ResolveAuthFlowByIdAsync(Guid uuid, CancellationToken cancellationToken)
-	{
-		AuthFlow? authFlowById = await authFlowRepository.FindByIdAsync(
-			new AuthFlowId(uuid),
-			cancellationToken);
-		if (authFlowById is null)
-		{
-			return null;
-		}
-
-		CurrentProject = await projectRepository.GetByIdAsync(authFlowById.Data.ProjectId, cancellationToken);
-		Nickname = authFlowById.Data.Nickname?.Value;
-		ViewData["Nickname"] = Nickname;
-
-		return authFlowById;
-	}
-
-	private async Task<AuthFlow> GetOrCreateServiceAuthFlowAsync(CancellationToken cancellationToken)
-	{
-		IpAddress ipAddress = clientIpAddressService.GetCurrentIpAddress();
-		Project serviceProject = await projectRepository.GetByExternalIdAsync(
-			new ProjectExternalId(authenticationEnvironmentOptions.Value.ProjectExternalId),
-			cancellationToken);
-		CurrentProject = serviceProject;
-		ProjectId projectId = serviceProject.Id;
-
-		AuthFlow? existingAuthFlow = await authFlowRepository.FindByIpAndProjectIdAsync(
-			ipAddress,
-			projectId,
-			cancellationToken);
-		if (existingAuthFlow is not null)
-		{
-			return existingAuthFlow;
-		}
-
-		AuthFlow createdAuthFlow = AuthFlow.CreateAuthentication(projectId, ipAddress);
-		_ = await authFlowRepository.SaveAsync(createdAuthFlow.Data, createdAuthFlow.Id, cancellationToken);
-		return createdAuthFlow;
-	}
-
-	private async Task<bool> TrySwitchToLinkRequiredAsync(
-		AuthFlow authFlow,
-		User user,
-		CancellationToken cancellationToken)
-	{
-		ProjectRequiredProviders requiredProviders = CurrentProject!.Data.RequiredProviders;
-		Provider connectedProviders = user.Data.ToProviderMask();
-
-		if (!requiredProviders.HasAnyMissing(connectedProviders))
-		{
-			return false;
-		}
-
-		ProviderIdentity providerIdentity = authFlow.Data.ProviderIdentity
-			?? throw new InvalidOperationException("Провайдер для auth flow не був ініціалізований.");
-
-		authFlow.PrepareAddProvider(user.Id, providerIdentity);
-		FlowType = AuthFlowState.LinkRequired;
-		_ = await authFlowRepository.SaveAsync(authFlow.Data, authFlow.Id, cancellationToken);
-		return true;
-	}
-
-	private PageResult ReturnNicknameErrorAsync(
-		AuthFlow authFlow,
-		string nickname,
-		string errorCode)
-	{
-		ArgumentNullException.ThrowIfNull(authFlow);
-
-		SignInMethods = signInMethodService.Build(CurrentProject!, authFlow, null);
-		FlowType = AuthFlowState.Authentication;
-		Uuid = authFlow.Id.Value;
-		Nickname = nickname;
+		ConfirmationCode = confirmationCode;
 		ErrorCode = errorCode;
-		ViewData["Nickname"] = Nickname;
-
-		return Page();
+		IsTwoFactorEnabled = isTwoFactorEnabled;
+		SignInMethods = signInMethods ?? [];
+		CurrentProject = currentProject;
 	}
 
-	private static string? GetNicknameErrorMessage(string? errorCode)
+	private async Task<IActionResult> ExecuteWithAuthFlowAsync(
+		Guid? uuid,
+		Func<AuthFlow, CancellationToken, Task<IActionResult>> onFound,
+		CancellationToken cancellationToken,
+		Func<IActionResult>? onMissing = null)
 	{
-		return errorCode switch
+		AuthFlow? authFlow = await GetAuthFlowAsync(uuid, cancellationToken);
+		if (authFlow is null)
 		{
-			AuthErrorCodes.NicknameTaken => "Цей nickname вже зайнятий. Спробуйте інший.",
-			AuthErrorCodes.NicknameEmpty => "Nickname не може бути порожнім.",
-			AuthErrorCodes.NicknameTooShort => "Nickname занадто короткий.",
-			AuthErrorCodes.NicknameTooLong => "Nickname занадто довгий.",
-			AuthErrorCodes.NicknameInvalid => "Nickname містить некоректні символи.",
-			_ => null
-		};
-	}
+			SetState(flowType: AuthFlowState.Missing, uuid: null);
+			return onMissing?.Invoke() ?? Page();
+		}
 
-	private static string? GetConfirmationErrorMessage(string? errorCode)
-	{
-		return errorCode switch
+		if (authFlow.Data.Status is AuthFlowStatus.Pending or AuthFlowStatus.Succeeded
+			&& DateTimeOffset.UtcNow < authFlow.Data.ExpiresAt)
 		{
-			AuthErrorCodes.TwoFactorInvalid or AuthErrorCodes.LegacyTwoFactorInvalid
-				=> "Невірний код підтвердження. Спробуйте ще раз.",
-			_ => null
-		};
+			await authFlowRepository.RenewAsync(authFlow, cancellationToken);
+
+			Nickname? reservedNickname = authFlow.Data.Nickname;
+			if (reservedNickname is not null)
+			{
+				TimeSpan timeToLive = authFlow.Data.ExpiresAt - DateTimeOffset.UtcNow;
+				if (timeToLive > TimeSpan.Zero)
+				{
+					_ = await userNicknameReservationService.RenewAsync(
+						reservedNickname,
+						authFlow.Id.Value,
+						timeToLive,
+						cancellationToken);
+				}
+			}
+		}
+
+		return await onFound(authFlow, cancellationToken);
 	}
 }
-
-#pragma warning restore CS1591

@@ -62,6 +62,11 @@ public abstract class AuthFlowRepository
 		CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Видаляє auth flow.
+	/// </summary>
+	public abstract Task DeleteAsync(AuthFlowId id, CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Продовжує auth flow і зберігає зміни.
 	/// </summary>
 	public async Task RenewAsync(AuthFlow authFlow, CancellationToken cancellationToken = default)

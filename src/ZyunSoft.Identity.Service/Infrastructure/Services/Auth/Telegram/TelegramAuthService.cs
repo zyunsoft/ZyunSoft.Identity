@@ -21,8 +21,10 @@ namespace ZyunSoft.Identity.Service.Infrastructure.Services.Auth.Telegram;
 public sealed class TelegramAuthService(
 	IHttpContextAccessor httpContextAccessor,
 	IHttpClientFactory httpClientFactory,
+	ILogger<TelegramAuthService> logger,
 	IOptions<TelegramEnvironmentOptions> telegramEnvironmentOptions) : ITelegramAuthService
 {
+	private const string TelegramHttpClientName = "TelegramAuth";
 	private const string TelegramAuthorizeEndpoint = "https://oauth.telegram.org/auth";
 	private const string TelegramTokenEndpoint = "https://oauth.telegram.org/token";
 	private const string TelegramOpenIdConfigurationEndpoint = "https://oauth.telegram.org/.well-known/openid-configuration";
@@ -78,7 +80,7 @@ public sealed class TelegramAuthService(
 		string code,
 		CancellationToken cancellationToken)
 	{
-		HttpClient httpClient = httpClientFactory.CreateClient();
+		HttpClient httpClient = httpClientFactory.CreateClient(TelegramHttpClientName);
 		using HttpRequestMessage request = new(HttpMethod.Post, TelegramTokenEndpoint)
 		{
 			Content = new FormUrlEncodedContent(
@@ -97,41 +99,69 @@ public sealed class TelegramAuthService(
 					$"{telegramEnvironmentOptions.Value.ClientId}:{telegramEnvironmentOptions.Value.ClientSecret}")));
 
 		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+		var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
 		if (!response.IsSuccessStatusCode)
 		{
-			var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+			logger.LogWarning(
+				"Telegram token exchange failed. Status: {StatusCode}. Response: {ResponseBody}",
+				(int)response.StatusCode,
+				responseBody);
+
 			throw new InvalidOperationException(
 				$"Telegram token exchange failed with status {(int)response.StatusCode}: {responseBody}");
 		}
 
-		await using Stream responseStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-		TelegramTokenResponse? tokenResponse = await JsonSerializer.DeserializeAsync<TelegramTokenResponse>(
-			responseStream,
-			cancellationToken: cancellationToken);
+		try
+		{
+			TelegramTokenResponse? tokenResponse = JsonSerializer.Deserialize<TelegramTokenResponse>(responseBody);
 
-		return tokenResponse is not null
-			? tokenResponse
-			: throw new InvalidOperationException("Telegram token response is empty.");
+			return tokenResponse is not null
+				? tokenResponse
+				: throw new InvalidOperationException("Telegram token response is empty.");
+		}
+		catch (JsonException ex)
+		{
+			logger.LogWarning(
+				ex,
+				"Telegram token response could not be parsed. Response: {ResponseBody}",
+				responseBody);
+
+			throw new InvalidOperationException("Telegram повернув некоректну відповідь.", ex);
+		}
 	}
 
 	private async Task<OpenIdConfiguration> GetConfigurationAsync(CancellationToken cancellationToken)
 	{
-		HttpClient httpClient = httpClientFactory.CreateClient();
+		HttpClient httpClient = httpClientFactory.CreateClient(TelegramHttpClientName);
 		using HttpResponseMessage response = await httpClient.GetAsync(TelegramOpenIdConfigurationEndpoint, cancellationToken);
+		var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
 		if (!response.IsSuccessStatusCode)
 		{
-			var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+			logger.LogWarning(
+				"Telegram OpenID configuration request failed. Status: {StatusCode}. Response: {ResponseBody}",
+				(int)response.StatusCode,
+				responseBody);
+
 			throw new InvalidOperationException(
 				$"Telegram OpenID configuration request failed with status {(int)response.StatusCode}: {responseBody}");
 		}
 
-		await using Stream responseStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-		OpenIdConfiguration? configuration = await JsonSerializer.DeserializeAsync<OpenIdConfiguration>(
-			responseStream,
-			cancellationToken: cancellationToken);
+		try
+		{
+			OpenIdConfiguration? configuration = JsonSerializer.Deserialize<OpenIdConfiguration>(responseBody);
 
-		return configuration
-			?? throw new InvalidOperationException("Telegram OpenID configuration is empty.");
+			return configuration
+				?? throw new InvalidOperationException("Telegram OpenID configuration is empty.");
+		}
+		catch (JsonException ex)
+		{
+			logger.LogWarning(
+				ex,
+				"Telegram OpenID configuration could not be parsed. Response: {ResponseBody}",
+				responseBody);
+
+			throw new InvalidOperationException("Telegram повернув некоректну відповідь.", ex);
+		}
 	}
 
 	private async Task<string> ValidateTokenAsync(
@@ -139,19 +169,21 @@ public sealed class TelegramAuthService(
 		OpenIdConfiguration configuration,
 		CancellationToken cancellationToken)
 	{
-		HttpClient httpClient = httpClientFactory.CreateClient();
+		HttpClient httpClient = httpClientFactory.CreateClient(TelegramHttpClientName);
 		using HttpResponseMessage response = await httpClient.GetAsync(configuration.JwksUri, cancellationToken);
+		var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
 		if (!response.IsSuccessStatusCode)
 		{
-			var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+			logger.LogWarning(
+				"Telegram JWKS request failed. Status: {StatusCode}. Response: {ResponseBody}",
+				(int)response.StatusCode,
+				responseBody);
+
 			throw new InvalidOperationException(
 				$"Telegram JWKS request failed with status {(int)response.StatusCode}: {responseBody}");
 		}
 
-		await using Stream responseStream = await response.Content.ReadAsStreamAsync(cancellationToken);
-		using StreamReader reader = new(responseStream, Encoding.UTF8);
-		var jwksJson = await reader.ReadToEndAsync(cancellationToken);
-		JsonWebKeySet jwks = new(jwksJson);
+		JsonWebKeySet jwks = new(responseBody);
 
 		TokenValidationParameters validationParameters = new()
 		{

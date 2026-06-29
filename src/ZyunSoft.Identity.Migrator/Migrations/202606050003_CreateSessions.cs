@@ -23,7 +23,7 @@ public sealed class CreateSessions : Migration
 			.WithColumn("user_id").AsInt64().NotNullable()
 			.WithColumn("project_id").AsInt64().NotNullable()
 			.WithColumn("provider").AsInt64().NotNullable()
-			.WithColumn("fingerprint").AsString(int.MaxValue).NotNullable()
+			.WithColumn("secret_hash").AsString(int.MaxValue).NotNullable()
 			.WithColumn("created_at").AsDateTimeOffset().NotNullable()
 			.WithColumn("expires_at").AsDateTimeOffset().NotNullable();
 
