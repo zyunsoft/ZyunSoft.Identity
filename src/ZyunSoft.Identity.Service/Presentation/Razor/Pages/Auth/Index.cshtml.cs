@@ -133,8 +133,11 @@ public sealed class IndexModel(
 			uuid,
 			async (authFlow, token) =>
 			{
-				if (isAuthenticated && IsServiceProject())
+				if (isAuthenticated
+					&& CurrentProject?.Data.ExternalId.Value == authenticationEnvironmentOptions.Value.ProjectExternalId)
 				{
+					await ReleaseReservedNicknameIfNeededAsync(authFlow, token);
+					await authFlowRepository.DeleteAsync(authFlow.Id, token);
 					return Redirect("/");
 				}
 
@@ -537,10 +540,5 @@ public sealed class IndexModel(
 	{
 		AuthenticateResult authenticateResult = await HttpContext.AuthenticateAsync(AuthenticationDefaults.Scheme);
 		return authenticateResult.Succeeded;
-	}
-
-	private bool IsServiceProject()
-	{
-		return CurrentProject?.Data.ExternalId.Value == authenticationEnvironmentOptions.Value.ProjectExternalId;
 	}
 }
