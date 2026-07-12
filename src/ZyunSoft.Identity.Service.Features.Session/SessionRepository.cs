@@ -1,0 +1,58 @@
+using ZyunSoft.Identity.Service.Features.Session.Exceptions;
+
+namespace ZyunSoft.Identity.Service.Features.Session;
+
+/// <summary>
+/// Репозиторій для керування сесіями.
+/// </summary>
+public abstract class SessionRepository
+{
+	/// <summary>
+	/// Отримує сесію за ідентифікатором.
+	/// </summary>
+	/// <param name="id">Ідентифікатор сесії.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Сесія.</returns>
+	/// <exception cref="SessionNotFoundException">Виникає, коли сесію не знайдено.</exception>
+	public async Task<Session> GetByIdAsync(SessionId id, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(id);
+
+		return await FindByIdAsync(id, cancellationToken)
+			?? throw new SessionNotFoundException();
+	}
+
+	/// <summary>
+	/// Знаходить сесію за ідентифікатором.
+	/// </summary>
+	/// <param name="id">Ідентифікатор сесії.</param>
+	/// <param name="cancellationToken">Токен скасування операції.</param>
+	/// <returns>Сесія або null.</returns>
+	public abstract Task<Session?> FindByIdAsync(SessionId id, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Зберігає дані сесії.
+	/// </summary>
+	/// <param name="data">Дані сесії.</param>
+	/// <param name="id">Ідентифікатор сесії, якщо він уже існує.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Ідентифікатор збереженої сесії.</returns>
+	public abstract Task<SessionId> SaveAsync(
+		SessionData data,
+		SessionId? id = null,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Продовжує сесію на дефолтний термін і зберігає зміни.
+	/// </summary>
+	/// <param name="session">Агрегат сесії.</param>
+	/// <param name="cancellationToken">Токен скасування операції.</param>
+	/// <returns>Завдання продовження сесії.</returns>
+	public async Task RenewAsync(Session session, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(session);
+
+		session.Renew();
+		_ = await SaveAsync(session.Data, session.Id, cancellationToken);
+	}
+}

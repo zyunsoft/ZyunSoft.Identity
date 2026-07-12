@@ -2,29 +2,23 @@
   <PropertyGroup>
     <RootNamespace>ZyunSoft.Identity.Service</RootNamespace>
     <FrontendRoot>$(MSBuildProjectDirectory)\..\..</FrontendRoot>
-    <NoWarn>$(NoWarn);1573</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="AspNetCore.HealthChecks.NpgSql" />
-    <PackageReference Include="AspNetCore.HealthChecks.Rabbitmq" />
-    <PackageReference Include="AspNetCore.HealthChecks.Redis" />
-    <PackageReference Include="Dapper" />
-    <PackageReference Include="FluentValidation" />
-    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
-    <PackageReference Include="Microsoft.IdentityModel.Tokens" />
-    <PackageReference Include="Npgsql" />
-    <PackageReference Include="Polly" />
-    <PackageReference Include="RabbitMQ.Client" />
-    <PackageReference Include="StackExchange.Redis" />
-    <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
     <PackageReference Include="Swashbuckle.AspNetCore" />
     <PackageReference Include="Vite.AspNetCore" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\ZyunSoft.Identity.ApiClient\ZyunSoft.Identity.ApiClient.csproj" />
+    <ProjectReference Include="..\ZyunSoft.Identity.Service.Features.AuthFlow\ZyunSoft.Identity.Service.Features.AuthFlow.csproj" />
+    <ProjectReference Include="..\ZyunSoft.Identity.Service.Features.Project\ZyunSoft.Identity.Service.Features.Project.csproj" />
+    <ProjectReference Include="..\ZyunSoft.Identity.Service.Features.Session\ZyunSoft.Identity.Service.Features.Session.csproj" />
+    <ProjectReference Include="..\ZyunSoft.Identity.Service.Features.User\ZyunSoft.Identity.Service.Features.User.csproj" />
+    <ProjectReference Include="..\ZyunSoft.Identity.Service.Platform\ZyunSoft.Identity.Service.Platform.csproj" />
+    <ProjectReference Include="..\ZyunSoft.Identity.Service.SharedKernel\ZyunSoft.Identity.Service.SharedKernel.csproj" />
+    <ProjectReference Include="..\ZyunSoft.Identity.Service.Workflows\ZyunSoft.Identity.Service.Workflows.csproj" />
   </ItemGroup>
 
   <Target Name="BuildFrontendAssets"

@@ -33,6 +33,14 @@ COPY package.json yarn.lock .yarnrc.yml ./
 COPY src/ZyunSoft.Identity.ApiClient/ZyunSoft.Identity.ApiClient.csproj src/ZyunSoft.Identity.ApiClient/
 COPY src/ZyunSoft.Identity.Migrator/ZyunSoft.Identity.Migrator.csproj src/ZyunSoft.Identity.Migrator/
 COPY src/ZyunSoft.Identity.Service/ZyunSoft.Identity.Service.csproj src/ZyunSoft.Identity.Service/
+COPY src/ZyunSoft.Identity.Service.SharedKernel/ZyunSoft.Identity.Service.SharedKernel.csproj src/ZyunSoft.Identity.Service.SharedKernel/
+COPY src/ZyunSoft.Identity.Service.Platform/ZyunSoft.Identity.Service.Platform.csproj src/ZyunSoft.Identity.Service.Platform/
+COPY src/ZyunSoft.Identity.Service.Features/ZyunSoft.Identity.Service.Features.csproj src/ZyunSoft.Identity.Service.Features/
+COPY src/ZyunSoft.Identity.Service.Features.AuthFlow/ZyunSoft.Identity.Service.Features.AuthFlow.csproj src/ZyunSoft.Identity.Service.Features.AuthFlow/
+COPY src/ZyunSoft.Identity.Service.Features.Session/ZyunSoft.Identity.Service.Features.Session.csproj src/ZyunSoft.Identity.Service.Features.Session/
+COPY src/ZyunSoft.Identity.Service.Features.User/ZyunSoft.Identity.Service.Features.User.csproj src/ZyunSoft.Identity.Service.Features.User/
+COPY src/ZyunSoft.Identity.Service.Features.Project/ZyunSoft.Identity.Service.Features.Project.csproj src/ZyunSoft.Identity.Service.Features.Project/
+COPY src/ZyunSoft.Identity.Service.Workflows/ZyunSoft.Identity.Service.Workflows.csproj src/ZyunSoft.Identity.Service.Workflows/
 RUN dotnet restore ZyunSoft.Identity.sln
 RUN yarn install --immutable
 

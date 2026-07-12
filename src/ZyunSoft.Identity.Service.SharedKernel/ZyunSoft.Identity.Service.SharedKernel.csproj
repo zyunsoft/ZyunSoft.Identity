@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>ZyunSoft.Identity.Service.SharedKernel</RootNamespace>
+  </PropertyGroup>
+</Project>

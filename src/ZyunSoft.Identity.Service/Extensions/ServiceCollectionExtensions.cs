@@ -1,6 +1,6 @@
-using ZyunSoft.Identity.Service.Application.Extensions;
-using ZyunSoft.Identity.Service.Infrastructure.Extensions;
-using ZyunSoft.Identity.Service.Presentation.Extensions;
+using ZyunSoft.Identity.Service.Localization.Extensions;
+using ZyunSoft.Identity.Service.Platform.Extensions;
+using ZyunSoft.Identity.Service.Razor.Extensions;
 
 namespace ZyunSoft.Identity.Service.Extensions;
 
@@ -18,8 +18,9 @@ public static class ServiceCollectionExtensions
 	public static IServiceCollection AddIdentityServiceDependencies(this IServiceCollection services, IConfiguration configuration)
 	{
 		return services
-			.AddApplicationDependencies()
-			.AddInfrastructureDependencies(configuration)
-			.AddPresentationDependencies();
+			.AddFeaturesDependencies(configuration)
+			.AddPlatformDependencies(configuration)
+			.AddPresentationLocalizationDependencies()
+			.AddPresentationRazorDependencies(configuration);
 	}
 }

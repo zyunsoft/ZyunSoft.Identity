@@ -1,0 +1,41 @@
+using ZyunSoft.Identity.Service.SharedKernel.Enums;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.UserId;
+
+namespace ZyunSoft.Identity.Service.Features.User.ExternalAccount;
+
+/// <summary>
+/// Зовнішній акаунт користувача.
+/// </summary>
+public sealed class UserExternalAccount
+{
+	/// <summary>
+	/// Ідентифікатор користувача.
+	/// </summary>
+	public UserId UserId { get; }
+
+	/// <summary>
+	/// Значення зовнішнього акаунта.
+	/// </summary>
+	public ProviderIdentity ProviderIdentity { get; }
+
+	internal UserExternalAccount(UserId userId, ProviderIdentity providerIdentity)
+	{
+		ArgumentNullException.ThrowIfNull(userId);
+		ArgumentNullException.ThrowIfNull(providerIdentity);
+
+		UserId = userId;
+		ProviderIdentity = providerIdentity;
+	}
+
+	/// <summary>
+	/// Перевіряє, чи збігається провайдер та його ідентифікатор.
+	/// </summary>
+	/// <param name="provider">Провайдер зовнішнього акаунта.</param>
+	/// <param name="providerId">Ідентифікатор користувача у провайдера.</param>
+	/// <returns>True, якщо провайдер збігається.</returns>
+	public bool MatchesProvider(Provider provider, string providerId)
+	{
+		return ProviderIdentity.MatchesProvider(provider, providerId);
+	}
+}

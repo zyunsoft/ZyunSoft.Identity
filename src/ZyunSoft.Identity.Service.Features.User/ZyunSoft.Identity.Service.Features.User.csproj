@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>ZyunSoft.Identity.Service.Features.User</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="StackExchange.Redis" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZyunSoft.Identity.ApiClient\ZyunSoft.Identity.ApiClient.csproj" />
+    <ProjectReference Include="..\ZyunSoft.Identity.Service.Platform\ZyunSoft.Identity.Service.Platform.csproj" />
+    <ProjectReference Include="..\ZyunSoft.Identity.Service.SharedKernel\ZyunSoft.Identity.Service.SharedKernel.csproj" />
+  </ItemGroup>
+</Project>

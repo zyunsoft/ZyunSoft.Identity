@@ -1,0 +1,85 @@
+@model ZyunSoft.Identity.Service.Razor.Pages.Auth.IndexModel
+
+<div class="@(Model.FlowType == AuthFlowState.LinkRequired ? "ui-choice-list" : "ui-choice-grid")">
+    @foreach (var method in Model.SignInMethods.Where(method => Model.FlowType != AuthFlowState.LinkRequired || method.IsRequired))
+    {
+        var optionIconClass = method.Name == "Discord"
+            ? "ui-choice-icon ui-choice-icon--discord"
+            : method.Name == "Telegram"
+                ? "ui-choice-icon ui-choice-icon--telegram"
+                : "ui-choice-icon ui-choice-icon--google";
+        var optionMarkClass = method.Name == "Discord"
+            ? "ui-choice-icon-mark ui-choice-icon-mark--discord"
+            : "ui-choice-icon-mark";
+
+        if (Model.FlowType == AuthFlowState.LinkRequired)
+        {
+            <div class="ui-choice-card ui-choice-card--stacked @(method.IsConnected ? "border-emerald-400/20 bg-emerald-500/5" : "border-white/10 bg-white/5")">
+                <span class="ui-choice-main">
+                    <span class="@optionIconClass">
+                        <iconify-icon icon="@method.Icon" class="@optionMarkClass"></iconify-icon>
+                    </span>
+                    <span class="ui-choice-copy">
+                        <span class="ui-choice-title">@method.Name</span>
+                        <span class="ui-choice-description">@method.Description</span>
+                    </span>
+                </span>
+
+                <span class="ui-choice-side">
+                    @if (method.IsConnected)
+                    {
+                        <span class="ui-choice-status">Підключено</span>
+                    }
+                    else
+                    {
+                        @if (!string.IsNullOrWhiteSpace(method.Url))
+                        {
+                            <a href="@method.Url" class="ui-choice-action">
+                                <iconify-icon icon="mdi:link-variant" class="ui-choice-action-icon"></iconify-icon>
+                                <span>Підключити</span>
+                            </a>
+                        }
+                        else
+                        {
+                            <button type="button" class="ui-choice-action">
+                                <iconify-icon icon="mdi:link-variant" class="ui-choice-action-icon"></iconify-icon>
+                                <span>Підключити</span>
+                            </button>
+                        }
+                    }
+                </span>
+            </div>
+        }
+        else
+        {
+            if (!string.IsNullOrWhiteSpace(method.Url))
+            {
+                <a href="@method.Url" class="ui-choice-card">
+                    <span class="ui-choice-main">
+                        <span class="@optionIconClass">
+                            <iconify-icon icon="@method.Icon" class="@optionMarkClass"></iconify-icon>
+                        </span>
+                        <span class="ui-choice-copy">
+                            <span class="ui-choice-title">@method.Name</span>
+                            <span class="ui-choice-description">@method.Description</span>
+                        </span>
+                    </span>
+                </a>
+            }
+            else
+            {
+                <button type="button" class="ui-choice-card">
+                    <span class="ui-choice-main">
+                        <span class="@optionIconClass">
+                            <iconify-icon icon="@method.Icon" class="@optionMarkClass"></iconify-icon>
+                        </span>
+                        <span class="ui-choice-copy">
+                            <span class="ui-choice-title">@method.Name</span>
+                            <span class="ui-choice-description">@method.Description</span>
+                        </span>
+                    </span>
+                </button>
+            }
+        }
+    }
+</div>

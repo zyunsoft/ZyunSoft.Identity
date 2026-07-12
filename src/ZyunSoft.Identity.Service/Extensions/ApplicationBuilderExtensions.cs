@@ -1,4 +1,4 @@
-using ZyunSoft.Identity.Service.Infrastructure.Extensions;
+using ZyunSoft.Identity.Service.Platform.Extensions;
 
 namespace ZyunSoft.Identity.Service.Extensions;
 

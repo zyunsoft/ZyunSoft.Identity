@@ -13,7 +13,7 @@ builder.Services.AddHttpClient();
 builder.Services.AddRazorPages()
 	.AddRazorPagesOptions(options =>
 	{
-		options.RootDirectory = "/Presentation/Razor/Pages";
+		options.RootDirectory = "/Razor/Pages";
 	});
 
 builder.Services.AddEndpointsApiExplorer();

@@ -11,6 +11,20 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZyunSoft.Identity.ApiClient
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZyunSoft.Identity.Migrator", "src\ZyunSoft.Identity.Migrator\ZyunSoft.Identity.Migrator.csproj", "{6AFF6C71-56B0-45C7-82E2-3FC00D4E8535}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZyunSoft.Identity.Service.SharedKernel", "src\ZyunSoft.Identity.Service.SharedKernel\ZyunSoft.Identity.Service.SharedKernel.csproj", "{14ACBC2A-4E11-4ACB-8000-000000000001}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZyunSoft.Identity.Service.Platform", "src\ZyunSoft.Identity.Service.Platform\ZyunSoft.Identity.Service.Platform.csproj", "{14ACBC2A-4E11-4ACB-8000-000000000002}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZyunSoft.Identity.Service.Features.AuthFlow", "src\ZyunSoft.Identity.Service.Features.AuthFlow\ZyunSoft.Identity.Service.Features.AuthFlow.csproj", "{14ACBC2A-4E11-4ACB-8000-000000000004}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZyunSoft.Identity.Service.Features.Session", "src\ZyunSoft.Identity.Service.Features.Session\ZyunSoft.Identity.Service.Features.Session.csproj", "{14ACBC2A-4E11-4ACB-8000-000000000005}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZyunSoft.Identity.Service.Features.User", "src\ZyunSoft.Identity.Service.Features.User\ZyunSoft.Identity.Service.Features.User.csproj", "{14ACBC2A-4E11-4ACB-8000-000000000006}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZyunSoft.Identity.Service.Features.Project", "src\ZyunSoft.Identity.Service.Features.Project\ZyunSoft.Identity.Service.Features.Project.csproj", "{14ACBC2A-4E11-4ACB-8000-000000000007}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ZyunSoft.Identity.Service.Workflows", "src\ZyunSoft.Identity.Service.Workflows\ZyunSoft.Identity.Service.Workflows.csproj", "{14ACBC2A-4E11-4ACB-8000-000000000008}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -57,6 +71,34 @@ Global
 		{6AFF6C71-56B0-45C7-82E2-3FC00D4E8535}.Release|x64.Build.0 = Release|Any CPU
 		{6AFF6C71-56B0-45C7-82E2-3FC00D4E8535}.Release|x86.ActiveCfg = Release|Any CPU
 		{6AFF6C71-56B0-45C7-82E2-3FC00D4E8535}.Release|x86.Build.0 = Release|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000001}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000001}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000001}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000001}.Release|Any CPU.Build.0 = Release|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000002}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000002}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000002}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000002}.Release|Any CPU.Build.0 = Release|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000004}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000004}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000004}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000004}.Release|Any CPU.Build.0 = Release|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000005}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000005}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000005}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000005}.Release|Any CPU.Build.0 = Release|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000006}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000006}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000006}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000006}.Release|Any CPU.Build.0 = Release|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000007}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000007}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000007}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000007}.Release|Any CPU.Build.0 = Release|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000008}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000008}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000008}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{14ACBC2A-4E11-4ACB-8000-000000000008}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -65,5 +107,12 @@ Global
 		{7AAD782D-D025-4CF5-B4C9-8F85652DEE07} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{B6B32BD2-CEF9-4DD6-9986-F73D04FB1898} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{6AFF6C71-56B0-45C7-82E2-3FC00D4E8535} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{14ACBC2A-4E11-4ACB-8000-000000000001} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{14ACBC2A-4E11-4ACB-8000-000000000002} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{14ACBC2A-4E11-4ACB-8000-000000000004} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{14ACBC2A-4E11-4ACB-8000-000000000005} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{14ACBC2A-4E11-4ACB-8000-000000000006} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{14ACBC2A-4E11-4ACB-8000-000000000007} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{14ACBC2A-4E11-4ACB-8000-000000000008} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

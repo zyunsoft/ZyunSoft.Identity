@@ -1,0 +1,58 @@
+using ZyunSoft.Identity.Service.SharedKernel.Enums;
+using ZyunSoft.Identity.Service.SharedKernel.Helpers;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity.Exceptions;
+
+namespace ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
+
+/// <summary>
+/// Ідентичність зовнішнього акаунта.
+/// </summary>
+public sealed record ProviderIdentity
+{
+	/// <summary>
+	/// Провайдер.
+	/// </summary>
+	public Provider Provider { get; }
+
+	/// <summary>
+	/// Ідентифікатор користувача у провайдера.
+	/// </summary>
+	public string ProviderId { get; }
+
+	/// <summary>
+	/// Створює provider identity.
+	/// </summary>
+	/// <param name="provider">Провайдер.</param>
+	/// <param name="providerId">Ідентифікатор у провайдера.</param>
+	public ProviderIdentity(Provider provider, string providerId)
+	{
+		if (!FlagsHelper.IsSingleFlag(provider))
+		{
+			throw new ProviderIdentityInvalidException();
+		}
+
+		if (string.IsNullOrWhiteSpace(providerId))
+		{
+			throw new ProviderIdentityProviderIdEmptyException();
+		}
+
+		Provider = provider;
+		ProviderId = providerId.Trim();
+	}
+
+	/// <summary>
+	/// Перевіряє збіг provider identity.
+	/// </summary>
+	public bool MatchesProvider(Provider provider, string providerId)
+	{
+		return Provider == provider && string.Equals(ProviderId, providerId.Trim(), StringComparison.Ordinal);
+	}
+
+	/// <summary>
+	/// Повертає текстове представлення provider identity.
+	/// </summary>
+	public override string ToString()
+	{
+		return $"{Provider}:{ProviderId}";
+	}
+}

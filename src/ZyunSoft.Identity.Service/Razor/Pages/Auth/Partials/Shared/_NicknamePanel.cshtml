@@ -1,0 +1,12 @@
+@model ZyunSoft.Identity.Service.Razor.Pages.Auth.IndexModel
+
+@{
+    var currentNickname = Model.Nickname ?? "zyunsoft";
+}
+
+<div class="ui-note ui-block">
+    <div class="ui-block__header">
+        <p class="ui-block__title">Псевдонім</p>
+        <p class="ui-value">@currentNickname</p>
+    </div>
+</div>

@@ -1,0 +1,8 @@
+@page "/api/webhook/discord"
+@model ZyunSoft.Identity.Service.Razor.Pages.Api.Webhook.Discord.IndexModel
+@{
+    ViewData["Title"] = "Discord callback";
+    ViewData["WebhookProviderName"] = "Discord";
+}
+
+<partial name="../Partials/_WebhookCallback" model="Model" />

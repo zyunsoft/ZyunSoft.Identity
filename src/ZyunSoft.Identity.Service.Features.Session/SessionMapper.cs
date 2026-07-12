@@ -1,0 +1,28 @@
+using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
+
+namespace ZyunSoft.Identity.Service.Features.Session;
+
+/// <summary>
+/// Мапер сесій.
+/// </summary>
+internal static class SessionMapper
+{
+	/// <summary>
+	/// Перетворює агрегат у DTO.
+	/// </summary>
+	/// <param name="session">Агрегат сесії.</param>
+	/// <returns>DTO сесії.</returns>
+	internal static SessionDto ToDto(Session session)
+	{
+		ArgumentNullException.ThrowIfNull(session);
+
+		return new SessionDto(
+			session.Id.Value,
+			session.Data.UserId.Value,
+			session.Data.ProjectId.Value,
+			(long)session.Data.Provider,
+			session.Data.SecretHash.Value,
+			session.Data.CreatedAt,
+			session.Data.ExpiresAt);
+	}
+}

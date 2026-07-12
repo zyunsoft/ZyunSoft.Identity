@@ -1,0 +1,37 @@
+@model ZyunSoft.Identity.Service.Razor.Pages.Auth.IndexModel
+
+@{
+    ViewData["FlowPill"] = "Реєстрація";
+    ViewData["FlowTitle"] = "Завершення реєстрації";
+    ViewData["FlowDescription"] = "Оберіть спосіб входу, щоб завершити створення облікового запису.";
+    ViewData["NicknameActionLabel"] = "Змінити псевдонім";
+}
+
+<div class="ui-card ui-card--compact">
+    <div class="ui-stack ui-stack--roomy">
+        <partial name="Partials/Shared/_FlowHeader" />
+        <partial name="Partials/Shared/_NicknamePanel" />
+
+        <div class="ui-card ui-card--compact ui-block ui-block--spacious">
+            <div class="ui-block__header">
+                <p class="ui-block__title">Способи входу</p>
+                <p class="ui-block__text">Оберіть потрібний спосіб входу для завершення реєстрації.</p>
+            </div>
+
+            <partial name="Partials/Shared/_ProviderList" model="Model" />
+
+            <div class="ui-block__actions">
+                <form method="post" asp-page-handler="ReturnToAuthentication">
+                    @if (Model.Uuid.HasValue)
+                    {
+                        <input type="hidden" name="uuid" value="@Model.Uuid.Value" />
+                    }
+
+                    <button type="submit" class="ui-button">
+                        Скасувати
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

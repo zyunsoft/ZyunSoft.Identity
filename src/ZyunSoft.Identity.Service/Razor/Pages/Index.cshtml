@@ -1,0 +1,20 @@
+@page
+@model ZyunSoft.Identity.Service.Razor.Pages.IndexModel
+@{
+	ViewData["Title"] = "Home";
+}
+
+<section class="ui-card ui-stack ui-stack--spacious">
+	<div class="ui-hero">
+		<span class="ui-badge">Сервіс</span>
+		<h1 class="ui-hero-title">ZyunSoft Identity</h1>
+		<p class="ui-context-text">
+			Головна сторінка сервісу ідентифікації. Тут буде опис можливостей, сценарії входу та інструкції для інтеграції.
+		</p>
+	</div>
+
+	<div class="ui-note">
+		<p class="ui-label">Client IP</p>
+		<p class="ui-value text-lg font-mono normal-case tracking-normal">@Model.ClientIpAddress</p>
+	</div>
+</section>

@@ -1,0 +1,25 @@
+namespace ZyunSoft.Identity.Service.SharedKernel.Enums;
+
+/// <summary>
+/// Провайдер аутентифікації користувача.
+/// </summary>
+[Flags]
+public enum Provider : long
+{
+	/// <summary>
+	/// Немає провайдера.
+	/// </summary>
+	None = 0,
+	/// <summary>
+	/// Провайдер для аутентифікації через Discord.
+	/// </summary>
+	Discord = 1 << 0,
+	/// <summary>
+	/// Провайдер для аутентифікації через Telegram.
+	/// </summary>
+	Telegram = 1 << 1,
+	/// <summary>
+	/// Провайдер для аутентифікації через Google.
+	/// </summary>
+	Google = 1 << 2,
+}

@@ -1,0 +1,24 @@
+@model ZyunSoft.Identity.Service.Razor.Pages.Auth.IndexModel
+
+@{
+    var currentNickname = Model.Nickname ?? "zyunsoft";
+    ViewData["FlowPill"] = "Стан доступу";
+    ViewData["FlowTitle"] = "Потрібно підключити спосіб входу";
+    ViewData["FlowDescription"] = "Для цього проєкту доступні лише обов’язкові способи входу. Підключіть їх, щоб продовжити.";
+}
+
+<div class="ui-card ui-card--compact">
+    <div class="ui-stack ui-stack--roomy">
+        <partial name="Partials/Shared/_FlowHeader" />
+        <partial name="Partials/Shared/_NicknamePanel" />
+
+        <div class="ui-card ui-card--compact ui-block ui-block--spacious">
+            <div class="ui-block__header">
+                <p class="ui-block__title">Способи входу</p>
+                <p class="ui-block__text">Підключіть потрібні способи входу, щоб продовжити.</p>
+            </div>
+
+            <partial name="Partials/Shared/_ProviderList" model="Model" />
+        </div>
+    </div>
+</div>

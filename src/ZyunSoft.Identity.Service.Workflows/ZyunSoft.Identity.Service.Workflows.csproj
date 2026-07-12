@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>ZyunSoft.Identity.Service</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZyunSoft.Identity.Service.Features.AuthFlow\ZyunSoft.Identity.Service.Features.AuthFlow.csproj" />
+    <ProjectReference Include="..\ZyunSoft.Identity.Service.Features.Session\ZyunSoft.Identity.Service.Features.Session.csproj" />
+    <ProjectReference Include="..\ZyunSoft.Identity.Service.Features.User\ZyunSoft.Identity.Service.Features.User.csproj" />
+    <ProjectReference Include="..\ZyunSoft.Identity.Service.Features.Project\ZyunSoft.Identity.Service.Features.Project.csproj" />
+  </ItemGroup>
+</Project>
