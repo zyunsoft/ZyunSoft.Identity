@@ -1,3 +1,7 @@
+using ZyunSoft.Identity.Service.Features.AuthFlow.Extensions;
+using ZyunSoft.Identity.Service.Features.Project.Extensions;
+using ZyunSoft.Identity.Service.Features.Session.Extensions;
+using ZyunSoft.Identity.Service.Features.User.Extensions;
 using ZyunSoft.Identity.Service.Localization.Extensions;
 using ZyunSoft.Identity.Service.Platform.Extensions;
 using ZyunSoft.Identity.Service.Razor.Extensions;
@@ -17,10 +21,22 @@ public static class ServiceCollectionExtensions
 	/// <returns>Оновлена колекція сервісів.</returns>
 	public static IServiceCollection AddIdentityServiceDependencies(this IServiceCollection services, IConfiguration configuration)
 	{
-		return services
-			.AddFeaturesDependencies(configuration)
+		return AddFeaturesDependencies(services, configuration)
 			.AddPlatformDependencies(configuration)
 			.AddPresentationLocalizationDependencies()
 			.AddPresentationRazorDependencies(configuration);
+	}
+
+	private static IServiceCollection AddFeaturesDependencies(IServiceCollection services, IConfiguration configuration)
+	{
+		ArgumentNullException.ThrowIfNull(services);
+		ArgumentNullException.ThrowIfNull(configuration);
+
+		_ = services.AddAuthFlowDependencies(configuration);
+		_ = services.AddSessionDependencies();
+		_ = services.AddUserDependencies();
+		_ = services.AddProjectDependencies();
+
+		return services;
 	}
 }
