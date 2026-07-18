@@ -3,6 +3,6 @@ using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 namespace ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 
 /// <summary>
-/// Виняток для простроченого auth flow.
+/// Виникає, коли auth flow прострочений.
 /// </summary>
 public sealed class AuthFlowExpiredException : DomainException;

@@ -35,7 +35,6 @@ COPY src/ZyunSoft.Identity.Migrator/ZyunSoft.Identity.Migrator.csproj src/ZyunSo
 COPY src/ZyunSoft.Identity.Service/ZyunSoft.Identity.Service.csproj src/ZyunSoft.Identity.Service/
 COPY src/ZyunSoft.Identity.Service.SharedKernel/ZyunSoft.Identity.Service.SharedKernel.csproj src/ZyunSoft.Identity.Service.SharedKernel/
 COPY src/ZyunSoft.Identity.Service.Platform/ZyunSoft.Identity.Service.Platform.csproj src/ZyunSoft.Identity.Service.Platform/
-COPY src/ZyunSoft.Identity.Service.Features/ZyunSoft.Identity.Service.Features.csproj src/ZyunSoft.Identity.Service.Features/
 COPY src/ZyunSoft.Identity.Service.Features.AuthFlow/ZyunSoft.Identity.Service.Features.AuthFlow.csproj src/ZyunSoft.Identity.Service.Features.AuthFlow/
 COPY src/ZyunSoft.Identity.Service.Features.Session/ZyunSoft.Identity.Service.Features.Session.csproj src/ZyunSoft.Identity.Service.Features.Session/
 COPY src/ZyunSoft.Identity.Service.Features.User/ZyunSoft.Identity.Service.Features.User.csproj src/ZyunSoft.Identity.Service.Features.User/

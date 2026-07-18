@@ -1,219 +1,240 @@
-using ZyunSoft.Identity.Service.Features.AuthFlow.Enums;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
-using ZyunSoft.Identity.Service.Features.AuthFlow.Secret;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.Registration;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProjectId;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.UserId;
 
 namespace ZyunSoft.Identity.Service.Features.AuthFlow;
 
 /// <summary>
-/// Агрегат auth flow.
+/// Агрегат auth flow з типізованим поточним кроком.
 /// </summary>
 public sealed class AuthFlow
 {
 	private const int InitialLifetimeMinutes = 15;
+	private const int MaximumLifetimeMinutes = 30;
 
-	/// <summary>
-	/// Ідентифікатор auth flow.
-	/// </summary>
-	public AuthFlowId Id { get; }
-
-	/// <summary>
-	/// Всі дані auth flow.
-	/// </summary>
-	public AuthFlowData Data { get; }
-
-	internal AuthFlow(AuthFlowId id, AuthFlowData data)
+	private AuthFlow(
+		AuthFlowId id,
+		ProjectId projectId,
+		IpAddress ipAddress,
+		AuthFlowSecret secret,
+		DateTimeOffset createdAt,
+		DateTimeOffset expiresAt,
+		AuthFlowStep step)
 	{
 		ArgumentNullException.ThrowIfNull(id);
-		ArgumentNullException.ThrowIfNull(data);
+		ArgumentNullException.ThrowIfNull(projectId);
+		ArgumentNullException.ThrowIfNull(ipAddress);
+		ArgumentNullException.ThrowIfNull(secret);
+		ArgumentNullException.ThrowIfNull(step);
+
+		if (expiresAt <= createdAt)
+		{
+			throw new ArgumentException("Expiration must be after creation.", nameof(expiresAt));
+		}
 
 		Id = id;
-		Data = data;
+		ProjectId = projectId;
+		IpAddress = ipAddress;
+		Secret = secret;
+		CreatedAt = createdAt;
+		ExpiresAt = expiresAt;
+		Step = step;
 	}
 
-	/// <summary>
-	/// Створює auth flow аутентифікації.
-	/// </summary>
+	/// <summary>Ідентифікатор flow.</summary>
+	public AuthFlowId Id { get; }
+
+	/// <summary>Ідентифікатор проєкту.</summary>
+	public ProjectId ProjectId { get; }
+
+	/// <summary>IP-адреса, з якої розпочато flow.</summary>
+	public IpAddress IpAddress { get; }
+
+	/// <summary>Секрет flow.</summary>
+	public AuthFlowSecret Secret { get; }
+
+	/// <summary>Час створення flow.</summary>
+	public DateTimeOffset CreatedAt { get; }
+
+	/// <summary>Час завершення дії flow.</summary>
+	public DateTimeOffset ExpiresAt { get; private set; }
+
+	/// <summary>Типізований поточний крок flow.</summary>
+	public AuthFlowStep Step { get; private set; }
+
+	internal static AuthFlow Restore(
+		AuthFlowId id,
+		ProjectId projectId,
+		IpAddress ipAddress,
+		AuthFlowSecret secret,
+		DateTimeOffset createdAt,
+		DateTimeOffset expiresAt,
+		AuthFlowStep step)
+	{
+		return new AuthFlow(id, projectId, ipAddress, secret, createdAt, expiresAt, step);
+	}
+
+	/// <summary>Створює flow автентифікації.</summary>
 	public static AuthFlow CreateAuthentication(
 		ProjectId projectId,
 		IpAddress ipAddress,
-		ProviderIdentity? providerIdentity = null)
+		DateTimeOffset? createdAt = null)
 	{
-		DateTimeOffset createdAt = DateTimeOffset.UtcNow;
+		DateTimeOffset actualCreatedAt = createdAt ?? DateTimeOffset.UtcNow;
 
-		return new AuthFlow(
-			AuthFlowId.NewId(),
-			new AuthFlowData(
-				projectId,
-				ipAddress,
-				AuthFlowType.Authentication,
-				AuthFlowStatus.Pending,
-				AuthFlowSecret.NewSecret(),
-				providerIdentity,
-				null,
-				null,
-				createdAt,
-				createdAt.AddMinutes(InitialLifetimeMinutes)));
+		return Create(
+			projectId,
+			ipAddress,
+			new AuthenticationStep(),
+			actualCreatedAt);
 	}
 
-	/// <summary>
-	/// Створює auth flow реєстрації.
-	/// </summary>
+	/// <summary>Створює flow реєстрації.</summary>
 	public static AuthFlow CreateRegistration(
 		ProjectId projectId,
 		IpAddress ipAddress,
 		Nickname nickname,
-		ProviderIdentity? providerIdentity = null)
+		DateTimeOffset? createdAt = null)
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
+		DateTimeOffset actualCreatedAt = createdAt ?? DateTimeOffset.UtcNow;
 
-		DateTimeOffset createdAt = DateTimeOffset.UtcNow;
-
-		return new AuthFlow(
-			AuthFlowId.NewId(),
-			new AuthFlowData(
-				projectId,
-				ipAddress,
-				AuthFlowType.Registration,
-				AuthFlowStatus.Pending,
-				AuthFlowSecret.NewSecret(),
-				providerIdentity,
-				null,
-				nickname,
-				createdAt,
-				createdAt.AddMinutes(InitialLifetimeMinutes)));
+		return Create(
+			projectId,
+			ipAddress,
+			new RegistrationStep(new RegistrationStepData(nickname)),
+			actualCreatedAt);
 	}
 
-	/// <summary>
-	/// Створює auth flow додавання провайдера.
-	/// </summary>
+	/// <summary>Створює flow додавання провайдера.</summary>
 	public static AuthFlow CreateAddProvider(
 		ProjectId projectId,
 		IpAddress ipAddress,
 		UserId userId,
-		ProviderIdentity? providerIdentity = null)
+		DateTimeOffset? createdAt = null)
 	{
 		ArgumentNullException.ThrowIfNull(userId);
+		DateTimeOffset actualCreatedAt = createdAt ?? DateTimeOffset.UtcNow;
 
-		DateTimeOffset createdAt = DateTimeOffset.UtcNow;
-
-		return new AuthFlow(
-			AuthFlowId.NewId(),
-			new AuthFlowData(
-				projectId,
-				ipAddress,
-				AuthFlowType.AddProvider,
-				AuthFlowStatus.Pending,
-				AuthFlowSecret.NewSecret(),
-				providerIdentity,
-				userId,
-				null,
-				createdAt,
-				createdAt.AddMinutes(InitialLifetimeMinutes)));
+		return Create(
+			projectId,
+			ipAddress,
+			new AddProviderStep(new AddProviderStepData(userId)),
+			actualCreatedAt);
 	}
 
-	/// <summary>
-	/// Завершує auth flow успішно.
-	/// </summary>
-	public void CompleteSuccess(UserId userId, ProviderIdentity providerIdentity)
-	{
-		ArgumentNullException.ThrowIfNull(userId);
-		ArgumentNullException.ThrowIfNull(providerIdentity);
-
-		Data.ProviderIdentity = providerIdentity;
-		Data.UserId = userId;
-		Renew();
-		Data.Status = AuthFlowStatus.Succeeded;
-	}
-
-	/// <summary>
-	/// Підтверджує успішний auth flow.
-	/// </summary>
-	public void Confirm()
-	{
-		if (Data.Status != AuthFlowStatus.Succeeded)
-		{
-			throw new AuthFlowInvalidStateException();
-		}
-
-		Data.Status = AuthFlowStatus.Confirmed;
-	}
-
-	/// <summary>
-	/// Скасовує auth flow.
-	/// </summary>
-	public void Cancel()
-	{
-		Data.Status = AuthFlowStatus.Cancelled;
-	}
-
-	/// <summary>
-	/// Перевіряє, чи flow можна завершити в очікуваному типі.
-	/// </summary>
-	public bool CanComplete(AuthFlowType expectedType)
-	{
-		return Data.Status is AuthFlowStatus.Pending
-			&& Data.Type == expectedType;
-	}
-
-	/// <summary>
-	/// Перемикає flow в режим аутентифікації.
-	/// </summary>
-	public void PrepareAuthentication()
-	{
-		Data.Type = AuthFlowType.Authentication;
-		Data.Status = AuthFlowStatus.Pending;
-		Data.ProviderIdentity = null;
-		Data.UserId = null;
-		Data.Nickname = null;
-	}
-
-	/// <summary>
-	/// Перемикає flow в режим реєстрації.
-	/// </summary>
-	public void PrepareRegistration(Nickname nickname)
+	/// <summary>Переходить до кроку реєстрації.</summary>
+	public void StartRegistration(Nickname nickname)
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
-
-		Data.Type = AuthFlowType.Registration;
-		Data.Status = AuthFlowStatus.Pending;
-		Data.ProviderIdentity = null;
-		Data.UserId = null;
-		Data.Nickname = nickname;
+		_ = EnsureStep<AuthenticationStep>();
+		Step = new RegistrationStep(new RegistrationStepData(nickname));
 	}
 
-	/// <summary>
-	/// Перемикає flow в режим додавання провайдера.
-	/// </summary>
-	public void PrepareAddProvider(UserId userId, ProviderIdentity providerIdentity)
+	/// <summary>Повертається до кроку автентифікації.</summary>
+	public void StartAuthentication()
+	{
+		_ = EnsureStep<RegistrationStep>();
+		Step = new AuthenticationStep();
+	}
+
+	/// <summary>Переходить до кроку додавання провайдера.</summary>
+	public void StartAddProvider(UserId userId)
+	{
+		ArgumentNullException.ThrowIfNull(userId);
+		_ = EnsureStep<AuthenticationConfirmationStep>();
+		Step = new AddProviderStep(new AddProviderStepData(userId));
+	}
+
+	/// <summary>Фіксує результат автентифікації та переводить flow на підтвердження.</summary>
+	public void CompleteAuthentication(UserId userId, ProviderIdentity providerIdentity)
 	{
 		ArgumentNullException.ThrowIfNull(userId);
 		ArgumentNullException.ThrowIfNull(providerIdentity);
-
-		Data.Type = AuthFlowType.AddProvider;
-		Data.Status = AuthFlowStatus.Pending;
-		Data.ProviderIdentity = providerIdentity;
-		Data.UserId = userId;
-		Data.Nickname = null;
+		_ = EnsureStep<AuthenticationStep>();
+		Step = new AuthenticationConfirmationStep(userId, providerIdentity);
 	}
 
-	/// <summary>
-	/// Продовжує auth flow на 15 хвилин, але не більше ніж на 30 хвилин від створення.
-	/// </summary>
-	public void Renew()
+	/// <summary>Фіксує результат реєстрації та переводить flow на підтвердження.</summary>
+	public void CompleteRegistration(UserId userId, ProviderIdentity providerIdentity)
 	{
-		if (DateTimeOffset.UtcNow >= Data.ExpiresAt)
+		ArgumentNullException.ThrowIfNull(userId);
+		ArgumentNullException.ThrowIfNull(providerIdentity);
+		RegistrationStep step = EnsureStep<RegistrationStep>();
+		Step = new RegistrationConfirmationStep(userId, step.Data.Nickname, providerIdentity);
+	}
+
+	/// <summary>Фіксує результат додавання провайдера та переводить flow на підтвердження.</summary>
+	public void CompleteAddProvider(ProviderIdentity providerIdentity)
+	{
+		ArgumentNullException.ThrowIfNull(providerIdentity);
+		AddProviderStep step = EnsureStep<AddProviderStep>();
+		Step = new AddProviderConfirmationStep(step.Data.UserId, providerIdentity);
+	}
+
+	/// <summary>Підтверджує результат поточного кроку.</summary>
+	public void Confirm()
+	{
+		Step = Step switch
 		{
-			Data.Status = AuthFlowStatus.Expired;
+			AuthenticationConfirmationStep confirmation => new ConfirmedStep(confirmation.UserId, confirmation.ProviderIdentity),
+			RegistrationConfirmationStep confirmation => new ConfirmedStep(confirmation.UserId, confirmation.ProviderIdentity),
+			AddProviderConfirmationStep confirmation => new ConfirmedStep(confirmation.UserId, confirmation.ProviderIdentity),
+			_ => throw new AuthFlowInvalidTransitionException()
+		};
+	}
+
+	/// <summary>Скасовує flow.</summary>
+	public void Cancel()
+	{
+		if (Step is ConfirmedStep or CancelledStep or ExpiredStep)
+		{
+			throw new AuthFlowInvalidTransitionException();
+		}
+
+		Step = new CancelledStep();
+	}
+
+	/// <summary>Продовжує flow у межах максимальної тривалості.</summary>
+	public void Renew(DateTimeOffset? now = null)
+	{
+		DateTimeOffset actualNow = now ?? DateTimeOffset.UtcNow;
+		if (actualNow >= ExpiresAt)
+		{
+			Step = new ExpiredStep();
 			throw new AuthFlowExpiredException();
 		}
 
-		DateTimeOffset renewedExpiresAt = DateTimeOffset.UtcNow.AddMinutes(InitialLifetimeMinutes);
-		DateTimeOffset maxExpiresAt = Data.CreatedAt.AddMinutes(30);
-		Data.ExpiresAt = renewedExpiresAt < maxExpiresAt ? renewedExpiresAt : maxExpiresAt;
+		DateTimeOffset maximumExpiresAt = CreatedAt.AddMinutes(MaximumLifetimeMinutes);
+		DateTimeOffset renewedExpiresAt = actualNow.AddMinutes(InitialLifetimeMinutes);
+		ExpiresAt = renewedExpiresAt < maximumExpiresAt ? renewedExpiresAt : maximumExpiresAt;
+	}
+
+	private static AuthFlow Create(
+		ProjectId projectId,
+		IpAddress ipAddress,
+		AuthFlowStep step,
+		DateTimeOffset createdAt)
+	{
+		return new AuthFlow(
+			AuthFlowId.NewId(),
+			projectId,
+			ipAddress,
+			AuthFlowSecret.NewSecret(),
+			createdAt,
+			createdAt.AddMinutes(InitialLifetimeMinutes),
+			step);
+	}
+
+	private TStep EnsureStep<TStep>()
+		where TStep : AuthFlowStep
+	{
+		return Step as TStep
+			?? throw new AuthFlowInvalidTransitionException();
 	}
 }

@@ -1,5 +1,4 @@
 using ZyunSoft.Identity.Service.Razor.Services.ClientIpAddress.Extensions;
-using ZyunSoft.Identity.Service.Razor.Services.SignInMethod.Extensions;
 
 namespace ZyunSoft.Identity.Service.Razor.Services.Extensions;
 
@@ -16,7 +15,6 @@ internal static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 
 		_ = services.AddClientIpAddressDependencies();
-		_ = services.AddSignInMethodDependencies();
 
 		return services;
 	}

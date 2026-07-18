@@ -1,20 +1,20 @@
-using Microsoft.Extensions.Configuration;
-
 using Microsoft.Extensions.DependencyInjection;
 
 using ZyunSoft.Identity.Service.Features.AuthFlow.Persistence.Extensions;
-using ZyunSoft.Identity.Service.Features.AuthFlow.Provider.Extensions;
 
 namespace ZyunSoft.Identity.Service.Features.AuthFlow.Extensions;
 
-internal static class ServiceCollectionExtensions
+/// <summary>
+/// Реєстрація залежностей AuthFlow.
+/// </summary>
+public static class ServiceCollectionExtensions
 {
-	internal static IServiceCollection AddAuthFlowDependencies(this IServiceCollection services, IConfiguration configuration)
+	/// <summary>Реєструє залежності feature AuthFlow.</summary>
+	/// <param name="services">Колекція сервісів.</param>
+	/// <returns>Оновлена колекція сервісів.</returns>
+	public static IServiceCollection AddAuthFlowFeatureDependencies(this IServiceCollection services)
 	{
 		ArgumentNullException.ThrowIfNull(services);
-		ArgumentNullException.ThrowIfNull(configuration);
-		return services
-			.AddAuthFlowPersistenceDependencies()
-			.AddProviderDependencies(configuration);
+		return services.AddAuthFlowPersistenceDependencies();
 	}
 }

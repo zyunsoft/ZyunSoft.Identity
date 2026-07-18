@@ -5,20 +5,9 @@ namespace ZyunSoft.Identity.Service.Features.AuthFlow;
 /// <summary>
 /// Ідентифікатор auth flow.
 /// </summary>
-public sealed record AuthFlowId : Uuid
+public sealed record AuthFlowId(Guid Value) : Uuid(Value)
 {
-	/// <summary>
-	/// Створює ідентифікатор auth flow.
-	/// </summary>
-	/// <param name="value">UUID значення ідентифікатора.</param>
-	public AuthFlowId(Guid value) : base(value)
-	{
-	}
-
-	/// <summary>
-	/// Створює новий ідентифікатор auth flow.
-	/// </summary>
-	/// <returns>Новий ідентифікатор auth flow.</returns>
+	/// <summary>Створює новий ідентифікатор.</summary>
 	public static AuthFlowId NewId()
 	{
 		return new AuthFlowId(Guid.NewGuid());

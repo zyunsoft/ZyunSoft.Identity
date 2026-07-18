@@ -1,9 +1,9 @@
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount;
 using ZyunSoft.Identity.Service.Features.User.Permissions;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.UserId;
 
 namespace ZyunSoft.Identity.Service.Features.User;
 

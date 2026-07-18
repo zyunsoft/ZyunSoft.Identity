@@ -6,9 +6,8 @@ using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Webhook;
 using ZyunSoft.Identity.Service.Features.Project.RequiredProviders;
 using ZyunSoft.Identity.Service.Features.Project.Translation.Persistence;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProjectId;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.UserId;
 
 namespace ZyunSoft.Identity.Service.Features.Project.Persistence;
 

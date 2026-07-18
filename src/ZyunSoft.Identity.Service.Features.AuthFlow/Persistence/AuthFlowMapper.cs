@@ -1,65 +1,169 @@
-using ZyunSoft.Identity.Service.Features.AuthFlow.Enums;
-using ZyunSoft.Identity.Service.Features.AuthFlow.Secret;
+using System.Text.Json;
+
+using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.Registration;
+using ZyunSoft.Identity.Service.SharedKernel.Enums;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProjectId;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.UserId;
-
-using ProviderEnum = ZyunSoft.Identity.Service.SharedKernel.Enums.Provider;
 
 namespace ZyunSoft.Identity.Service.Features.AuthFlow.Persistence;
 
 /// <summary>
-/// Мапер auth flow.
+/// Перетворює типізований auth flow у Redis-модель і назад.
 /// </summary>
 internal static class AuthFlowMapper
 {
-	internal static AuthFlow ToDomain(AuthFlowModel model)
-	{
-		ArgumentNullException.ThrowIfNull(model);
+	private const string Authentication = "authentication";
+	private const string Registration = "registration";
+	private const string AddProvider = "add_provider";
+	private const string AuthenticationConfirmation = "authentication_confirmation";
+	private const string RegistrationConfirmation = "registration_confirmation";
+	private const string AddProviderConfirmation = "add_provider_confirmation";
+	private const string Confirmed = "confirmed";
+	private const string Cancelled = "cancelled";
+	private const string Expired = "expired";
 
-		return new AuthFlow(
-			new AuthFlowId(model.Id),
-			new AuthFlowData(
-				new ProjectId(model.ProjectId),
-				new IpAddress(model.IpAddress),
-				(AuthFlowType)model.Type,
-				(AuthFlowStatus)model.Status,
-				new AuthFlowSecret(model.Secret),
-				model.Provider.HasValue && model.ProviderId is not null
-					? new ProviderIdentity((ProviderEnum)model.Provider.Value, model.ProviderId)
-					: null,
-				model.UserId.HasValue ? new UserId(model.UserId.Value) : null,
-				model.Nickname is not null ? new Nickname(model.Nickname) : null,
-				model.CreatedAt,
-				model.ExpiresAt));
-	}
-
-	internal static AuthFlowModel ToModel(AuthFlowData data, AuthFlowId? id = null)
+	public static AuthFlowModel ToModel(AuthFlow flow)
 	{
-		ArgumentNullException.ThrowIfNull(data);
+		ArgumentNullException.ThrowIfNull(flow);
+
+		string type;
+		object data;
+		switch (flow.Step)
+		{
+			case AuthenticationStep:
+				type = Authentication;
+				data = EmptyPayload.Instance;
+				break;
+			case RegistrationStep step:
+				type = Registration;
+				data = new RegistrationPayload(step.Data.Nickname.Value);
+				break;
+			case AddProviderStep step:
+				type = AddProvider;
+				data = new AddProviderPayload(step.Data.UserId.Value);
+				break;
+			case AuthenticationConfirmationStep step:
+				type = AuthenticationConfirmation;
+				data = new ConfirmationPayload(step.UserId.Value, step.ProviderIdentity.Provider, step.ProviderIdentity.ProviderId);
+				break;
+			case RegistrationConfirmationStep step:
+				type = RegistrationConfirmation;
+				data = new RegistrationConfirmationPayload(step.UserId.Value, step.Nickname.Value, step.ProviderIdentity.Provider, step.ProviderIdentity.ProviderId);
+				break;
+			case AddProviderConfirmationStep step:
+				type = AddProviderConfirmation;
+				data = new ConfirmationPayload(step.UserId.Value, step.ProviderIdentity.Provider, step.ProviderIdentity.ProviderId);
+				break;
+			case ConfirmedStep step:
+				type = Confirmed;
+				data = new ConfirmationPayload(step.UserId.Value, step.ProviderIdentity.Provider, step.ProviderIdentity.ProviderId);
+				break;
+			case CancelledStep:
+				type = Cancelled;
+				data = EmptyPayload.Instance;
+				break;
+			case ExpiredStep:
+				type = Expired;
+				data = EmptyPayload.Instance;
+				break;
+			default:
+				throw new InvalidOperationException("Unknown auth flow step.");
+		}
 
 		return new AuthFlowModel
 		{
-			Id = (id ?? AuthFlowId.NewId()).Value,
-			ProjectId = data.ProjectId.Value,
-			IpAddress = data.IpAddress.Address,
-			Type = (long)data.Type,
-			Status = (long)data.Status,
-			Secret = data.Secret.Value,
-			Provider = data.ProviderIdentity is null ? null : (long)data.ProviderIdentity.Provider,
-			ProviderId = data.ProviderIdentity?.ProviderId,
-			UserId = data.UserId?.Value,
-			Nickname = data.Nickname?.Value,
-			CreatedAt = data.CreatedAt,
-			ExpiresAt = data.ExpiresAt
+			Id = flow.Id.Value,
+			ProjectId = flow.ProjectId.Value,
+			IpAddress = flow.IpAddress.Address,
+			Secret = flow.Secret.Value,
+			CreatedAt = flow.CreatedAt,
+			ExpiresAt = flow.ExpiresAt,
+			StepType = type,
+			StepData = JsonSerializer.Serialize(data)
 		};
 	}
 
-	internal static AuthFlowModel ToModel(AuthFlow authFlow)
+	public static AuthFlow ToDomain(AuthFlowModel model)
 	{
-		ArgumentNullException.ThrowIfNull(authFlow);
-		return ToModel(authFlow.Data, authFlow.Id);
+		ArgumentNullException.ThrowIfNull(model);
+		using JsonDocument document = JsonDocument.Parse(model.StepData);
+		JsonElement data = document.RootElement;
+		AuthFlowStep step = model.StepType switch
+		{
+			Authentication => new AuthenticationStep(),
+			Registration => new RegistrationStep(new RegistrationStepData(
+				new Nickname(data.GetProperty("nickname").GetString()!))),
+			AddProvider => new AddProviderStep(new AddProviderStepData(
+				new UserId(data.GetProperty("userId").GetInt64()))),
+			AuthenticationConfirmation => ToAuthenticationConfirmation(data),
+			RegistrationConfirmation => ToRegistrationConfirmation(data),
+			AddProviderConfirmation => ToAddProviderConfirmation(data),
+			Confirmed => ToConfirmed(data),
+			Cancelled => new CancelledStep(),
+			Expired => new ExpiredStep(),
+			_ => throw new InvalidOperationException($"Unknown auth flow step type '{model.StepType}'.")
+		};
+
+		return AuthFlow.Restore(
+			new AuthFlowId(model.Id),
+			new ProjectId(model.ProjectId),
+			new IpAddress(model.IpAddress),
+			new AuthFlowSecret(model.Secret),
+			model.CreatedAt,
+			model.ExpiresAt,
+			step);
 	}
+
+	private static AuthenticationConfirmationStep ToAuthenticationConfirmation(JsonElement data)
+	{
+		return new AuthenticationConfirmationStep(
+			new UserId(data.GetProperty("userId").GetInt64()),
+			ToProviderIdentity(data));
+	}
+
+	private static RegistrationConfirmationStep ToRegistrationConfirmation(JsonElement data)
+	{
+		return new RegistrationConfirmationStep(
+			new UserId(data.GetProperty("userId").GetInt64()),
+			new Nickname(data.GetProperty("nickname").GetString()!),
+			ToProviderIdentity(data));
+	}
+
+	private static AddProviderConfirmationStep ToAddProviderConfirmation(JsonElement data)
+	{
+		return new AddProviderConfirmationStep(
+			new UserId(data.GetProperty("userId").GetInt64()),
+			ToProviderIdentity(data));
+	}
+
+	private static ConfirmedStep ToConfirmed(JsonElement data)
+	{
+		return new ConfirmedStep(
+			new UserId(data.GetProperty("userId").GetInt64()),
+			ToProviderIdentity(data));
+	}
+
+	private static ProviderIdentity ToProviderIdentity(JsonElement data)
+	{
+		return new ProviderIdentity(
+			(Provider)data.GetProperty("provider").GetInt64(),
+			data.GetProperty("providerId").GetString()!);
+	}
+
+	private sealed record EmptyPayload
+	{
+		public static EmptyPayload Instance { get; } = new();
+	}
+
+	private sealed record RegistrationPayload(string Nickname);
+
+	private sealed record AddProviderPayload(long UserId);
+
+	private sealed record ConfirmationPayload(long UserId, Provider Provider, string ProviderId);
+
+	private sealed record RegistrationConfirmationPayload(long UserId, string Nickname, Provider Provider, string ProviderId);
 }

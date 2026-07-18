@@ -4,9 +4,13 @@ using ZyunSoft.Identity.Service.Features.Session.Persistence.Extensions;
 
 namespace ZyunSoft.Identity.Service.Features.Session.Extensions;
 
-internal static class ServiceCollectionExtensions
+/// <summary>Розширення реєстрації feature Session.</summary>
+public static class ServiceCollectionExtensions
 {
-	internal static IServiceCollection AddSessionDependencies(this IServiceCollection services)
+	/// <summary>Реєструє залежності feature Session.</summary>
+	/// <param name="services">Колекція сервісів.</param>
+	/// <returns>Оновлена колекція сервісів.</returns>
+	public static IServiceCollection AddSessionFeatureDependencies(this IServiceCollection services)
 	{
 		ArgumentNullException.ThrowIfNull(services);
 		return services.AddSessionPersistenceDependencies();

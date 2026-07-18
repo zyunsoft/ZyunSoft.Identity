@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <RootNamespace>ZyunSoft.Identity.Service</RootNamespace>
+    <RootNamespace>ZyunSoft.Identity.Service.Workflows</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
@@ -8,5 +8,6 @@
     <ProjectReference Include="..\ZyunSoft.Identity.Service.Features.Session\ZyunSoft.Identity.Service.Features.Session.csproj" />
     <ProjectReference Include="..\ZyunSoft.Identity.Service.Features.User\ZyunSoft.Identity.Service.Features.User.csproj" />
     <ProjectReference Include="..\ZyunSoft.Identity.Service.Features.Project\ZyunSoft.Identity.Service.Features.Project.csproj" />
+    <ProjectReference Include="..\ZyunSoft.Identity.Service.SharedKernel\ZyunSoft.Identity.Service.SharedKernel.csproj" />
   </ItemGroup>
 </Project>

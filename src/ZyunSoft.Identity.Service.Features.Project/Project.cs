@@ -4,9 +4,8 @@ using ZyunSoft.Identity.Service.Features.Project.Name;
 using ZyunSoft.Identity.Service.Features.Project.RequiredProviders;
 using ZyunSoft.Identity.Service.Features.Project.Translation;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProjectId;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.UserId;
 
 namespace ZyunSoft.Identity.Service.Features.Project;
 

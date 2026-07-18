@@ -15,7 +15,7 @@ internal static class ServiceCollectionExtensions
 	/// <param name="services">Колекція сервісів.</param>
 	/// <param name="configuration">Конфігурація застосунку.</param>
 	/// <returns>Колекція сервісів.</returns>
-	internal static IServiceCollection AddPresentationRazorDependencies(this IServiceCollection services, IConfiguration configuration)
+	internal static IServiceCollection AddRazorDependencies(this IServiceCollection services, IConfiguration configuration)
 	{
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentNullException.ThrowIfNull(configuration);

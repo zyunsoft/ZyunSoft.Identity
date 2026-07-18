@@ -3,7 +3,7 @@ using Dapper;
 using Npgsql;
 
 using ZyunSoft.Identity.Service.Features.Project.Translation.Persistence;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProjectId;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 namespace ZyunSoft.Identity.Service.Features.Project.Persistence;
 

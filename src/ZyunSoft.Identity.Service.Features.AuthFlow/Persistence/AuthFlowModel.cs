@@ -3,7 +3,7 @@ using System.Net;
 namespace ZyunSoft.Identity.Service.Features.AuthFlow.Persistence;
 
 /// <summary>
-/// Модель auth flow для кешу.
+/// Redis-модель auth flow.
 /// </summary>
 internal sealed record AuthFlowModel
 {
@@ -13,21 +13,13 @@ internal sealed record AuthFlowModel
 
 	public IPAddress IpAddress { get; init; } = IPAddress.Loopback;
 
-	public long Type { get; init; }
-
-	public long Status { get; init; }
-
 	public string Secret { get; init; } = string.Empty;
-
-	public long? Provider { get; init; }
-
-	public string? ProviderId { get; init; }
-
-	public long? UserId { get; init; }
-
-	public string? Nickname { get; init; }
 
 	public DateTimeOffset CreatedAt { get; init; }
 
 	public DateTimeOffset ExpiresAt { get; init; }
+
+	public string StepType { get; init; } = string.Empty;
+
+	public string StepData { get; init; } = string.Empty;
 }

@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ZyunSoft.Identity.Service.Features.AuthFlow.Persistence.Extensions;
 
 /// <summary>
-/// Розширення для реєстрації auth flow-залежностей.
+/// Реєстрація Redis persistence AuthFlow.
 /// </summary>
 internal static class ServiceCollectionExtensions
 {

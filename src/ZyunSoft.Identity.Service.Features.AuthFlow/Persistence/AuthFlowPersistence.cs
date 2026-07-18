@@ -1,28 +1,21 @@
+using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProjectId;
 
 namespace ZyunSoft.Identity.Service.Features.AuthFlow.Persistence;
 
 /// <summary>
-/// Persistence-реалізація для auth flow.
+/// Redis-реалізація сховища auth flow.
 /// </summary>
-internal sealed class AuthFlowPersistence(AuthFlowCache authFlowCache) : AuthFlowRepository
+internal sealed class AuthFlowPersistence(AuthFlowCache cache) : AuthFlowRepository
 {
-	/// <inheritdoc />
 	public override async Task<AuthFlow?> FindByIdAsync(AuthFlowId id, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(id);
-
-		AuthFlowModel? model = await authFlowCache.FindByIdAsync(id.Value, cancellationToken);
-		if (model is null)
-		{
-			return null;
-		}
-
-		return AuthFlowMapper.ToDomain(model);
+		AuthFlowModel? model = await cache.FindByIdAsync(id.Value, cancellationToken);
+		return model is null ? null : AuthFlowMapper.ToDomain(model);
 	}
 
-	/// <inheritdoc />
 	public override async Task<AuthFlow?> FindByIpAndProjectIdAsync(
 		IpAddress ipAddress,
 		ProjectId projectId,
@@ -30,35 +23,25 @@ internal sealed class AuthFlowPersistence(AuthFlowCache authFlowCache) : AuthFlo
 	{
 		ArgumentNullException.ThrowIfNull(ipAddress);
 		ArgumentNullException.ThrowIfNull(projectId);
+		AuthFlowModel? model = await cache.FindByIpAndProjectIdAsync(ipAddress.Address, projectId.Value, cancellationToken);
+		return model is null ? null : AuthFlowMapper.ToDomain(model);
+	}
 
-		AuthFlowModel? model = await authFlowCache.FindByIpAndProjectIdAsync(ipAddress, projectId, cancellationToken);
-		if (model is null)
+	public override async Task SaveAsync(AuthFlow flow, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(flow);
+		TimeSpan timeToLive = flow.ExpiresAt - DateTimeOffset.UtcNow;
+		if (timeToLive <= TimeSpan.Zero)
 		{
-			return null;
+			throw new AuthFlowExpiredException();
 		}
 
-		return AuthFlowMapper.ToDomain(model);
+		await cache.StoreAsync(AuthFlowMapper.ToModel(flow), timeToLive, cancellationToken);
 	}
 
-	/// <inheritdoc />
-	public override async Task<AuthFlowId> SaveAsync(
-		AuthFlowData data,
-		AuthFlowId? id = null,
-		CancellationToken cancellationToken = default)
-	{
-		ArgumentNullException.ThrowIfNull(data);
-
-		AuthFlowId actualId = id ?? AuthFlowId.NewId();
-		AuthFlowModel model = AuthFlowMapper.ToModel(data, actualId);
-		await authFlowCache.StoreAsync(model, cancellationToken);
-		return actualId;
-	}
-
-	/// <inheritdoc />
 	public override Task DeleteAsync(AuthFlowId id, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(id);
-
-		return authFlowCache.RemoveByIdAsync(id.Value, cancellationToken);
+		return cache.RemoveByIdAsync(id.Value, cancellationToken);
 	}
 }

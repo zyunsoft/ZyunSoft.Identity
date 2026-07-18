@@ -1,5 +1,5 @@
 using ZyunSoft.Identity.Service.Features.Project.Exceptions;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProjectId;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 namespace ZyunSoft.Identity.Service.Features.Project;
 

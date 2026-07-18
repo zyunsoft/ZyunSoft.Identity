@@ -13,7 +13,7 @@ internal static class ServiceCollectionExtensions
 {
 	private const string DefaultLanguage = "uk";
 
-	internal static IServiceCollection AddPresentationLocalizationDependencies(this IServiceCollection services)
+	internal static IServiceCollection AddLocalizationDependencies(this IServiceCollection services)
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
