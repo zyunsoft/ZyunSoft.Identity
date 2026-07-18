@@ -1,3 +1,4 @@
+using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount;
 using ZyunSoft.Identity.Service.Features.User.Permissions;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
@@ -95,7 +96,7 @@ public sealed class UserData
 
 		if (ExternalAccounts.Any(existing => existing.MatchesProvider(provider, providerId)))
 		{
-			return;
+			throw new UserProviderAlreadyLinkedException();
 		}
 
 		ExternalAccountsMutable.Add(externalAccount);

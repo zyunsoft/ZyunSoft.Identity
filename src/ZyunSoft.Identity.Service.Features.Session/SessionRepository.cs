@@ -31,6 +31,19 @@ public abstract class SessionRepository
 	public abstract Task<Session?> FindByIdAsync(SessionId id, CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Зберігає агрегат сесії.
+	/// </summary>
+	/// <param name="session">Агрегат сесії.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Ідентифікатор збереженої сесії.</returns>
+	public Task<SessionId> SaveAsync(Session session, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(session);
+
+		return SaveAsync(session.Data, session.Id, cancellationToken);
+	}
+
+	/// <summary>
 	/// Зберігає дані сесії.
 	/// </summary>
 	/// <param name="data">Дані сесії.</param>
@@ -53,6 +66,6 @@ public abstract class SessionRepository
 		ArgumentNullException.ThrowIfNull(session);
 
 		session.Renew();
-		_ = await SaveAsync(session.Data, session.Id, cancellationToken);
+		_ = await SaveAsync(session, cancellationToken);
 	}
 }

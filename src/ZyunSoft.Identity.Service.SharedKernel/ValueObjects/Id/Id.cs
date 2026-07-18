@@ -15,6 +15,11 @@ public record Id
 	public long Value { get; }
 
 	/// <summary>
+	/// Визначає, чи ідентифікатор ще не був призначений сховищем.
+	/// </summary>
+	public bool IsNew => Value == 0;
+
+	/// <summary>
 	/// Створює внутрішній числовий ідентифікатор з числового значення.
 	/// </summary>
 	/// <param name="value">Числове значення ідентифікатора.</param>

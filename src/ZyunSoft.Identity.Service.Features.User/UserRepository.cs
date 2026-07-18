@@ -127,6 +127,20 @@ public abstract class UserRepository
 		CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Зберігає агрегат користувача.
+	/// </summary>
+	/// <param name="user">Агрегат користувача.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Внутрішній ідентифікатор збереженого користувача.</returns>
+	public Task<UserId> SaveAsync(User user, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(user);
+
+		UserId? id = user.Id.IsNew ? null : user.Id;
+		return SaveAsync(user.Data, id, cancellationToken);
+	}
+
+	/// <summary>
 	/// Зберігає дані користувача.
 	/// </summary>
 	/// <param name="data">Дані користувача.</param>

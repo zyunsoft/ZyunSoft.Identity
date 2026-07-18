@@ -41,7 +41,7 @@ public sealed class CompleteAddProviderWorkflow(
 		}
 
 		user.Data.LinkProvider(user.Id, providerIdentity.Provider, providerIdentity.ProviderId);
-		_ = await userRepository.SaveAsync(user.Data, user.Id, cancellationToken);
+		_ = await userRepository.SaveAsync(user, cancellationToken);
 
 		flow.CompleteAddProvider(providerIdentity);
 		await authFlowRepository.SaveAsync(flow, cancellationToken);

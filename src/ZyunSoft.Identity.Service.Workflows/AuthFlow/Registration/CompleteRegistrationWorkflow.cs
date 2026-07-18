@@ -45,7 +45,7 @@ public sealed class CompleteRegistrationWorkflow(
 
 		User user = User.Create(registrationStep.Data.Nickname, new UserPermissions());
 		user.Data.LinkProvider(user.Id, providerIdentity.Provider, providerIdentity.ProviderId);
-		UserId userId = await userRepository.SaveAsync(user.Data, cancellationToken: cancellationToken);
+		UserId userId = await userRepository.SaveAsync(user, cancellationToken);
 
 		_ = await nicknameReservation.ReleaseAsync(
 			registrationStep.Data.Nickname,

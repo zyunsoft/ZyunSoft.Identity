@@ -59,6 +59,20 @@ public abstract class ProjectRepository
 		CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Зберігає агрегат проєкта.
+	/// </summary>
+	/// <param name="project">Агрегат проєкта.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Внутрішній ідентифікатор збереженого проєкта.</returns>
+	public Task<ProjectId> SaveAsync(Project project, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(project);
+
+		ProjectId? id = project.Id.IsNew ? null : project.Id;
+		return SaveAsync(project.Data, id, cancellationToken);
+	}
+
+	/// <summary>
 	/// Зберігає дані проєкта.
 	/// </summary>
 	/// <param name="data">Дані проєкта.</param>
