@@ -11,7 +11,7 @@ namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Lifecycle;
 /// </summary>
 public sealed class RenewAuthFlowWorkflow(
 	AuthFlowRepository authFlowRepository,
-	NicknameReservation nicknameReservation)
+	UserNicknameReservation nicknameReservation)
 {
 	/// <summary>Виконує сценарій workflow.</summary>
 	public async Task<AuthFlowAggregate> ExecuteAsync(

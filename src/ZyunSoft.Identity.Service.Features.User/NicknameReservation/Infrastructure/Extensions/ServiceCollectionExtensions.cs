@@ -12,11 +12,11 @@ internal static class ServiceCollectionExtensions
 	/// </summary>
 	/// <param name="services">Колекція сервісів.</param>
 	/// <returns>Колекція сервісів.</returns>
-	internal static IServiceCollection AddNicknameReservationInfrastructureDependencies(this IServiceCollection services)
+	internal static IServiceCollection AddUserNicknameReservationInfrastructureDependencies(this IServiceCollection services)
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		_ = services.AddScoped<NicknameReservation, RedisNicknameReservation>();
+		_ = services.AddScoped<UserNicknameReservation, RedisUserNicknameReservation>();
 
 		return services;
 	}

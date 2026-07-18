@@ -12,7 +12,7 @@ namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Registration;
 /// </summary>
 public sealed class ReturnToAuthenticationWorkflow(
 	AuthFlowRepository authFlowRepository,
-	NicknameReservation nicknameReservation)
+	UserNicknameReservation nicknameReservation)
 {
 	/// <summary>
 	/// Звільняє nickname reservation і переводить flow до authentication step.

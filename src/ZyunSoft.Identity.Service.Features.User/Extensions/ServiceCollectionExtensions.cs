@@ -16,6 +16,6 @@ public static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 		return services
 			.AddUserPersistenceDependencies()
-			.AddNicknameReservationDependencies();
+			.AddUserNicknameReservationDependencies();
 	}
 }

@@ -12,10 +12,10 @@ namespace ZyunSoft.Identity.Service.Features.User.NicknameReservation.Infrastruc
 /// <summary>
 /// Redis-сервіс резервації нікнеймів користувачів.
 /// </summary>
-public sealed class RedisNicknameReservation(
+public sealed class RedisUserNicknameReservation(
 	UserRepository userRepository,
 	IConnectionMultiplexer connectionMultiplexer,
-	IOptions<CacheOptions> cacheOptions) : NicknameReservation(userRepository)
+	IOptions<CacheOptions> cacheOptions) : UserNicknameReservation(userRepository)
 {
 	private const string ReleaseScript = """
 		if redis.call('get', KEYS[1]) == ARGV[1] then

@@ -17,7 +17,7 @@ namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Registration;
 public sealed class CompleteRegistrationWorkflow(
 	AuthFlowRepository authFlowRepository,
 	UserRepository userRepository,
-	NicknameReservation nicknameReservation)
+	UserNicknameReservation nicknameReservation)
 {
 	/// <summary>Виконує сценарій workflow.</summary>
 	public async Task<AuthFlowAggregate?> ExecuteAsync(

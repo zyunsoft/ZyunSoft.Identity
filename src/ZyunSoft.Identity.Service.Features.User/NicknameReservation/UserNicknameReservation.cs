@@ -5,7 +5,7 @@ namespace ZyunSoft.Identity.Service.Features.User.NicknameReservation;
 /// <summary>
 /// Базовий сервіс резервації нікнеймів користувачів.
 /// </summary>
-public abstract class NicknameReservation(UserRepository userRepository)
+public abstract class UserNicknameReservation(UserRepository userRepository)
 {
 	/// <summary>
 	/// Резервує нікнейм на заданий час.

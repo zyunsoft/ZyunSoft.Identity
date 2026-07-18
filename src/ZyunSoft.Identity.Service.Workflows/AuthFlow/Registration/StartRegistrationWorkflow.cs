@@ -15,7 +15,7 @@ namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Registration;
 public sealed class StartRegistrationWorkflow(
 	ProjectRepository projectRepository,
 	AuthFlowRepository authFlowRepository,
-	NicknameReservation nicknameReservation)
+	UserNicknameReservation nicknameReservation)
 {
 	/// <summary>
 	/// Перевіряє і резервує nickname, а потім переводить flow у registration step.
