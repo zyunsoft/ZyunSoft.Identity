@@ -5,11 +5,11 @@ using ZyunSoft.Identity.Service.Razor.Constants;
 namespace ZyunSoft.Identity.Service.Razor.Middlewares.Authentication.Extensions;
 
 /// <summary>
-/// Розширення для реєстрації authentication.
+/// Розширення для реєстрації Razor authentication middleware.
 /// </summary>
 internal static class ServiceCollectionExtensions
 {
-	internal static IServiceCollection AddRazorAuthenticationDependencies(this IServiceCollection services)
+	internal static IServiceCollection AddRazorAuthenticationMiddlewareDependencies(this IServiceCollection services)
 	{
 		ArgumentNullException.ThrowIfNull(services);
 

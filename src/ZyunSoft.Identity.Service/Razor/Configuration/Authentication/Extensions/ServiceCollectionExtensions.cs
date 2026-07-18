@@ -15,7 +15,7 @@ internal static class ServiceCollectionExtensions
 	/// <param name="services">Колекція сервісів.</param>
 	/// <param name="configuration">Конфігурація застосунку.</param>
 	/// <returns>Колекція сервісів.</returns>
-	internal static IServiceCollection AddAuthenticationConfigurationDependencies(
+	internal static IServiceCollection AddRazorAuthenticationConfigurationDependencies(
 		this IServiceCollection services,
 		IConfiguration configuration)
 	{

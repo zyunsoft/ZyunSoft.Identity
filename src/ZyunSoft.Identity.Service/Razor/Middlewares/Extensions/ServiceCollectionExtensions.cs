@@ -3,12 +3,12 @@ using ZyunSoft.Identity.Service.Razor.Middlewares.Authentication.Extensions;
 namespace ZyunSoft.Identity.Service.Razor.Middlewares.Extensions;
 
 /// <summary>
-/// Розширення для підключення middleware presentation-шару.
+/// Розширення для підключення Razor middleware.
 /// </summary>
 internal static class ServiceCollectionExtensions
 {
 	/// <summary>
-	/// Реєструє всі middleware presentation-шару.
+	/// Реєструє всі Razor middleware.
 	/// </summary>
 	/// <param name="services">Колекція сервісів.</param>
 	/// <returns>Колекція сервісів.</returns>
@@ -16,7 +16,7 @@ internal static class ServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		_ = services.AddRazorAuthenticationDependencies();
+		_ = services.AddRazorAuthenticationMiddlewareDependencies();
 
 		return services;
 	}

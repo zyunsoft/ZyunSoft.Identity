@@ -2,12 +2,12 @@ using System.Globalization;
 
 using Microsoft.AspNetCore.Localization;
 
-using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
+using ZyunSoft.Identity.Service.Localization.CurrentLanguage.Extensions;
 
 namespace ZyunSoft.Identity.Service.Localization.Extensions;
 
 /// <summary>
-/// Розширення для реєстрації presentation-локалізації.
+/// Розширення для реєстрації локалізації.
 /// </summary>
 internal static class ServiceCollectionExtensions
 {
@@ -20,7 +20,7 @@ internal static class ServiceCollectionExtensions
 		string[] supportedCultures = [DefaultLanguage, "en"];
 
 		_ = services.AddLocalization();
-		_ = services.AddSingleton<ICurrentLanguageContext, CurrentLanguageContext>();
+		_ = services.AddCurrentLanguageDependencies();
 		_ = services.Configure<RequestLocalizationOptions>(options =>
 		{
 			CultureInfo[] cultures = [.. supportedCultures.Select(static culture => new CultureInfo(culture))];

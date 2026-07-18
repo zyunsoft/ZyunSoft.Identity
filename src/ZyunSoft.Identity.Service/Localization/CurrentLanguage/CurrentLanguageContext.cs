@@ -8,7 +8,7 @@ namespace ZyunSoft.Identity.Service.Localization.CurrentLanguage;
 /// <summary>
 /// Визначає поточну мову з request culture.
 /// </summary>
-public sealed class CurrentLanguageContext : ICurrentLanguageContext
+public sealed class CurrentLanguageContext
 {
 	/// <inheritdoc />
 	public Language Current => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLowerInvariant() switch

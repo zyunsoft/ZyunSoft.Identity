@@ -1,3 +1,4 @@
+using ZyunSoft.Identity.Service.Http.Extensions;
 using ZyunSoft.Identity.Service.Localization.Extensions;
 using ZyunSoft.Identity.Service.Platform.Extensions;
 using ZyunSoft.Identity.Service.Razor.Extensions;
@@ -24,6 +25,7 @@ public static class ServiceCollectionExtensions
 			.AddSharedKernelDependencies()
 			.AddWorkflowsDependencies()
 			.AddLocalizationDependencies()
+			.AddHttpDependencies()
 			.AddRazorDependencies(configuration);
 	}
 }
