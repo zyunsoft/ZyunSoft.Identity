@@ -5,6 +5,7 @@ using ZyunSoft.Identity.Service.Features.Project.Extensions;
 using ZyunSoft.Identity.Service.Features.Session.Extensions;
 using ZyunSoft.Identity.Service.Features.User.Extensions;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Extensions;
+using ZyunSoft.Identity.Service.Workflows.ProjectManagement.Extensions;
 
 namespace ZyunSoft.Identity.Service.Workflows.Extensions;
 
@@ -25,6 +26,8 @@ public static class ServiceCollectionExtensions
 		_ = services.AddUserFeatureDependencies();
 		_ = services.AddProjectFeatureDependencies();
 
-		return services.AddAuthFlowWorkflows();
+		return services
+			.AddAuthFlowWorkflows()
+			.AddProjectManagementWorkflows();
 	}
 }

@@ -7,4 +7,10 @@ internal static class AuthenticationClaimNames
 {
 	/// <summary>Ідентифікатор поточної сесії.</summary>
 	internal const string SessionId = "session_id";
+
+	/// <summary>Ідентифікатор поточного користувача.</summary>
+	internal const string UserId = "user_id";
+
+	/// <summary>Право керувати власними проєктами.</summary>
+	internal const string ManageProjects = "manage_projects";
 }

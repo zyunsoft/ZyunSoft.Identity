@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 
@@ -8,6 +9,7 @@ using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.Session.Renewal;
+using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Platform.Cryptography.Hashing;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
@@ -23,6 +25,7 @@ internal sealed class AuthenticationHandler(
 	UrlEncoder encoder,
 	ProjectRepository projectRepository,
 	SessionRepository sessionRepository,
+	UserRepository userRepository,
 	RenewSession renewSession,
 	ISecretHasher secretHasher,
 	IOptions<AuthenticationEnvironmentOptions> authenticationEnvironmentOptions)
@@ -57,11 +60,22 @@ internal sealed class AuthenticationHandler(
 		}
 
 		_ = await renewSession.ExecuteAsync(session, Context.RequestAborted);
+		User? user = await userRepository.FindByIdAsync(session.Data.UserId, Context.RequestAborted);
+		if (user is null)
+		{
+			return AuthenticateResult.Fail("Session authentication failed.");
+		}
 
 		List<Claim> claims =
 		[
-			new(AuthenticationClaimNames.SessionId, sessionCredentials.Id.ToString())
+			new(AuthenticationClaimNames.SessionId, sessionCredentials.Id.ToString()),
+			new(AuthenticationClaimNames.UserId, session.Data.UserId.Value.ToString(CultureInfo.InvariantCulture))
 		];
+
+		if (user.Data.Permissions.CanManageProjects())
+		{
+			claims.Add(new Claim(AuthenticationClaimNames.ManageProjects, bool.TrueString));
+		}
 
 		ClaimsIdentity identity = new(claims, AuthenticationDefaults.Scheme);
 		ClaimsPrincipal principal = new(identity);

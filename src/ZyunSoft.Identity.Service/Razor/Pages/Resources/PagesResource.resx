@@ -5,4 +5,5 @@
   <data name="HomeDescription" xml:space="preserve"><value>Головна сторінка сервісу ідентифікації. Тут буде опис можливостей, сценарії входу та інструкції для інтеграції.</value></data>
   <data name="SignOut" xml:space="preserve"><value>Вийти</value></data>
   <data name="ClientIpAddress" xml:space="preserve"><value>IP-адреса клієнта</value></data>
+  <data name="Projects" xml:space="preserve"><value>Мої проєкти</value></data>
 </root>

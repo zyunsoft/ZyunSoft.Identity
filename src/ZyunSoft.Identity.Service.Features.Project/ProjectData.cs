@@ -127,6 +127,27 @@ public sealed class ProjectData
 	}
 
 	/// <summary>
+	/// Видаляє переклад проєкта.
+	/// </summary>
+	/// <param name="language">Мова перекладу.</param>
+	/// <returns>True, якщо переклад існував і був видалений.</returns>
+	/// <exception cref="ProjectTranslationRequiredException">Виникає, коли намагаються видалити останній переклад.</exception>
+	public bool RemoveTranslation(Language language)
+	{
+		if (!TranslationsMutable.ContainsKey(language))
+		{
+			return false;
+		}
+
+		if (TranslationsMutable.Count == 1)
+		{
+			throw new ProjectTranslationRequiredException();
+		}
+
+		return TranslationsMutable.Remove(language);
+	}
+
+	/// <summary>
 	/// Змінює власника проєкта.
 	/// </summary>
 	public void ChangeOwner(UserId ownerId)
@@ -151,5 +172,15 @@ public sealed class ProjectData
 	{
 		ArgumentNullException.ThrowIfNull(requiredProviders);
 		RequiredProviders = requiredProviders;
+	}
+
+	/// <summary>
+	/// Оновлює налаштування доставки результату авторизації.
+	/// </summary>
+	/// <param name="authDelivery">Нові налаштування доставки.</param>
+	public void UpdateAuthDelivery(ProjectAuthDelivery authDelivery)
+	{
+		ArgumentNullException.ThrowIfNull(authDelivery);
+		AuthDelivery = authDelivery;
 	}
 }

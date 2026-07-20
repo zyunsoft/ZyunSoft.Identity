@@ -59,6 +59,16 @@ public abstract class ProjectRepository
 		CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Повертає всі проєкти конкретного власника.
+	/// </summary>
+	/// <param name="ownerId">Ідентифікатор власника.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Проєкти власника.</returns>
+	public abstract Task<IReadOnlyCollection<Project>> FindByOwnerIdAsync(
+		UserId ownerId,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Зберігає агрегат проєкта.
 	/// </summary>
 	/// <param name="project">Агрегат проєкта.</param>
@@ -83,4 +93,12 @@ public abstract class ProjectRepository
 		ProjectData data,
 		ProjectId? id = null,
 		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Видаляє проєкт за внутрішнім ідентифікатором.
+	/// </summary>
+	/// <param name="id">Ідентифікатор проєкта.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Завдання видалення.</returns>
+	public abstract Task DeleteAsync(ProjectId id, CancellationToken cancellationToken = default);
 }

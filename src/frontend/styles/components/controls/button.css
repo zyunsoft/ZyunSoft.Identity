@@ -11,4 +11,8 @@
 	.ui-button--primary {
 		@apply bg-white text-slate-950 hover:bg-cyan-100 hover:text-slate-950;
 	}
+
+	.ui-button--danger {
+		@apply border-red-400/40 bg-red-500/15 text-red-100 hover:border-red-300/60 hover:bg-red-500/25 hover:text-white;
+	}
 }

@@ -1,0 +1,170 @@
+@page "/projects/{id:long}"
+@model ZyunSoft.Identity.Service.Razor.Pages.Projects.EditModel
+@using Microsoft.Extensions.Localization
+@using ZyunSoft.Identity.Service.Razor.Pages.Projects.Resources
+@inject IStringLocalizer<ProjectsResource> Localizer
+@{
+	ViewData["Title"] = Localizer["Settings"];
+}
+
+<section class="ui-card ui-stack ui-stack--spacious mx-auto w-full max-w-3xl">
+	<div class="ui-hero">
+		<a class="ui-button" asp-page="Index">@Localizer["BackToProjects"]</a>
+		<h1 class="ui-hero-title">@Localizer["Settings"]</h1>
+		<p class="ui-context-text">@Model.Project?.Data.ExternalId.Value</p>
+	</div>
+
+	@if (!Model.IsServiceProject && Model.NewSecret is not null)
+	{
+		<div class="ui-note ui-stack ui-stack--compact">
+			<p class="ui-label">@Localizer["ProjectSecret"]</p>
+			<p class="ui-context-text">@Localizer["SecretWarning"]</p>
+			<code class="ui-value break-all">@Model.NewSecret</code>
+		</div>
+	}
+	@if (Model.SuccessMessage is not null)
+	{
+		<div class="ui-success" role="status">@Model.SuccessMessage</div>
+	}
+	@if (Model.ErrorMessage is not null)
+	{
+		<div class="ui-error" role="alert">@Model.ErrorMessage</div>
+	}
+
+	<form class="ui-form ui-form--roomy" method="post" asp-page-handler="Save"
+		x-data="{ language: 'uk', delivery: '@Model.AuthDeliveryType' }">
+		<div class="flex gap-2 border-b border-white/10 pb-3" role="tablist" aria-label="@Localizer["Translations"]">
+			<button class="ui-button ui-tab" type="button" role="tab" aria-controls="ukrainian-translation"
+				x-on:click="language = 'uk'" x-bind:aria-selected="language === 'uk'"
+				x-bind:class="{ 'ui-tab--active': language === 'uk' }">
+				@Localizer["Ukrainian"]
+			</button>
+			<button class="ui-button ui-tab" type="button" role="tab" aria-controls="english-translation"
+				x-on:click="language = 'en'" x-bind:aria-selected="language === 'en'"
+				x-bind:class="{ 'ui-tab--active': language === 'en' }">
+				@Localizer["English"]
+			</button>
+		</div>
+
+		<div id="ukrainian-translation" class="ui-stack ui-stack--compact" role="tabpanel" x-cloak x-show="language === 'uk'"
+			x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
+			<div class="ui-field">
+				<label class="ui-label" asp-for="UkrainianName">@Localizer["ProjectName"]</label>
+				<input class="ui-input" asp-for="UkrainianName" maxlength="120" required />
+			</div>
+			<div class="ui-field">
+				<label class="ui-label" asp-for="UkrainianDescription">@Localizer["ProjectDescription"]</label>
+				<textarea class="ui-input min-h-28" asp-for="UkrainianDescription" maxlength="500"></textarea>
+			</div>
+		</div>
+
+		<div id="english-translation" class="ui-stack ui-stack--compact" role="tabpanel" x-cloak x-show="language === 'en'"
+			x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
+			<p class="ui-context-text">@Localizer["EnglishTranslationHelp"]</p>
+			<div class="ui-field">
+				<label class="ui-label" asp-for="EnglishName">@Localizer["ProjectName"]</label>
+				<input class="ui-input" asp-for="EnglishName" maxlength="120" />
+			</div>
+			<div class="ui-field">
+				<label class="ui-label" asp-for="EnglishDescription">@Localizer["ProjectDescription"]</label>
+				<textarea class="ui-input min-h-28" asp-for="EnglishDescription" maxlength="500"></textarea>
+			</div>
+		</div>
+
+		<div class="ui-stack ui-stack--roomy border-t border-white/10 pt-5">
+			<h2 class="ui-value">@Localizer["AuthenticationConfiguration"]</h2>
+		<div class="ui-field">
+			<p class="ui-label">@Localizer["RequiredProviders"]</p>
+			<div class="flex flex-wrap gap-3">
+				<label class="ui-checkbox">
+					<input asp-for="DiscordRequired" />
+					<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
+					<span class="ui-choice-icon ui-choice-icon--discord"><iconify-icon class="ui-choice-icon-mark ui-choice-icon-mark--discord" icon="simple-icons:discord"></iconify-icon></span>
+					Discord
+				</label>
+				<label class="ui-checkbox">
+					<input asp-for="TelegramRequired" />
+					<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
+					<span class="ui-choice-icon ui-choice-icon--telegram"><iconify-icon class="ui-choice-icon-mark" icon="simple-icons:telegram"></iconify-icon></span>
+					Telegram
+				</label>
+				<label class="ui-checkbox">
+					<input asp-for="GoogleRequired" />
+					<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
+					<span class="ui-choice-icon ui-choice-icon--google"><iconify-icon class="ui-choice-icon-mark" icon="simple-icons:google"></iconify-icon></span>
+					Google
+				</label>
+			</div>
+		</div>
+		@if (!Model.IsServiceProject)
+		{
+		<div class="ui-field">
+			<label class="ui-label" asp-for="AuthDeliveryType">@Localizer["Delivery"]</label>
+			<select class="ui-input" asp-for="AuthDeliveryType" x-model="delivery">
+				<option value="Disabled">@Localizer["Disabled"]</option>
+				<option value="Webhook">@Localizer["Webhook"]</option>
+				<option value="MessageBroker">@Localizer["MessageBroker"]</option>
+			</select>
+		</div>
+		<div class="ui-field" x-cloak x-show="delivery === 'Webhook'">
+			<label class="ui-label" asp-for="WebhookUrl">@Localizer["WebhookUrl"]</label>
+			<input class="ui-input" asp-for="WebhookUrl" type="url" placeholder="https://example.com/authentication" />
+		</div>
+		<div class="ui-stack ui-stack--compact" x-cloak x-show="delivery === 'MessageBroker'">
+			<div class="ui-field">
+				<label class="ui-label" asp-for="BrokerExchangeName">@Localizer["ExchangeName"]</label>
+				<input class="ui-input" asp-for="BrokerExchangeName" />
+			</div>
+			<div class="ui-field">
+				<label class="ui-label" asp-for="BrokerRoutingKey">@Localizer["RoutingKey"]</label>
+				<input class="ui-input" asp-for="BrokerRoutingKey" />
+			</div>
+		</div>
+		}
+		</div>
+		<div class="ui-actions"><button class="ui-button ui-button--primary" type="submit">@Localizer["Save"]</button></div>
+	</form>
+
+	@if (!Model.IsServiceProject)
+	{
+	<div class="ui-note ui-stack ui-stack--compact">
+		<div>
+			<p class="ui-value">@Localizer["Secret"]</p>
+			<p class="ui-context-text">@Localizer["RotateSecretDescription"]</p>
+		</div>
+		<form method="post" asp-page-handler="RotateSecret">
+			<button class="ui-button" type="submit">@Localizer["RotateSecret"]</button>
+		</form>
+	</div>
+	}
+
+	@if (!Model.IsServiceProject)
+	{
+	<div class="ui-note ui-stack ui-stack--compact" x-data="{ deleteOpen: false }">
+		<div>
+			<p class="ui-value">@Localizer["DeleteProject"]</p>
+			<p class="ui-context-text">@Localizer["DeleteProjectDescription"]</p>
+		</div>
+		<button class="ui-button ui-button--danger" type="button" x-on:click="deleteOpen = true">
+			@Localizer["Delete"]
+		</button>
+
+		<template x-teleport="body">
+		<div class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+			x-show="deleteOpen" x-on:keydown.escape.window="deleteOpen = false"
+			x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+			x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+			<div class="ui-card ui-stack ui-stack--compact w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
+				aria-labelledby="delete-project-title" x-on:click.outside="deleteOpen = false">
+				<h2 id="delete-project-title" class="ui-value">@Localizer["ConfirmDeletionTitle"]</h2>
+				<p class="ui-context-text">@Localizer["ConfirmDeletionDescription"]</p>
+				<form class="ui-actions" method="post" asp-page-handler="Delete">
+					<button class="ui-button" type="button" x-on:click="deleteOpen = false">@Localizer["Cancel"]</button>
+					<button class="ui-button ui-button--danger" type="submit">@Localizer["ConfirmDeletion"]</button>
+				</form>
+			</div>
+		</div>
+		</template>
+	</div>
+	}
+</section>

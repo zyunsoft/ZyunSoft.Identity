@@ -1,0 +1,9 @@
+@layer components {
+	.ui-icon-button {
+		@apply h-10 min-h-0 w-10 rounded-xl p-0;
+	}
+
+	.ui-icon-button iconify-icon {
+		@apply text-[1.25rem] leading-none;
+	}
+}

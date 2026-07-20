@@ -1,0 +1,192 @@
+using ZyunSoft.Identity.Service.Features.Project;
+using ZyunSoft.Identity.Service.Features.Project.AuthDelivery;
+using ZyunSoft.Identity.Service.Features.Project.Description;
+using ZyunSoft.Identity.Service.Features.Project.Exceptions;
+using ZyunSoft.Identity.Service.Features.Project.Name;
+using ZyunSoft.Identity.Service.Features.Project.RequiredProviders;
+using ZyunSoft.Identity.Service.Features.User;
+using ZyunSoft.Identity.Service.Platform.Cryptography.Hashing;
+using ZyunSoft.Identity.Service.SharedKernel.Enums;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash;
+
+namespace ZyunSoft.Identity.Service.Workflows.ProjectManagement;
+
+/// <summary>
+/// Координує керування власними проєктами користувача.
+/// </summary>
+public sealed class ProjectManagementWorkflow(
+	UserRepository userRepository,
+	ProjectRepository projectRepository,
+	ISecretHasher secretHasher)
+{
+	/// <summary>
+	/// Повертає всі проєкти, що належать користувачу.
+	/// </summary>
+	/// <param name="userId">Ідентифікатор користувача.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Власні проєкти користувача.</returns>
+	public async Task<IReadOnlyCollection<Project>> GetOwnAsync(
+		UserId userId,
+		CancellationToken cancellationToken = default)
+	{
+		await EnsureCanManageProjectsAsync(userId, cancellationToken);
+		return await projectRepository.FindByOwnerIdAsync(userId, cancellationToken);
+	}
+
+	/// <summary>
+	/// Повертає власний проєкт за його ідентифікатором.
+	/// </summary>
+	/// <param name="userId">Ідентифікатор користувача.</param>
+	/// <param name="projectId">Ідентифікатор проєкта.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Власний проєкт.</returns>
+	public async Task<Project> GetOwnAsync(
+		UserId userId,
+		ProjectId projectId,
+		CancellationToken cancellationToken = default)
+	{
+		await EnsureCanManageProjectsAsync(userId, cancellationToken);
+		Project project = await projectRepository.GetByIdAsync(projectId, cancellationToken);
+		EnsureOwner(project, userId);
+		return project;
+	}
+
+	/// <summary>
+	/// Створює новий проєкт користувача.
+	/// </summary>
+	/// <param name="userId">Ідентифікатор власника.</param>
+	/// <param name="language">Мова початкового перекладу.</param>
+	/// <param name="name">Назва проєкта.</param>
+	/// <param name="description">Опис проєкта.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Створений проєкт та його одноразово показаний секрет.</returns>
+	public async Task<CreatedProject> CreateAsync(
+		UserId userId,
+		Language language,
+		ProjectName name,
+		ProjectDescription description,
+		CancellationToken cancellationToken = default)
+	{
+		await EnsureCanManageProjectsAsync(userId, cancellationToken);
+
+		ProjectSecret secret = ProjectSecret.NewSecret();
+		Project project = Project.Create(
+			language,
+			name,
+			description,
+			userId,
+			new SecretHash(secretHasher.Hash(secret.Value)),
+			new ProjectRequiredProviders());
+		ProjectId id = await projectRepository.SaveAsync(project, cancellationToken);
+
+		return new CreatedProject(id, project.Data.ExternalId, secret);
+	}
+
+	/// <summary>
+	/// Оновлює переклади власного проєкта.
+	/// </summary>
+	/// <param name="userId">Ідентифікатор користувача.</param>
+	/// <param name="projectId">Ідентифікатор проєкта.</param>
+	/// <param name="translations">Переклади для оновлення або додавання.</param>
+	/// <param name="languagesToRemove">Мови перекладів для видалення.</param>
+	/// <param name="requiredProviders">Обов'язкові провайдери проєкта.</param>
+	/// <param name="authDelivery">Налаштування доставки успішної авторизації.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Завдання оновлення.</returns>
+	public async Task UpdateAsync(
+		UserId userId,
+		ProjectId projectId,
+		IReadOnlyCollection<ProjectTranslationUpdate> translations,
+		IReadOnlyCollection<Language> languagesToRemove,
+		ProjectRequiredProviders requiredProviders,
+		ProjectAuthDelivery authDelivery,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(translations);
+		ArgumentNullException.ThrowIfNull(languagesToRemove);
+
+		Project project = await GetOwnAsync(userId, projectId, cancellationToken);
+		foreach (ProjectTranslationUpdate translation in translations)
+		{
+			project.Data.SetTranslation(translation.Language, translation.Name, translation.Description);
+		}
+
+		foreach (Language language in languagesToRemove.Except(translations.Select(translation => translation.Language)))
+		{
+			_ = project.Data.RemoveTranslation(language);
+		}
+
+		project.Data.UpdateRequiredProviders(requiredProviders);
+		project.Data.UpdateAuthDelivery(authDelivery);
+		_ = await projectRepository.SaveAsync(project, cancellationToken);
+	}
+
+	/// <summary>
+	/// Видаляє власний проєкт.
+	/// </summary>
+	/// <param name="userId">Ідентифікатор користувача.</param>
+	/// <param name="projectId">Ідентифікатор проєкта.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Завдання видалення.</returns>
+	public async Task DeleteAsync(
+		UserId userId,
+		ProjectId projectId,
+		CancellationToken cancellationToken = default)
+	{
+		_ = await GetOwnAsync(userId, projectId, cancellationToken);
+		await projectRepository.DeleteAsync(projectId, cancellationToken);
+	}
+
+	/// <summary>
+	/// Ротує секрет власного проєкта.
+	/// </summary>
+	/// <param name="userId">Ідентифікатор користувача.</param>
+	/// <param name="projectId">Ідентифікатор проєкта.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Новий секрет проєкта.</returns>
+	public async Task<ProjectSecret> RotateSecretAsync(
+		UserId userId,
+		ProjectId projectId,
+		CancellationToken cancellationToken = default)
+	{
+		Project project = await GetOwnAsync(userId, projectId, cancellationToken);
+		ProjectSecret secret = ProjectSecret.NewSecret();
+		project.Data.UpdateSecretHash(new SecretHash(secretHasher.Hash(secret.Value)));
+		_ = await projectRepository.SaveAsync(project, cancellationToken);
+		return secret;
+	}
+
+	private async Task EnsureCanManageProjectsAsync(UserId userId, CancellationToken cancellationToken)
+	{
+		User user = await userRepository.GetByIdAsync(userId, cancellationToken);
+		if (!user.Data.Permissions.CanManageProjects())
+		{
+			throw new UnauthorizedAccessException("Користувач не має права керувати проєктами.");
+		}
+	}
+
+	private static void EnsureOwner(Project project, UserId userId)
+	{
+		if (project.Data.OwnerId != userId)
+		{
+			throw new ProjectNotFoundException();
+		}
+	}
+}
+
+/// <summary>
+/// Результат створення проєкта.
+/// </summary>
+/// <param name="Id">Внутрішній ідентифікатор проєкта.</param>
+/// <param name="ExternalId">Зовнішній UUID ідентифікатор проєкта.</param>
+/// <param name="Secret">Секрет, який показується лише в момент створення.</param>
+public sealed record CreatedProject(ProjectId Id, ProjectExternalId ExternalId, ProjectSecret Secret);
+
+/// <summary>
+/// Значення одного локалізованого тексту проєкта.
+/// </summary>
+/// <param name="Language">Мова перекладу.</param>
+/// <param name="Name">Назва проєкта.</param>
+/// <param name="Description">Опис проєкта.</param>
+public sealed record ProjectTranslationUpdate(Language Language, ProjectName Name, ProjectDescription Description);

@@ -1,0 +1,92 @@
+@page "/projects"
+@model ZyunSoft.Identity.Service.Razor.Pages.Projects.IndexModel
+@using Microsoft.Extensions.Localization
+@using ZyunSoft.Identity.Service.Razor.Pages.Projects.Resources
+@inject IStringLocalizer<ProjectsResource> Localizer
+@{
+	ViewData["Title"] = Localizer["Title"];
+}
+
+<section class="ui-card ui-stack ui-stack--spacious mx-auto w-full max-w-3xl"
+	x-data="{ createOpen: @(Model.IsCreateOpen ? "true" : "false") }">
+	<div class="ui-hero">
+		<div class="flex items-center justify-between gap-4">
+			<div>
+				<h1 class="ui-hero-title">@Localizer["Heading"]</h1>
+				<p class="ui-context-text">@Localizer["Description"]</p>
+			</div>
+			<button class="ui-button ui-button--primary ui-icon-button shrink-0" type="button" x-on:click="createOpen = true"
+				x-bind:aria-expanded="createOpen" aria-controls="create-project-form" aria-label="@Localizer["CreateProject"]"
+				title="@Localizer["CreateProject"]">
+				<iconify-icon icon="solar:add-circle-bold"></iconify-icon>
+			</button>
+		</div>
+	</div>
+	@if (Model.SuccessMessage is not null)
+	{
+		<div class="ui-success" role="status">@Model.SuccessMessage</div>
+	}
+
+	@if (Model.CreatedSecret is not null)
+	{
+		<div class="ui-note ui-stack ui-stack--compact">
+			<p class="ui-label">@Localizer["ProjectCreated"]</p>
+			<p class="ui-context-text">@Localizer["SecretWarning"]</p>
+			<div>
+				<p class="ui-label">@Localizer["ExternalId"]</p>
+				<code class="ui-value break-all">@Model.CreatedExternalId?.ToString("D")</code>
+			</div>
+			<div>
+				<p class="ui-label">@Localizer["ProjectSecret"]</p>
+				<code class="ui-value break-all">@Model.CreatedSecret</code>
+			</div>
+		</div>
+	}
+
+	<div class="ui-stack ui-stack--compact">
+		@foreach (var project in Model.Projects)
+		{
+			<article class="ui-note flex items-center justify-between gap-4">
+				<div class="min-w-0">
+					<p class="ui-value truncate">@project.Data.GetName(Model.Language)</p>
+					@if (!project.Data.GetDescription(Model.Language).IsEmpty)
+					{
+						<p class="ui-context-text">@project.Data.GetDescription(Model.Language)</p>
+					}
+				</div>
+				<a class="ui-button" asp-page="Edit" asp-route-id="@project.Id.Value">@Localizer["Edit"]</a>
+			</article>
+		}
+		@if (Model.Projects.Count == 0)
+		{
+			<p class="ui-context-text">@Localizer["NoProjects"]</p>
+		}
+	</div>
+
+	<template x-teleport="body">
+		<div class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+			x-show="createOpen" x-on:keydown.escape.window="createOpen = false"
+			x-transition:enter="transition ease-out duration-200" x-transition:enter-start="-translate-y-3 opacity-0"
+			x-transition:enter-end="translate-y-0 opacity-100" x-transition:leave="transition ease-in duration-150"
+			x-transition:leave-start="translate-y-0 opacity-100" x-transition:leave-end="-translate-y-3 opacity-0">
+			<form id="create-project-form" class="ui-card ui-form ui-form--roomy w-full max-w-xl bg-slate-900/95" method="post"
+				asp-page-handler="Create" role="dialog" aria-modal="true" aria-labelledby="create-project-title"
+				x-on:click.outside="createOpen = false">
+				<h2 id="create-project-title" class="ui-value">@Localizer["NewProject"]</h2>
+				<div asp-validation-summary="ModelOnly" class="ui-error"></div>
+				<div class="ui-field">
+					<label class="ui-label" asp-for="Name">@Localizer["ProjectName"]</label>
+					<input class="ui-input" asp-for="Name" maxlength="120" required />
+				</div>
+				<div class="ui-field">
+					<label class="ui-label" asp-for="Description">@Localizer["ProjectDescription"]</label>
+					<textarea class="ui-input min-h-28" asp-for="Description" maxlength="500"></textarea>
+				</div>
+				<div class="ui-actions">
+					<button class="ui-button ui-button--primary" type="submit">@Localizer["Create"]</button>
+					<button class="ui-button" type="button" x-on:click="createOpen = false">@Localizer["Cancel"]</button>
+				</div>
+			</form>
+		</div>
+	</template>
+</section>

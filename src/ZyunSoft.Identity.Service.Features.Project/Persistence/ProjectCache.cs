@@ -56,6 +56,17 @@ internal sealed class ProjectCache(
 	}
 
 	/// <summary>
+	/// Видаляє проєкт з кешу разом з alias-ключами.
+	/// </summary>
+	/// <param name="id">Внутрішній ідентифікатор проєкта.</param>
+	/// <param name="cancellationToken">Токен скасування операції.</param>
+	/// <returns>Завдання видалення.</returns>
+	internal Task RemoveByIdAsync(long id, CancellationToken cancellationToken = default)
+	{
+		return RemoveModelAsync(ComposeIdKey(id), cancellationToken);
+	}
+
+	/// <summary>
 	/// Перевіряє, чи збігаються поля проєкта.
 	/// </summary>
 	/// <param name="left">Модель з БД.</param>

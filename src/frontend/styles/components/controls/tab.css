@@ -1,0 +1,13 @@
+@layer components {
+	.ui-tab {
+		@apply relative border-transparent bg-transparent text-slate-400 hover:border-white/15 hover:bg-white/5 hover:text-slate-100;
+	}
+
+	.ui-tab--active {
+		@apply border-cyan-300/50 bg-cyan-300/15 text-cyan-100 shadow-sm shadow-cyan-950/40;
+	}
+
+	.ui-tab--active::after {
+		@apply absolute inset-x-4 -bottom-[13px] h-0.5 rounded-full bg-cyan-200 content-[''];
+	}
+}

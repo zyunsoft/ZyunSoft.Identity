@@ -96,38 +96,52 @@ internal sealed class ProjectPersistence(
 		RETURNING id;
 		""";
 
-	private const string InsertWithIdSql = """
-		INSERT INTO projects (
-			id,
-			external_id,
-			owner_id,
-			secret_hash,
-			required_providers,
-			auth_delivery_type,
-			auth_delivery_webhook_url,
-			auth_delivery_broker_exchange_name,
-			auth_delivery_broker_routing_key
+	private const string UpdateSql = """
+		UPDATE projects
+		SET
+			external_id = @ExternalId,
+			owner_id = @OwnerId,
+			secret_hash = @SecretHash,
+			required_providers = @RequiredProviders,
+			auth_delivery_type = @AuthDeliveryType,
+			auth_delivery_webhook_url = @AuthDeliveryWebhookUrl,
+			auth_delivery_broker_exchange_name = @AuthDeliveryBrokerExchangeName,
+			auth_delivery_broker_routing_key = @AuthDeliveryBrokerRoutingKey
+		WHERE id = @Id;
+		""";
+
+	private const string SelectByOwnerIdSql = """
+		SELECT
+			id AS Id,
+			external_id AS ExternalId,
+			owner_id AS OwnerId,
+			secret_hash AS SecretHash,
+			required_providers AS RequiredProviders,
+			auth_delivery_type AS AuthDeliveryType,
+			auth_delivery_webhook_url AS AuthDeliveryWebhookUrl,
+			auth_delivery_broker_exchange_name AS AuthDeliveryBrokerExchangeName,
+			auth_delivery_broker_routing_key AS AuthDeliveryBrokerRoutingKey
+		FROM projects
+		WHERE owner_id = @OwnerId
+		ORDER BY id;
+
+		SELECT
+			project_id AS ProjectId,
+			language AS Language,
+			name AS Name,
+			description AS Description
+		FROM project_translations
+		WHERE project_id IN (
+			SELECT id
+			FROM projects
+			WHERE owner_id = @OwnerId
 		)
-		VALUES (
-			@Id,
-			@ExternalId,
-			@OwnerId,
-			@SecretHash,
-			@RequiredProviders,
-			@AuthDeliveryType,
-			@AuthDeliveryWebhookUrl,
-			@AuthDeliveryBrokerExchangeName,
-			@AuthDeliveryBrokerRoutingKey
-		)
-		ON CONFLICT (id) DO UPDATE SET
-			external_id = EXCLUDED.external_id,
-			owner_id = EXCLUDED.owner_id,
-			secret_hash = EXCLUDED.secret_hash,
-			required_providers = EXCLUDED.required_providers,
-			auth_delivery_type = EXCLUDED.auth_delivery_type,
-			auth_delivery_webhook_url = EXCLUDED.auth_delivery_webhook_url,
-			auth_delivery_broker_exchange_name = EXCLUDED.auth_delivery_broker_exchange_name,
-			auth_delivery_broker_routing_key = EXCLUDED.auth_delivery_broker_routing_key;
+		ORDER BY project_id, language;
+		""";
+
+	private const string DeleteByIdSql = """
+		DELETE FROM projects
+		WHERE id = @Id;
 		""";
 
 	/// <inheritdoc />
@@ -154,6 +168,35 @@ internal sealed class ProjectPersistence(
 			SelectByExternalIdSql,
 			new { ExternalId = externalId.Value },
 			cancellationToken);
+	}
+
+	/// <inheritdoc />
+	public override async Task<IReadOnlyCollection<Project>> FindByOwnerIdAsync(
+		UserId ownerId,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(ownerId);
+
+		await using NpgsqlConnection connection = dataSource.CreateConnection();
+		using SqlMapper.GridReader reader = await connection.QueryMultipleAsync(
+			new CommandDefinition(
+				SelectByOwnerIdSql,
+				new { OwnerId = ownerId.Value },
+				cancellationToken: cancellationToken));
+		IReadOnlyCollection<ProjectModel> models = [.. await reader.ReadAsync<ProjectModel>()];
+		IReadOnlyCollection<ProjectTranslationModel> translations = [.. await reader.ReadAsync<ProjectTranslationModel>()];
+
+		Dictionary<long, IReadOnlyCollection<ProjectTranslationModel>> translationsByProjectId = translations
+			.GroupBy(translation => translation.ProjectId)
+			.ToDictionary(group => group.Key, group => (IReadOnlyCollection<ProjectTranslationModel>)[.. group]);
+
+		ProjectModel[] modelsWithTranslations = [.. models.Select(model => model with
+		{
+			Translations = translationsByProjectId.GetValueOrDefault(model.Id, [])
+		})];
+
+		await Task.WhenAll(modelsWithTranslations.Select(model => projectCache.StoreAsync(model, cancellationToken)));
+		return [.. modelsWithTranslations.Select(ProjectMapper.ToDomain)];
 	}
 
 	/// <inheritdoc />
@@ -197,6 +240,21 @@ internal sealed class ProjectPersistence(
 		return new ProjectId(savedModel.Id);
 	}
 
+	/// <inheritdoc />
+	public override async Task DeleteAsync(ProjectId id, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(id);
+
+		await using NpgsqlConnection connection = dataSource.CreateConnection();
+		_ = await connection.ExecuteAsync(
+			new CommandDefinition(
+				DeleteByIdSql,
+				new { Id = id.Value },
+				cancellationToken: cancellationToken));
+
+		await projectCache.RemoveByIdAsync(id.Value, cancellationToken);
+	}
+
 	private async Task<ProjectModel?> LoadExistingModelAsync(
 		ProjectDataModel model,
 		ProjectId? id,
@@ -231,14 +289,15 @@ internal sealed class ProjectPersistence(
 			return ProjectMapper.ToModel(model, generatedId);
 		}
 
+		ProjectModel modelWithId = ProjectMapper.ToModel(model, id.Value);
 		_ = await connection.ExecuteAsync(
 			new CommandDefinition(
-				InsertWithIdSql,
-				model,
+				UpdateSql,
+				modelWithId,
 				transaction,
 				cancellationToken: cancellationToken));
 
-		return ProjectMapper.ToModel(model, id.Value);
+		return modelWithId;
 	}
 
 	private async Task<Project?> FindBySqlAsync(
