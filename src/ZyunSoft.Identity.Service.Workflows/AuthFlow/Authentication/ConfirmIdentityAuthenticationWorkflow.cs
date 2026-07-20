@@ -68,6 +68,7 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 					userId,
 					identityProjectId,
 					providerIdentity.Provider,
+					flow.IpAddress,
 					new SecretHash(secretHasher.Hash(secret)));
 				_ = await sessionRepository.SaveAsync(session, transactionCancellationToken);
 				createdSession = new IdentitySessionCredentials(session.Id, secret);

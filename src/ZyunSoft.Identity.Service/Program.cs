@@ -41,11 +41,11 @@ IOptions<RequestLocalizationOptions> localizationOptions =
 	app.Services.GetRequiredService<IOptions<RequestLocalizationOptions>>();
 
 app.UseRequestLocalization(localizationOptions.Value);
+app.UseStatusCodePagesWithReExecute("/Errors/Client", "?statusCode={0}");
 app.UseWebSockets();
 app.UseStaticFiles();
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseStatusCodePagesWithReExecute("/Errors/Client", "?statusCode={0}");
 
 app.MapControllers();
 app.MapRazorPages();

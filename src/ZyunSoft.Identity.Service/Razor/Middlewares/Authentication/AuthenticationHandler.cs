@@ -91,7 +91,8 @@ internal sealed class AuthenticationHandler(
 
 	protected override Task HandleForbiddenAsync(AuthenticationProperties properties)
 	{
-		return RedirectToAuthPage();
+		Response.StatusCode = StatusCodes.Status403Forbidden;
+		return Task.CompletedTask;
 	}
 
 	private static SessionCredentialsDto? TryGetSessionCredentials(HttpRequest request)

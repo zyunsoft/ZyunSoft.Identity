@@ -12,6 +12,7 @@
   <data name="CreatedAt" xml:space="preserve"><value>Створено</value></data>
   <data name="LastRenewedAt" xml:space="preserve"><value>Останнє продовження</value></data>
   <data name="ExpiresAt" xml:space="preserve"><value>Дійсна до</value></data>
+  <data name="IpAddress" xml:space="preserve"><value>IP-адреса</value></data>
   <data name="Revoke" xml:space="preserve"><value>Завершити сесію</value></data>
   <data name="ConfirmDeletionTitle" xml:space="preserve"><value>Завершити сесію?</value></data>
   <data name="ConfirmDeletionDescription" xml:space="preserve"><value>Доступ у відповідному проєкті буде припинено. Цю дію неможливо скасувати</value></data>

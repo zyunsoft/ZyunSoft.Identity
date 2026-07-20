@@ -1,5 +1,6 @@
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash;
 
 namespace ZyunSoft.Identity.Service.Features.Session.Persistence;
@@ -27,6 +28,7 @@ internal static class SessionMapper
 				new UserId(model.UserId),
 				new ProjectId(model.ProjectId),
 				(Provider)model.Provider,
+				new IpAddress(model.IpAddress),
 				new SecretHash(model.SecretHash),
 				model.CreatedAt,
 				lastRenewedAt,
@@ -49,6 +51,7 @@ internal static class SessionMapper
 			UserId = data.UserId.Value,
 			ProjectId = data.ProjectId.Value,
 			Provider = (long)data.Provider,
+			IpAddress = data.IpAddress.ToString(),
 			SecretHash = data.SecretHash.Value,
 			CreatedAt = data.CreatedAt,
 			LastRenewedAt = data.LastRenewedAt,

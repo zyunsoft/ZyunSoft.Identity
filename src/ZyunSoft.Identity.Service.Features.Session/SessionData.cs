@@ -1,6 +1,7 @@
 using ZyunSoft.Identity.Service.Features.Session.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash;
 
 namespace ZyunSoft.Identity.Service.Features.Session;
@@ -26,6 +27,11 @@ public sealed class SessionData
 	public Provider Provider { get; }
 
 	/// <summary>
+	/// IP-адреса, з якої створено сесію.
+	/// </summary>
+	public IpAddress IpAddress { get; }
+
+	/// <summary>
 	/// Хеш секрету сесії.
 	/// </summary>
 	public SecretHash SecretHash { get; internal set; }
@@ -49,6 +55,7 @@ public sealed class SessionData
 		UserId userId,
 		ProjectId projectId,
 		Provider provider,
+		IpAddress ipAddress,
 		SecretHash secretHash,
 		DateTimeOffset createdAt,
 		DateTimeOffset lastRenewedAt,
@@ -56,6 +63,7 @@ public sealed class SessionData
 	{
 		ArgumentNullException.ThrowIfNull(userId);
 		ArgumentNullException.ThrowIfNull(projectId);
+		ArgumentNullException.ThrowIfNull(ipAddress);
 		ArgumentNullException.ThrowIfNull(secretHash);
 
 		if (lastRenewedAt < createdAt || expiresAt <= lastRenewedAt)
@@ -66,6 +74,7 @@ public sealed class SessionData
 		UserId = userId;
 		ProjectId = projectId;
 		Provider = provider;
+		IpAddress = ipAddress;
 		SecretHash = secretHash;
 		CreatedAt = createdAt;
 		LastRenewedAt = lastRenewedAt;

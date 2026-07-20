@@ -1,6 +1,7 @@
 using ZyunSoft.Identity.Service.Features.Session.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash;
 
 namespace ZyunSoft.Identity.Service.Features.Session;
@@ -36,6 +37,7 @@ public sealed class Session
 		UserId userId,
 		ProjectId projectId,
 		Provider provider,
+		IpAddress ipAddress,
 		SecretHash secretHash,
 		DateTimeOffset? expiresAt = null,
 		DateTimeOffset? createdAt = null)
@@ -45,7 +47,7 @@ public sealed class Session
 
 		return new Session(
 			SessionId.NewId(),
-			new SessionData(userId, projectId, provider, secretHash, actualCreatedAt, actualCreatedAt, actualExpiresAt));
+			new SessionData(userId, projectId, provider, ipAddress, secretHash, actualCreatedAt, actualCreatedAt, actualExpiresAt));
 	}
 
 	/// <summary>

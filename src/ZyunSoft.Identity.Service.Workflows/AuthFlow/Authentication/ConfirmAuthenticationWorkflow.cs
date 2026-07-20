@@ -54,6 +54,7 @@ public sealed class ConfirmAuthenticationWorkflow(
 				userId,
 				flow.ProjectId,
 				providerIdentity.Provider,
+				flow.IpAddress,
 				new SecretHash(secretHasher.Hash(secret)));
 
 			_ = await sessionRepository.SaveAsync(session, transactionCancellationToken);

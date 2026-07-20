@@ -27,4 +27,10 @@
   <data name="ErrorBadge" xml:space="preserve">
     <value>Помилка</value>
   </data>
+  <data name="ForbiddenTitle" xml:space="preserve">
+    <value>Доступ заборонено.</value>
+  </data>
+  <data name="ForbiddenDetail" xml:space="preserve">
+    <value>У Вас немає права переглядати цю сторінку.</value>
+  </data>
 </root>

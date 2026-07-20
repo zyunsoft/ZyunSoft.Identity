@@ -12,8 +12,12 @@
 
 	Response.StatusCode = statusCode;
 
-	string title = Localizer["ClientErrorTitle"].Value;
-	string detail = string.Format(Localizer["ClientErrorDetail"].Value, statusCode);
+	string title = statusCode == StatusCodes.Status403Forbidden
+		? Localizer["ForbiddenTitle"].Value
+		: Localizer["ClientErrorTitle"].Value;
+	string detail = statusCode == StatusCodes.Status403Forbidden
+		? Localizer["ForbiddenDetail"].Value
+		: string.Format(Localizer["ClientErrorDetail"].Value, statusCode);
 
 	ViewData["Title"] = title;
 }

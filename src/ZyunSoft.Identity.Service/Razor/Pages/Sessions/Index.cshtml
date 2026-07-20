@@ -54,7 +54,7 @@
 					</div>
 					<p class="ui-label">@group.Sessions.Count @Localizer["SessionsCount"]</p>
 				</div>
-				<div class="grid gap-4 xl:grid-cols-2">
+				<div class="grid gap-4">
 					@foreach (var session in group.Sessions)
 					{
 						var isCurrent = session.Id == Model.CurrentSessionId;
@@ -74,10 +74,11 @@
 									</button>
 								}
 							</div>
-							<dl class="mt-4 grid grid-cols-3 gap-3 border-t border-white/10 pt-3 text-sm">
+							<dl class="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-3 text-sm lg:grid-cols-4">
 								<div><dt class="ui-label">@Localizer["CreatedAt"]</dt><dd class="ui-context-text mt-1">@session.Data.CreatedAt.ToLocalTime().ToString("g")</dd></div>
 								<div><dt class="ui-label">@Localizer["LastRenewedAt"]</dt><dd class="ui-context-text mt-1">@session.Data.LastRenewedAt.ToLocalTime().ToString("g")</dd></div>
 								<div><dt class="ui-label">@Localizer["ExpiresAt"]</dt><dd class="ui-context-text mt-1">@session.Data.ExpiresAt.ToLocalTime().ToString("g")</dd></div>
+								<div><dt class="ui-label">@Localizer["IpAddress"]</dt><dd class="ui-context-text mt-1">@session.Data.IpAddress</dd></div>
 							</dl>
 							@if (!isCurrent)
 							{

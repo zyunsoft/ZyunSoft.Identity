@@ -26,6 +26,11 @@ internal sealed record SessionModel
 	public long Provider { get; init; }
 
 	/// <summary>
+	/// IP-адреса, з якої створено сесію.
+	/// </summary>
+	public string IpAddress { get; init; } = string.Empty;
+
+	/// <summary>
 	/// Хеш секрету сесії.
 	/// </summary>
 	public string SecretHash { get; init; } = string.Empty;
