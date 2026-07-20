@@ -7,4 +7,5 @@
   <data name="ClientIpAddress" xml:space="preserve"><value>IP-адреса клієнта</value></data>
   <data name="Projects" xml:space="preserve"><value>Мої проєкти</value></data>
   <data name="Sessions" xml:space="preserve"><value>Мої сесії</value></data>
+  <data name="OpenNavigation" xml:space="preserve"><value>Відкрити навігацію</value></data>
 </root>

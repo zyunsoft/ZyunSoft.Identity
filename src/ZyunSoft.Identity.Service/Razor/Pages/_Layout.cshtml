@@ -19,7 +19,7 @@
 	@RenderSection("PageStyles", required: false)
 </head>
 <body class="min-h-full font-sans antialiased text-slate-100">
-	<header class="ui-topbar">
+	<header class="ui-topbar" x-data="{ menuOpen: false }">
 		<div class="ui-topbar-inner">
 			<div class="ui-brand">
 				@if (isHomePage)
@@ -33,28 +33,35 @@
 			</div>
 			@if (User.Identity?.IsAuthenticated == true)
 			{
-				@if (isSessionsPage)
-				{
-					<span class="ui-button" aria-current="page">@Localizer["Sessions"]</span>
-				}
-				else
-				{
-					<a href="/sessions" class="ui-button">@Localizer["Sessions"]</a>
-				}
-				@if (User.HasClaim(AuthenticationClaimNames.ManageProjects, bool.TrueString))
-				{
-					@if (isProjectsPage)
+				<button class="ui-topbar-toggle" type="button" x-on:click="menuOpen = !menuOpen"
+					x-bind:aria-expanded="menuOpen" aria-controls="main-navigation" aria-label="@Localizer["OpenNavigation"]">
+					<iconify-icon icon="solar:hamburger-menu-linear"></iconify-icon>
+				</button>
+				<nav id="main-navigation" class="ui-topbar-navigation" x-cloak x-show="menuOpen"
+					x-on:click.outside="menuOpen = false" x-on:keydown.escape.window="menuOpen = false" x-on:click="menuOpen = false">
+					@if (isSessionsPage)
 					{
-						<span class="ui-button" aria-current="page">@Localizer["Projects"]</span>
+						<span class="ui-navigation-current" aria-current="page">@Localizer["Sessions"]</span>
 					}
 					else
 					{
-						<a href="/projects" class="ui-button">@Localizer["Projects"]</a>
+						<a href="/sessions" class="ui-navigation-link">@Localizer["Sessions"]</a>
 					}
-				}
-				<form method="post" asp-page="/Auth/Logout">
-					<button class="ui-button" type="submit">@Localizer["SignOut"]</button>
-				</form>
+					@if (User.HasClaim(AuthenticationClaimNames.ManageProjects, bool.TrueString))
+					{
+						@if (isProjectsPage)
+						{
+							<span class="ui-navigation-current" aria-current="page">@Localizer["Projects"]</span>
+						}
+						else
+						{
+							<a href="/projects" class="ui-navigation-link">@Localizer["Projects"]</a>
+						}
+					}
+					<form class="ui-navigation-signout" method="post" asp-page="/Auth/Logout">
+						<button class="ui-button" type="submit">@Localizer["SignOut"]</button>
+					</form>
+				</nav>
 			}
 		</div>
 	</header>
