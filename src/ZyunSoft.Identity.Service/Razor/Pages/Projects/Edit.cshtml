@@ -7,7 +7,7 @@
 	ViewData["Title"] = Localizer["Settings"];
 }
 
-<section class="ui-card ui-stack ui-stack--spacious mx-auto w-full max-w-3xl">
+<section class="ui-card ui-stack ui-stack--spacious mx-auto w-full max-w-6xl">
 	<div class="ui-hero">
 		<a class="ui-button" asp-page="Index">@Localizer["BackToProjects"]</a>
 		<h1 class="ui-hero-title">@Localizer["Settings"]</h1>
@@ -127,15 +127,152 @@
 
 	@if (!Model.IsServiceProject)
 	{
-	<div class="ui-note ui-stack ui-stack--compact">
-		<div>
-			<p class="ui-value">@Localizer["Secret"]</p>
-			<p class="ui-context-text">@Localizer["RotateSecretDescription"]</p>
+		<div class="grid gap-5 lg:grid-cols-2">
+			<div class="ui-note ui-stack ui-stack--compact" x-data="{ testOpen: @(Model.IsAuthenticationTestOpen ? "true" : "false") }">
+				<div>
+					<p class="ui-value">@Localizer["TestAuthentication"]</p>
+					<p class="ui-context-text">@Localizer["TestAuthenticationDescription"]</p>
+				</div>
+				<button class="ui-button w-full" type="button" x-on:click="testOpen = true">@Localizer["TestAuthentication"]</button>
+
+				<template x-teleport="body">
+					<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+						x-show="testOpen" x-on:keydown.escape.window="testOpen = false">
+						<form class="ui-card ui-form ui-form--roomy w-full max-w-xl bg-slate-900/95" method="post"
+							asp-page-handler="StartAuthenticationTest" role="dialog" aria-modal="true" aria-labelledby="test-authentication-title"
+							x-on:click.outside="testOpen = false">
+							<h2 id="test-authentication-title" class="ui-value">@Localizer["TestAuthentication"]</h2>
+							<p class="ui-context-text">@Localizer["TestAuthenticationSecretDescription"]</p>
+							<div class="ui-field">
+								<label class="ui-label" asp-for="TestProjectSecret">@Localizer["ProjectSecret"]</label>
+								<input class="ui-input" asp-for="TestProjectSecret" type="password" autocomplete="off" required />
+								@if (Model.IsAuthenticationTestOpen)
+								{
+									<span class="ui-error" asp-validation-for="TestProjectSecret"></span>
+								}
+							</div>
+							<div class="ui-actions">
+								<button class="ui-button ui-button--primary" type="submit">@Localizer["StartAuthenticationTest"]</button>
+								<button class="ui-button" type="button" x-on:click="testOpen = false">@Localizer["Cancel"]</button>
+							</div>
+						</form>
+					</div>
+				</template>
+			</div>
+
+			<div class="ui-note ui-stack ui-stack--compact">
+				<div>
+					<p class="ui-value">@Localizer["Secret"]</p>
+					<p class="ui-context-text">@Localizer["RotateSecretDescription"]</p>
+				</div>
+				<form method="post" asp-page-handler="RotateSecret">
+					<button class="ui-button w-full" type="submit">@Localizer["RotateSecret"]</button>
+				</form>
+			</div>
 		</div>
-		<form method="post" asp-page-handler="RotateSecret">
-			<button class="ui-button" type="submit">@Localizer["RotateSecret"]</button>
-		</form>
-	</div>
+
+		<div class="ui-note ui-stack ui-stack--roomy" x-data="{
+			projectSecret: '',
+			sessionId: '',
+			sessionSecret: '',
+			totpCode: '',
+			provider: '1',
+			providerId: '',
+			requiresTotp: null,
+			foundUser: null,
+			message: '',
+			isError: false,
+			headers() {
+				return {
+					'X-Zyun-Project-Id': '@Model.Project!.Data.ExternalId.Value.ToString("D")',
+					'X-Zyun-Project-Secret': this.projectSecret,
+					'X-Zyun-Session-Secret': this.sessionSecret
+				};
+			},
+			validSession() {
+				if (!this.projectSecret || !this.sessionId || !this.sessionSecret) {
+					this.setMessage('@Localizer["ApiTestSessionCredentialsRequired"]', true);
+					return false;
+				}
+				return true;
+			},
+			async checkTwoFactor() {
+				if (!this.validSession()) return;
+				const response = await fetch(`/api/sessions/${encodeURIComponent(this.sessionId)}/two-factor-authentication`, { headers: this.headers() });
+				if (!response.ok) return this.setMessage('@Localizer["ApiTestRequestFailed"]', true);
+				this.requiresTotp = (await response.json()).isEnabled;
+				this.setMessage(this.requiresTotp ? '@Localizer["ApiTestTotpEnabled"]' : '@Localizer["ApiTestTotpDisabled"]', false);
+			},
+			async getUserBySession() {
+				if (!this.validSession()) return;
+				const response = await fetch(`/api/sessions/${encodeURIComponent(this.sessionId)}/user`, { headers: this.headers() });
+				if (!response.ok) return this.setMessage('@Localizer["ApiTestRequestFailed"]', true);
+				this.foundUser = await response.json();
+				this.setMessage('@Localizer["ApiTestUserFound"]', false);
+			},
+			async verifyTwoFactor() {
+				if (!this.validSession() || !this.totpCode) return this.setMessage('@Localizer["ApiTestTotpCodeRequired"]', true);
+				const response = await fetch(`/api/sessions/${encodeURIComponent(this.sessionId)}/two-factor-authentication/verify`, {
+					method: 'POST',
+					headers: { ...this.headers(), 'Content-Type': 'application/json' },
+					body: JSON.stringify({ code: this.totpCode })
+				});
+				this.setMessage(response.ok ? '@Localizer["ApiTestTotpVerified"]' : '@Localizer["ApiTestRequestFailed"]', !response.ok);
+			},
+			async findUser() {
+				if (!this.projectSecret || !this.providerId) return this.setMessage('@Localizer["ApiTestProviderCredentialsRequired"]', true);
+				const response = await fetch(`/api/users/providers/${this.provider}/${encodeURIComponent(this.providerId)}`, { headers: this.headers() });
+				if (response.status === 404) return this.setMessage('@Localizer["ApiTestUserNotFound"]', false);
+				if (!response.ok) return this.setMessage('@Localizer["ApiTestRequestFailed"]', true);
+				this.foundUser = await response.json();
+				this.setMessage('@Localizer["ApiTestUserFound"]', false);
+			},
+			setMessage(message, isError) { this.message = message; this.isError = isError; }
+		}">
+			<div>
+				<p class="ui-value">@Localizer["ApiTestTitle"]</p>
+				<p class="ui-context-text">@Localizer["ApiTestDescription"]</p>
+			</div>
+			<div class="grid gap-4 lg:grid-cols-2">
+				<div class="ui-field">
+					<label class="ui-label">@Localizer["ProjectSecret"]</label>
+					<input class="ui-input" type="password" autocomplete="off" x-model="projectSecret" placeholder="@Localizer["ApiTestProjectSecretPlaceholder"]" />
+				</div>
+				<div class="ui-field">
+					<label class="ui-label">@Localizer["ApiTestSessionId"]</label>
+					<input class="ui-input" type="text" autocomplete="off" x-model="sessionId" placeholder="00000000-0000-0000-0000-000000000000" />
+				</div>
+				<div class="ui-field lg:col-span-2">
+					<label class="ui-label">@Localizer["ApiTestSessionSecret"]</label>
+					<input class="ui-input" type="password" autocomplete="off" x-model="sessionSecret" placeholder="@Localizer["ApiTestSessionSecretPlaceholder"]" />
+				</div>
+			</div>
+			<div class="grid gap-5 border-t border-white/10 pt-5 lg:grid-cols-2">
+				<div class="ui-stack ui-stack--compact">
+					<p class="ui-value">@Localizer["ApiTestTwoFactorTitle"]</p>
+					<div class="ui-actions">
+						<button class="ui-button" type="button" x-on:click="checkTwoFactor()">@Localizer["ApiTestCheckTwoFactor"]</button>
+						<button class="ui-button" type="button" x-on:click="getUserBySession()">@Localizer["ApiTestGetUserBySession"]</button>
+					</div>
+					<div class="ui-field" x-cloak x-show="requiresTotp === true">
+						<label class="ui-label">@Localizer["ApiTestTotpCode"]</label>
+						<input class="ui-input" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" x-model="totpCode" placeholder="123456" />
+						<button class="ui-button ui-button--primary" type="button" x-on:click="verifyTwoFactor()">@Localizer["ApiTestVerifyTotp"]</button>
+					</div>
+				</div>
+				<div class="ui-stack ui-stack--compact">
+					<p class="ui-value">@Localizer["ApiTestFindUserTitle"]</p>
+					<div class="grid gap-3 sm:grid-cols-2">
+						<select class="ui-input" x-model="provider"><option value="1">Discord</option><option value="2">Telegram</option><option value="4">Google</option></select>
+						<input class="ui-input" type="text" autocomplete="off" x-model="providerId" placeholder="@Localizer["ApiTestProviderIdPlaceholder"]" />
+					</div>
+					<button class="ui-button" type="button" x-on:click="findUser()">@Localizer["ApiTestFindUser"]</button>
+					<div x-cloak x-show="foundUser"><p class="ui-label">@Localizer["ApiTestFoundUser"]</p><p class="ui-value" x-text="foundUser?.nickname"></p></div>
+				</div>
+			</div>
+			<p class="ui-error" x-cloak x-show="message && isError" x-text="message"></p>
+			<p class="ui-success" x-cloak x-show="message && !isError" x-text="message"></p>
+		</div>
 	}
 
 	@if (!Model.IsServiceProject)

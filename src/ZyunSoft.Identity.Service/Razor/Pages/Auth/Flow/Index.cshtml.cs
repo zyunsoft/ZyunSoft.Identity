@@ -23,6 +23,7 @@ using ZyunSoft.Identity.Service.Razor.Mapping;
 using ZyunSoft.Identity.Service.Razor.Pages.Auth.Resources;
 using ZyunSoft.Identity.Service.Razor.Services.AuthFlow;
 using ZyunSoft.Identity.Service.Razor.Services.ExternalAuthentication;
+using ZyunSoft.Identity.Service.Razor.Services.ProjectAuthenticationTest;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
@@ -46,6 +47,7 @@ public sealed class IndexModel(
 	ContinueAuthenticatedAuthFlowWorkflow continueAuthenticatedAuthFlowWorkflow,
 	GetAuthFlowConfirmationStatusWorkflow getAuthFlowConfirmationStatusWorkflow,
 	ConfirmIdentityAuthenticationWorkflow confirmIdentityAuthenticationWorkflow,
+	ConfirmAuthenticationWorkflow confirmAuthenticationWorkflow,
 	EnqueueProjectAuthenticationDeliveryWorkflow enqueueProjectAuthenticationDeliveryWorkflow,
 	AuthFlowDeliveryRepository authFlowDeliveryRepository,
 	CancelAuthFlowWorkflow cancelAuthFlowWorkflow,
@@ -58,6 +60,7 @@ public sealed class IndexModel(
 	GetAddProviderStatusWorkflow getAddProviderStatusWorkflow,
 	UserTotpAuthentication userTotpAuthentication,
 	TelegramBotOptions telegramBotOptions,
+	ProjectAuthenticationTestContext projectAuthenticationTestContext,
 	IStringLocalizer<AuthResource> localizer) : PageModel
 {
 	/// <summary>
@@ -96,6 +99,17 @@ public sealed class IndexModel(
 
 	/// <summary>Чи належить auth flow системному проєкту.</summary>
 	public bool IsServiceProjectFlow { get; private set; }
+
+	/// <summary>Чи створено flow через перевірку інтеграції власного проєкта.</summary>
+	public bool IsProjectAuthenticationTest { get; private set; }
+
+	/// <summary>Ідентифікатор сесії, створеної під час перевірки інтеграції.</summary>
+	[TempData]
+	public Guid? TestSessionId { get; set; }
+
+	/// <summary>Одноразовий секрет сесії, створеної під час перевірки інтеграції.</summary>
+	[TempData]
+	public string? TestSessionSecret { get; set; }
 
 	/// <summary>
 	/// Нікнейм для переходу до реєстрації.
@@ -279,6 +293,7 @@ public sealed class IndexModel(
 		try
 		{
 			AuthFlow flow = await GetActiveFlowAsync(authFlowId, cancellationToken);
+			var isProjectAuthenticationTest = projectAuthenticationTestContext.HasAccess(flow);
 			if (await IsServiceProjectFlowAsync(flow, cancellationToken))
 			{
 				return RedirectToPage("/Index");
@@ -297,6 +312,7 @@ public sealed class IndexModel(
 				flow,
 				identityProject.Id,
 				User.Identity?.IsAuthenticated == true,
+				isProjectAuthenticationTest,
 				cancellationToken);
 			if (result.CreatedSession is not null)
 			{
@@ -324,6 +340,46 @@ public sealed class IndexModel(
 		{
 			ModelState.AddModelError(nameof(TotpCode), localizer["TotpCodeInvalid"].Value);
 			return await DisplayAsync(authFlowId, cancellationToken);
+		}
+	}
+
+	/// <summary>Отримує сесію так само, як це робить API-клієнт цільового проєкта.</summary>
+	/// <param name="flowId">Ідентифікатор auth flow.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Сторінка з одноразовими credentials сесії.</returns>
+	public async Task<IActionResult> OnPostConfirmProjectAuthenticationTestAsync(Guid flowId, CancellationToken cancellationToken)
+	{
+		AuthFlowId authFlowId = new(flowId);
+		try
+		{
+			AuthFlow flow = await GetActiveFlowAsync(authFlowId, cancellationToken);
+			if (!projectAuthenticationTestContext.HasAccess(flow)
+				|| flow.Step is not ProjectConfirmationPendingStep)
+			{
+				return NotFound();
+			}
+
+			Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
+			ConfirmAuthenticationResult result = await confirmAuthenticationWorkflow.ExecuteAsync(
+				flow.Id,
+				project.Id,
+				cancellationToken);
+			TestSessionId = result.SessionId.Value;
+			TestSessionSecret = result.Secret;
+			projectAuthenticationTestContext.Clear();
+			return RedirectToPage(new { flowId });
+		}
+		catch (AuthFlowNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowExpiredException)
+		{
+			return DisplayExpired(authFlowId);
+		}
+		catch (AuthFlowInvalidTransitionException)
+		{
+			return BadRequest();
 		}
 	}
 
@@ -457,6 +513,7 @@ public sealed class IndexModel(
 			FlowId = flow.Id.Value;
 			Step = flow.Step;
 			IsServiceProjectFlow = await IsIdentityProjectFlowAsync(flow, cancellationToken);
+			IsProjectAuthenticationTest = projectAuthenticationTestContext.HasAccess(flow);
 			TelegramQrCodeValue = flow.Step is AuthenticationStep
 				? AuthFlowQrCode.Create(new AuthFlowStartDto(flow.Id.Value, flow.Secret.Value))
 				: null;

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Localization;
 using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Broker.Exceptions;
 using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Webhook.Exceptions;
 using ZyunSoft.Identity.Service.Features.Project.Description.Exceptions;
+using ZyunSoft.Identity.Service.Features.Project.Exceptions;
 using ZyunSoft.Identity.Service.Features.Project.Name.Exceptions;
 using ZyunSoft.Identity.Service.Razor.Pages.Projects.Resources;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
@@ -33,6 +34,7 @@ internal static class ProjectErrorMessageMapper
 			ProjectDescriptionTooLongException descriptionTooLongException => localizer["ProjectDescriptionTooLong", descriptionTooLongException.MaxLength].Value,
 			ProjectAuthDeliveryWebhookUrlInvalidException => localizer["WebhookUrlInvalid"].Value,
 			ProjectAuthDeliveryBrokerExchangeNameEmptyException => localizer["ExchangeNameEmpty"].Value,
+			ProjectSecretInvalidException => localizer["ProjectSecretInvalid"].Value,
 			_ => throw exception
 		};
 	}

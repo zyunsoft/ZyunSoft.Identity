@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using ZyunSoft.Identity.ApiClient.Contracts.Constants;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
+using ZyunSoft.Identity.ApiClient.Contracts.Dtos.User;
 
 namespace ZyunSoft.Identity.ApiClient;
 
@@ -30,6 +31,103 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 			?? throw new InvalidOperationException("Identity returned an empty session response.");
 	}
 
+	/// <summary>
+	/// Визначає, чи увімкнена двоетапна перевірка для користувача сесії.
+	/// Запит вимагає автентифікацію і проєкта, і самої сесії.
+	/// </summary>
+	/// <param name="session">Креденшали активної сесії.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns><see langword="true"/>, якщо потрібно запитувати TOTP-код.</returns>
+	public async Task<bool> IsSessionTwoFactorAuthenticationEnabledAsync(
+		SessionCredentialsDto session,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(session);
+
+		using HttpRequestMessage request = CreateSessionRequest(
+			HttpMethod.Get,
+			$"api/sessions/{session.Id:D}/two-factor-authentication",
+			session);
+		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+		_ = response.EnsureSuccessStatusCode();
+		SessionTwoFactorAuthenticationStatusDto status = await response.Content.ReadFromJsonAsync<SessionTwoFactorAuthenticationStatusDto>(cancellationToken)
+			?? throw new InvalidOperationException("Identity returned an empty two-factor authentication status response.");
+		return status.IsEnabled;
+	}
+
+	/// <summary>
+	/// Перевіряє TOTP-код для користувача сесії.
+	/// Перед викликом перевірте <see cref="IsSessionTwoFactorAuthenticationEnabledAsync"/>.
+	/// </summary>
+	/// <param name="session">Креденшали активної сесії.</param>
+	/// <param name="code">Шестизначний код із застосунку-автентифікатора.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Завдання перевірки.</returns>
+	public async Task VerifySessionTwoFactorAuthenticationAsync(
+		SessionCredentialsDto session,
+		string code,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(session);
+		ArgumentException.ThrowIfNullOrWhiteSpace(code);
+
+		using HttpRequestMessage request = CreateSessionRequest(
+			HttpMethod.Post,
+			$"api/sessions/{session.Id:D}/two-factor-authentication/verify",
+			session);
+		request.Content = JsonContent.Create(new VerifySessionTwoFactorAuthenticationRequestDto(code));
+		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+		_ = response.EnsureSuccessStatusCode();
+	}
+
+	/// <summary>
+	/// Повертає користувача, якому належить активна сесія поточного проєкта.
+	/// </summary>
+	/// <param name="session">Креденшали активної сесії.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Дані користувача.</returns>
+	public async Task<UserDto> GetUserBySessionAsync(
+		SessionCredentialsDto session,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(session);
+
+		using HttpRequestMessage request = CreateSessionRequest(HttpMethod.Get, $"api/sessions/{session.Id:D}/user", session);
+		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+		_ = response.EnsureSuccessStatusCode();
+		return await response.Content.ReadFromJsonAsync<UserDto>(cancellationToken)
+			?? throw new InvalidOperationException("Identity returned an empty user response.");
+	}
+
+	/// <summary>
+	/// Знаходить користувача за ідентифікатором зовнішнього провайдера.
+	/// Результат доступний лише якщо користувач має активну сесію в поточному проєкті.
+	/// </summary>
+	/// <param name="provider">Числове значення провайдера.</param>
+	/// <param name="providerId">Ідентифікатор користувача у провайдера.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Дані користувача або <see langword="null"/>, якщо доступної активної сесії немає.</returns>
+	public async Task<UserDto?> FindUserByProviderAsync(
+		long provider,
+		string providerId,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+
+		using HttpRequestMessage request = CreateRequest(
+			HttpMethod.Get,
+			$"api/users/providers/{provider}/{Uri.EscapeDataString(providerId)}");
+		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+		if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+		{
+			return null;
+		}
+
+		_ = response.EnsureSuccessStatusCode();
+		return await response.Content.ReadFromJsonAsync<UserDto>(cancellationToken)
+			?? throw new InvalidOperationException("Identity returned an empty user response.");
+	}
+
 	/// <summary>Формує URL першого відкриття flow у браузері.</summary>
 	public Uri CreateAuthFlowUri(AuthFlowStartDto flow)
 	{
@@ -48,6 +146,21 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 		HttpRequestMessage request = new(method, requestUri);
 		request.Headers.Add(ProjectAuthenticationHeaderNames.ProjectExternalId, projectExternalId.ToString("D"));
 		request.Headers.Add(ProjectAuthenticationHeaderNames.ProjectSecret, projectSecret);
+		return request;
+	}
+
+	private HttpRequestMessage CreateSessionRequest(
+		HttpMethod method,
+		string requestUri,
+		SessionCredentialsDto session)
+	{
+		if (string.IsNullOrWhiteSpace(session.Secret))
+		{
+			throw new ArgumentException("Session secret is required.", nameof(session));
+		}
+
+		HttpRequestMessage request = CreateRequest(method, requestUri);
+		request.Headers.Add(SessionAuthenticationHeaderNames.SessionSecret, session.Secret);
 		return request;
 	}
 }

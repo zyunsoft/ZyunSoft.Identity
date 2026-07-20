@@ -2,6 +2,43 @@
 
 NuGet package with API client contracts for `ZyunSoft.Identity`.
 
+## Підключення клієнта
+
+```csharp
+using ZyunSoft.Identity.ApiClient.Extensions;
+
+builder.Services.AddZyunSoftIdentityClient(options =>
+{
+    options.BaseAddress = new Uri("https://identity.zyunsoft.dev/");
+    options.ProjectExternalId = projectExternalId;
+    options.ProjectSecret = projectSecret;
+});
+```
+
+## Двоетапна перевірка та пошук користувача
+
+Після `ConfirmAuthFlowAsync` збережіть повернуті `SessionCredentialsDto`. Вони
+потрібні для запитів, що стосуються конкретного користувача:
+
+```csharp
+SessionCredentialsDto session = await identityClient.ConfirmAuthFlowAsync(flowId);
+
+UserDto user = await identityClient.GetUserBySessionAsync(session);
+
+if (await identityClient.IsSessionTwoFactorAuthenticationEnabledAsync(session))
+{
+    await identityClient.VerifySessionTwoFactorAuthenticationAsync(session, totpCode);
+}
+
+UserDto? user = await identityClient.FindUserByProviderAsync(
+    provider: 1, // Discord
+    providerId: discordUserId);
+```
+
+Усі ці запити додатково автентифікуються секретом поточного проєкта.
+`FindUserByProviderAsync` повертає `null`, якщо користувач не знайдений або не
+має активної сесії саме в цьому проєкті.
+
 ## QR-підтвердження авторизації
 
 Після створення auth flow закодуйте у QR значення, яке повертає

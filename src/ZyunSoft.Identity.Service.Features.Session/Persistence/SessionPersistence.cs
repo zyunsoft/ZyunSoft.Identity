@@ -57,6 +57,16 @@ internal sealed class SessionPersistence(
 		GROUP BY project_id;
 		""";
 
+	private const string HasActiveForUserAndProjectSql = """
+		SELECT EXISTS (
+			SELECT 1
+			FROM sessions
+			WHERE user_id = @UserId
+				AND project_id = @ProjectId
+				AND expires_at > @Now
+		);
+		""";
+
 	private const string InsertSql = """
 		INSERT INTO sessions (
 			id,
@@ -134,6 +144,23 @@ internal sealed class SessionPersistence(
 			new { UserId = userId.Value, Now = DateTimeOffset.UtcNow.UtcDateTime },
 			cancellationToken);
 		return [.. models.Select(SessionMapper.ToDomain)];
+	}
+
+	/// <inheritdoc />
+	public override async Task<bool> HasActiveForUserAndProjectAsync(
+		UserId userId,
+		ProjectId projectId,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(userId);
+		ArgumentNullException.ThrowIfNull(projectId);
+
+		await using NpgsqlConnection connection = await dataSource.OpenConnectionAsync(cancellationToken);
+		return await connection.QuerySingleAsync<bool>(
+			new CommandDefinition(
+				HasActiveForUserAndProjectSql,
+				new { UserId = userId.Value, ProjectId = projectId.Value, Now = DateTimeOffset.UtcNow.UtcDateTime },
+				cancellationToken: cancellationToken));
 	}
 
 	/// <inheritdoc />

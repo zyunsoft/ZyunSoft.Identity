@@ -42,6 +42,18 @@ public abstract class SessionRepository
 		CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Перевіряє наявність хоча б однієї активної сесії користувача в проєкті.
+	/// </summary>
+	/// <param name="userId">Ідентифікатор користувача.</param>
+	/// <param name="projectId">Ідентифікатор проєкта.</param>
+	/// <param name="cancellationToken">Токен скасування операції.</param>
+	/// <returns><see langword="true"/>, якщо активна сесія існує.</returns>
+	public abstract Task<bool> HasActiveForUserAndProjectAsync(
+		UserId userId,
+		ProjectId projectId,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Рахує унікальних користувачів з активними сесіями для заданих проєктів.
 	/// </summary>
 	/// <param name="projectIds">Ідентифікатори проєктів.</param>
