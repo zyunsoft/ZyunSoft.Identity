@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -61,6 +62,7 @@ public sealed class IndexModel(
 	UserTotpAuthentication userTotpAuthentication,
 	TelegramBotOptions telegramBotOptions,
 	ProjectAuthenticationTestContext projectAuthenticationTestContext,
+	IAuthenticationService authenticationService,
 	IStringLocalizer<AuthResource> localizer) : PageModel
 {
 	/// <summary>
@@ -309,11 +311,11 @@ public sealed class IndexModel(
 
 			Project identityProject = await GetIdentityProjectAsync(cancellationToken);
 			ConfirmIdentityAuthenticationResult result = await confirmIdentityAuthenticationWorkflow.ExecuteAsync(
-				flow,
-				identityProject.Id,
-				User.Identity?.IsAuthenticated == true,
-				isProjectAuthenticationTest,
-				cancellationToken);
+					flow,
+					identityProject.Id,
+					await HasExistingIdentitySessionAsync(),
+					isProjectAuthenticationTest,
+					cancellationToken);
 			if (result.CreatedSession is not null)
 			{
 				SetSessionCookie(result.CreatedSession);
@@ -572,7 +574,7 @@ public sealed class IndexModel(
 
 	private async Task<bool> IsServiceProjectFlowAsync(AuthFlow flow, CancellationToken cancellationToken)
 	{
-		if (User.Identity?.IsAuthenticated != true
+		if (!await HasExistingIdentitySessionAsync()
 			|| flow.Step is AddProviderStep or AddProviderConfirmationStep)
 		{
 			return false;
@@ -601,7 +603,7 @@ public sealed class IndexModel(
 
 	private async Task<AuthFlow> ContinueAuthenticatedFlowAsync(AuthFlow flow, CancellationToken cancellationToken)
 	{
-		if (User.Identity?.IsAuthenticated != true || flow.Step is not AuthenticationStep)
+		if (!await HasExistingIdentitySessionAsync() || flow.Step is not AuthenticationStep)
 		{
 			return flow;
 		}
@@ -616,6 +618,23 @@ public sealed class IndexModel(
 			flow,
 			new SessionId(sessionId),
 			cancellationToken);
+	}
+
+	private async Task<bool> HasExistingIdentitySessionAsync()
+	{
+		if (User.Identity?.IsAuthenticated == true)
+		{
+			return true;
+		}
+
+		AuthenticateResult result = await authenticationService.AuthenticateAsync(HttpContext, AuthenticationDefaults.Scheme);
+		if (!result.Succeeded || result.Principal is null)
+		{
+			return false;
+		}
+
+		HttpContext.User = result.Principal;
+		return true;
 	}
 
 	private PageResult DisplayExpired(AuthFlowId flowId)

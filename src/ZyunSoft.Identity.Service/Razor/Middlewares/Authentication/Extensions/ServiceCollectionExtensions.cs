@@ -13,7 +13,11 @@ internal static class ServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		_ = services.AddAuthentication()
+		_ = services.AddAuthentication(options =>
+		{
+			options.DefaultAuthenticateScheme = AuthenticationDefaults.Scheme;
+			options.DefaultChallengeScheme = AuthenticationDefaults.Scheme;
+		})
 			.AddScheme<AuthenticationSchemeOptions, AuthenticationHandler>(AuthenticationDefaults.Scheme, _ => { });
 		_ = services.AddAuthorizationBuilder()
 			.AddPolicy(
