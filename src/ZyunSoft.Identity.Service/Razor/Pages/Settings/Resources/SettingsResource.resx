@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="Title" xml:space="preserve"><value>Налаштування</value></data>
+  <data name="Heading" xml:space="preserve"><value>Налаштування безпеки</value></data>
+  <data name="Description" xml:space="preserve"><value>Керуйте додатковим захистом свого облікового запису</value></data>
+  <data name="TotpTitle" xml:space="preserve"><value>Двоетапна перевірка</value></data>
+  <data name="TotpDisabledDescription" xml:space="preserve"><value>Додайте код із застосунку-автентифікатора, щоб захистити підтвердження входу</value></data>
+  <data name="TotpEnabledDescription" xml:space="preserve"><value>Двоетапну перевірку через застосунок-автентифікатор увімкнено</value></data>
+  <data name="EnableTotp" xml:space="preserve"><value>Налаштувати TOTP</value></data>
+  <data name="TotpSetupTitle" xml:space="preserve"><value>Підключіть застосунок-автентифікатор</value></data>
+  <data name="TotpSetupDescription" xml:space="preserve"><value>Відскануйте QR-код у застосунку або введіть ключ вручну</value></data>
+  <data name="TotpSecret" xml:space="preserve"><value>Ключ налаштування</value></data>
+  <data name="TotpQrCode" xml:space="preserve"><value>QR-код для налаштування TOTP</value></data>
+  <data name="OpenAuthenticator" xml:space="preserve"><value>Відкрити в застосунку-автентифікаторі</value></data>
+  <data name="TotpCode" xml:space="preserve"><value>Код із застосунку</value></data>
+  <data name="ConfirmTotp" xml:space="preserve"><value>Підтвердити та увімкнути</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Скасувати</value></data>
+  <data name="DisableTotp" xml:space="preserve"><value>Вимкнути TOTP</value></data>
+  <data name="DisableTotpDescription" xml:space="preserve"><value>Для підтвердження вимкнення введіть поточний код із застосунку</value></data>
+  <data name="TotpEnabled" xml:space="preserve"><value>Двоетапну перевірку увімкнено</value></data>
+  <data name="TotpDisabled" xml:space="preserve"><value>Двоетапну перевірку вимкнено</value></data>
+  <data name="TotpCodeInvalid" xml:space="preserve"><value>Вкажіть чинний шестизначний код із застосунку</value></data>
+  <data name="TotpAlreadyEnabled" xml:space="preserve"><value>Двоетапну перевірку вже увімкнено</value></data>
+  <data name="TotpNotEnabled" xml:space="preserve"><value>Двоетапну перевірку вже вимкнено</value></data>
+  <data name="ProvidersTitle" xml:space="preserve"><value>Способи входу</value></data>
+  <data name="ProvidersDescription" xml:space="preserve"><value>Додавайте та відв’язуйте зовнішні облікові записи для входу</value></data>
+  <data name="AddProvider" xml:space="preserve"><value>Додати спосіб входу</value></data>
+  <data name="RemoveProvider" xml:space="preserve"><value>Відв’язати</value></data>
+  <data name="RemoveProviderTitle" xml:space="preserve"><value>Відв’язати спосіб входу</value></data>
+  <data name="RemoveProviderConfirmation" xml:space="preserve"><value>Відв’язати цей спосіб входу? Будуть завершені активні входи до проєктів, де він є обов’язковим.</value></data>
+  <data name="ProviderLastRemoval" xml:space="preserve"><value>Не можна відв’язати останній спосіб входу</value></data>
+  <data name="ProviderNotLinked" xml:space="preserve"><value>Цей спосіб входу вже не підключено</value></data>
+  <data name="ProviderRemoved" xml:space="preserve"><value>Спосіб входу відв’язано</value></data>
+  <data name="ProviderRemovedSessionsTerminated" xml:space="preserve"><value>Спосіб входу відв’язано. Завершено активних входів: {0}</value></data>
+</root>

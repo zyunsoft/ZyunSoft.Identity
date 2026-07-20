@@ -36,11 +36,19 @@
 	</div>
 </div>
 
-<div class="ui-actions">
-	<form method="post" asp-page-handler="ConfirmAuthentication" asp-route-flowId="@Model.FlowId">
+<form id="cancel-authentication" method="post" asp-page-handler="Cancel" asp-route-flowId="@Model.FlowId"></form>
+
+<form class="ui-form ui-form--roomy" method="post" asp-page-handler="ConfirmAuthentication" asp-route-flowId="@Model.FlowId">
+	@if (Model.RequiresTotpCode)
+	{
+		<div class="ui-field">
+			<label class="ui-label" asp-for="TotpCode">@Localizer["TotpCode"]</label>
+			<input class="ui-input max-w-xs" asp-for="TotpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required />
+			<span asp-validation-for="TotpCode" class="text-sm text-rose-200"></span>
+		</div>
+	}
+	<div class="ui-actions">
 		<button class="ui-button ui-button--primary" type="submit">@Localizer["Confirm"]</button>
-	</form>
-	<form method="post" asp-page-handler="Cancel" asp-route-flowId="@Model.FlowId">
-		<button class="ui-button" type="submit">@Localizer["Cancel"]</button>
-	</form>
-</div>
+		<button class="ui-button" type="submit" form="cancel-authentication">@Localizer["Cancel"]</button>
+	</div>
+</form>

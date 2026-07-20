@@ -29,6 +29,23 @@ public sealed class UserData
 	public UserPermissions Permissions { get; internal set; }
 
 	/// <summary>
+	/// Час створення користувача.
+	/// </summary>
+	public DateTimeOffset CreatedAt { get; }
+
+	/// <summary>
+	/// Час останнього оновлення користувача.
+	/// </summary>
+	public DateTimeOffset UpdatedAt { get; private set; }
+
+	/// <summary>
+	/// Чи увімкнена двофакторна перевірка через TOTP.
+	/// </summary>
+	public bool HasTotp => ProtectedTotpSecret is not null;
+
+	internal string? ProtectedTotpSecret { get; private set; }
+
+	/// <summary>
 	/// Зовнішні акаунти користувача.
 	/// </summary>
 	public IReadOnlyCollection<UserExternalAccount> ExternalAccounts => ExternalAccountsMutable;
@@ -38,6 +55,9 @@ public sealed class UserData
 		UserExternalId externalId,
 		Nickname nickname,
 		UserPermissions permissions,
+		DateTimeOffset createdAt,
+		DateTimeOffset updatedAt,
+		string? protectedTotpSecret = null,
 		IEnumerable<UserExternalAccount>? externalAccounts = null)
 	{
 		ArgumentNullException.ThrowIfNull(externalId);
@@ -47,6 +67,9 @@ public sealed class UserData
 		ExternalId = externalId;
 		Nickname = nickname;
 		Permissions = permissions;
+		CreatedAt = createdAt;
+		UpdatedAt = updatedAt < createdAt ? createdAt : updatedAt;
+		ProtectedTotpSecret = protectedTotpSecret;
 
 		if (externalAccounts is not null)
 		{
@@ -65,6 +88,7 @@ public sealed class UserData
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
 		Nickname = nickname;
+		Touch();
 	}
 
 	/// <summary>
@@ -74,6 +98,27 @@ public sealed class UserData
 	{
 		ArgumentNullException.ThrowIfNull(permissions);
 		Permissions = permissions;
+		Touch();
+	}
+
+	/// <summary>
+	/// Вмикає двофакторну перевірку через TOTP.
+	/// </summary>
+	/// <param name="protectedTotpSecret">Захищений секрет TOTP.</param>
+	internal void EnableTotp(string protectedTotpSecret)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(protectedTotpSecret);
+		ProtectedTotpSecret = protectedTotpSecret;
+		Touch();
+	}
+
+	/// <summary>
+	/// Вимикає двофакторну перевірку через TOTP.
+	/// </summary>
+	internal void DisableTotp()
+	{
+		ProtectedTotpSecret = null;
+		Touch();
 	}
 
 	/// <summary>
@@ -100,6 +145,7 @@ public sealed class UserData
 		}
 
 		ExternalAccountsMutable.Add(externalAccount);
+		Touch();
 	}
 
 	/// <summary>
@@ -116,5 +162,10 @@ public sealed class UserData
 		}
 
 		return value;
+	}
+
+	internal void Touch()
+	{
+		UpdatedAt = DateTimeOffset.UtcNow;
 	}
 }

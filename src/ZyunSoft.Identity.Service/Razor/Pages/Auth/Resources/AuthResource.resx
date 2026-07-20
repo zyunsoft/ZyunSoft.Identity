@@ -15,10 +15,11 @@
   <data name="NicknameReserved" xml:space="preserve"><value>Ім’я користувача {0} зарезервовано</value></data>
   <data name="ReturnToAuthentication" xml:space="preserve"><value>Повернутися до входу</value></data>
   <data name="AddProviderTitle" xml:space="preserve"><value>Підключіть ще один спосіб входу</value></data>
-  <data name="AddProviderDescription" xml:space="preserve"><value>Підключені способи вже готові, а позначені як обов’язкові потрібно додати для завершення входу</value></data>
+  <data name="AddProviderDescription" xml:space="preserve"><value>Виберіть спосіб входу, який потрібно підключити до облікового запису</value></data>
   <data name="ProviderConnected" xml:space="preserve"><value>Підключено</value></data>
   <data name="ProviderRequired" xml:space="preserve"><value>Потрібно підключити</value></data>
   <data name="ProviderRequiredUnavailable" xml:space="preserve"><value>Потрібно підключити, але спосіб тимчасово недоступний</value></data>
+  <data name="ProviderAvailable" xml:space="preserve"><value>Підключити</value></data>
   <data name="ProviderNotRequired" xml:space="preserve"><value>Не потрібен для цього входу</value></data>
   <data name="ConfirmAuthenticationTitle" xml:space="preserve"><value>Підтвердьте авторизацію</value></data>
   <data name="ConfirmAuthenticationDescription" xml:space="preserve"><value>Ви успішно підтвердили особу через {0}. Підтвердьте вхід до проєкту перед створенням сесії</value></data>
@@ -26,6 +27,8 @@
   <data name="Account" xml:space="preserve"><value>Обліковий запис</value></data>
   <data name="Project" xml:space="preserve"><value>Проєкт</value></data>
   <data name="Confirm" xml:space="preserve"><value>Підтвердити</value></data>
+  <data name="TotpCode" xml:space="preserve"><value>Код із застосунку-автентифікатора</value></data>
+  <data name="TotpCodeInvalid" xml:space="preserve"><value>Вкажіть чинний шестизначний код із застосунку</value></data>
   <data name="AuthenticationExpiredTitle" xml:space="preserve"><value>Час авторизації минув</value></data>
   <data name="AuthenticationExpiredDescription" xml:space="preserve"><value>Розпочніть авторизацію ще раз, щоб продовжити</value></data>
   <data name="StartAuthentication" xml:space="preserve"><value>Розпочати авторизацію</value></data>

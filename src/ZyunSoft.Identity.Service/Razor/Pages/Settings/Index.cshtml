@@ -1,0 +1,153 @@
+@page "/settings"
+@model ZyunSoft.Identity.Service.Razor.Pages.Settings.IndexModel
+@using Microsoft.Extensions.Localization
+@using ZyunSoft.Identity.Service.Razor.Pages.Settings.Resources
+@inject IStringLocalizer<SettingsResource> Localizer
+@{
+	ViewData["Title"] = Localizer["Title"];
+}
+
+<section class="ui-card ui-stack ui-stack--roomy mx-auto w-full max-w-6xl">
+	<div class="ui-hero">
+		<h1 class="ui-hero-title">@Localizer["Heading"]</h1>
+		<p class="ui-context-text">@Localizer["Description"]</p>
+	</div>
+
+	@if (Model.SuccessMessage is not null)
+	{
+		<div class="ui-success" role="status">@Model.SuccessMessage</div>
+	}
+	@if (!ViewContext.ViewData.ModelState.IsValid)
+	{
+		<div asp-validation-summary="ModelOnly" class="ui-error" role="alert"></div>
+	}
+
+	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="totp-title">
+		<div>
+			<h2 id="totp-title" class="ui-value">@Localizer["TotpTitle"]</h2>
+			<p class="ui-context-text">@(Model.HasTotp ? Localizer["TotpEnabledDescription"] : Localizer["TotpDisabledDescription"])</p>
+		</div>
+
+		@if (!Model.HasTotp && string.IsNullOrWhiteSpace(Model.PendingTotpSecret))
+		{
+			<form method="post" asp-page-handler="StartTotp">
+				<button class="ui-button ui-button--primary" type="submit">@Localizer["EnableTotp"]</button>
+			</form>
+		}
+		else if (!Model.HasTotp)
+		{
+			<div class="ui-stack ui-stack--compact border-t border-white/10 pt-4">
+				<div>
+					<p class="ui-value">@Localizer["TotpSetupTitle"]</p>
+					<p class="ui-context-text">@Localizer["TotpSetupDescription"]</p>
+				</div>
+				<div>
+					<p class="ui-label">@Localizer["TotpSecret"]</p>
+					<code class="ui-value break-all">@Model.PendingTotpSecret</code>
+				</div>
+				@if (Model.PendingTotpUri is not null)
+				{
+					<div class="self-start rounded-2xl bg-white p-3">
+						<canvas data-qr-code-uri="@Model.PendingTotpUri.AbsoluteUri" aria-label="@Localizer["TotpQrCode"]"></canvas>
+					</div>
+					<a class="ui-button self-start" href="@Model.PendingTotpUri.AbsoluteUri">@Localizer["OpenAuthenticator"]</a>
+				}
+				<form class="ui-form ui-form--roomy" method="post" asp-page-handler="EnableTotp">
+					<input type="hidden" asp-for="PendingTotpSecret" />
+					<div class="ui-field">
+						<label class="ui-label" asp-for="TotpCode">@Localizer["TotpCode"]</label>
+						<input class="ui-input max-w-xs" asp-for="TotpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required />
+					</div>
+					<div class="ui-actions">
+						<button class="ui-button ui-button--primary" type="submit">@Localizer["ConfirmTotp"]</button>
+						<a class="ui-button" asp-page="Index">@Localizer["Cancel"]</a>
+					</div>
+				</form>
+			</div>
+		}
+		else
+		{
+			<form class="ui-form ui-form--roomy border-t border-white/10 pt-4" method="post" asp-page-handler="DisableTotp">
+				<p class="ui-context-text">@Localizer["DisableTotpDescription"]</p>
+				<div class="ui-field">
+					<label class="ui-label" asp-for="TotpCode">@Localizer["TotpCode"]</label>
+					<input class="ui-input max-w-xs" asp-for="TotpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required />
+				</div>
+				<button class="ui-button ui-button--danger self-start" type="submit">@Localizer["DisableTotp"]</button>
+			</form>
+		}
+	</section>
+
+	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="providers-title">
+		<div>
+			<h2 id="providers-title" class="ui-value">@Localizer["ProvidersTitle"]</h2>
+			<p class="ui-context-text">@Localizer["ProvidersDescription"]</p>
+		</div>
+
+		<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+			@foreach (var externalAccount in Model.ExternalAccounts)
+			{
+				var provider = externalAccount.ProviderIdentity.Provider;
+				var providerId = externalAccount.ProviderIdentity.ProviderId;
+				var icon = provider switch
+				{
+					ZyunSoft.Identity.Service.SharedKernel.Enums.Provider.Discord => "simple-icons:discord",
+					ZyunSoft.Identity.Service.SharedKernel.Enums.Provider.Telegram => "simple-icons:telegram",
+					ZyunSoft.Identity.Service.SharedKernel.Enums.Provider.Google => "simple-icons:google",
+					_ => "material-symbols:login"
+				};
+				var iconClass = provider switch
+				{
+					ZyunSoft.Identity.Service.SharedKernel.Enums.Provider.Discord => "ui-choice-icon--discord",
+					ZyunSoft.Identity.Service.SharedKernel.Enums.Provider.Telegram => "ui-choice-icon--telegram",
+					ZyunSoft.Identity.Service.SharedKernel.Enums.Provider.Google => "ui-choice-icon--google",
+					_ => "ui-choice-icon--neutral"
+				};
+				var iconMarkClass = provider == ZyunSoft.Identity.Service.SharedKernel.Enums.Provider.Discord
+					? "ui-choice-icon-mark ui-choice-icon-mark--discord"
+					: "ui-choice-icon-mark";
+				<div class="ui-choice-card ui-choice-card--provider" x-data="{ removeOpen: false }">
+					<div class="ui-choice-main">
+						<span class="ui-choice-icon @iconClass">
+							<iconify-icon class="@iconMarkClass" icon="@icon"></iconify-icon>
+						</span>
+						<span class="ui-choice-copy">
+							<span class="ui-choice-title">@provider</span>
+						</span>
+					</div>
+					<div class="ui-choice-card-provider-actions">
+						<button class="ui-button ui-button--danger-subtle w-full" type="button" x-on:click="removeOpen = true">
+							@Localizer["RemoveProvider"]
+						</button>
+					</div>
+
+					<template x-teleport="body">
+						<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+							x-show="removeOpen" x-on:keydown.escape.window="removeOpen = false"
+							x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+							x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+							<div class="ui-card ui-stack ui-stack--compact w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
+								aria-label="@Localizer["RemoveProviderTitle"]" x-on:click.outside="removeOpen = false">
+								<h2 class="ui-value">@Localizer["RemoveProviderTitle"]</h2>
+								<p class="ui-context-text">@Localizer["RemoveProviderConfirmation"]</p>
+								<form class="ui-actions" method="post" asp-page-handler="RemoveProvider">
+									<input name="provider" type="hidden" value="@provider" />
+									<input name="providerId" type="hidden" value="@providerId" />
+									<button class="ui-button" type="button" x-on:click="removeOpen = false">@Localizer["Cancel"]</button>
+									<button class="ui-button ui-button--danger" type="submit">@Localizer["RemoveProvider"]</button>
+								</form>
+							</div>
+						</div>
+					</template>
+				</div>
+			}
+		</div>
+
+		@if (Model.CanAddProvider)
+		{
+			<form method="post" asp-page-handler="StartProvider">
+				<button class="ui-button self-start" type="submit">@Localizer["AddProvider"]</button>
+			</form>
+		}
+	</section>
+</section>

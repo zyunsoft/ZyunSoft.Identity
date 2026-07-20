@@ -1,11 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
   <data name="HomeTitle" xml:space="preserve"><value>Головна</value></data>
-  <data name="Service" xml:space="preserve"><value>Сервіс</value></data>
-  <data name="HomeDescription" xml:space="preserve"><value>Головна сторінка сервісу ідентифікації. Тут буде опис можливостей, сценарії входу та інструкції для інтеграції.</value></data>
+  <data name="HomeDescription" xml:space="preserve"><value>Керуйте безпекою облікового запису та активними входами</value></data>
+  <data name="Welcome" xml:space="preserve"><value>Вітаємо, {0}</value></data>
+  <data name="Security" xml:space="preserve"><value>Безпека облікового запису</value></data>
+  <data name="TwoFactorAuthentication" xml:space="preserve"><value>Двоетапна перевірка</value></data>
+  <data name="TwoFactorEnabled" xml:space="preserve"><value>Увімкнено</value></data>
+  <data name="TwoFactorDisabled" xml:space="preserve"><value>Не налаштовано</value></data>
+  <data name="ConfigureSecurity" xml:space="preserve"><value>Налаштувати безпеку</value></data>
+  <data name="LoginMethods" xml:space="preserve"><value>Способи входу</value></data>
+  <data name="LoginMethodsCount" xml:space="preserve"><value>Підключено: {0}</value></data>
+  <data name="ActiveSessions" xml:space="preserve"><value>Активні входи</value></data>
+  <data name="ActiveSessionsCount" xml:space="preserve"><value>Активно: {0}</value></data>
+  <data name="ManageSessions" xml:space="preserve"><value>Переглянути входи</value></data>
+  <data name="CurrentSession" xml:space="preserve"><value>Поточний вхід</value></data>
+  <data name="CurrentSessionExpiresAt" xml:space="preserve"><value>Дійсний до {0}</value></data>
+  <data name="AccountCreatedAt" xml:space="preserve"><value>Обліковий запис створено</value></data>
   <data name="SignOut" xml:space="preserve"><value>Вийти</value></data>
   <data name="ClientIpAddress" xml:space="preserve"><value>IP-адреса клієнта</value></data>
   <data name="Projects" xml:space="preserve"><value>Мої проєкти</value></data>
   <data name="Sessions" xml:space="preserve"><value>Мої сесії</value></data>
   <data name="OpenNavigation" xml:space="preserve"><value>Відкрити навігацію</value></data>
+  <data name="Settings" xml:space="preserve"><value>Налаштування</value></data>
 </root>

@@ -26,6 +26,9 @@ internal static class UserMapper
 				new UserExternalId(model.ExternalId),
 				new Nickname(model.Nickname),
 				new UserPermissions((UserAccessRight)model.Permissions),
+				model.CreatedAt,
+				model.UpdatedAt,
+				model.TotpSecret,
 				model.ExternalAccounts.Select(UserExternalAccountMapper.ToDomain)));
 	}
 
@@ -43,6 +46,9 @@ internal static class UserMapper
 			ExternalId = data.ExternalId.Value,
 			Nickname = data.Nickname.Value,
 			Permissions = (long)data.Permissions.Value,
+			TotpSecret = data.ProtectedTotpSecret,
+			CreatedAt = data.CreatedAt,
+			UpdatedAt = data.UpdatedAt,
 			ExternalAccounts = [.. data.ExternalAccounts.Select(UserExternalAccountMapper.ToModel)]
 		};
 	}
@@ -57,6 +63,9 @@ internal static class UserMapper
 			ExternalId = model.ExternalId,
 			Nickname = model.Nickname,
 			Permissions = model.Permissions,
+			TotpSecret = model.TotpSecret,
+			CreatedAt = model.CreatedAt,
+			UpdatedAt = model.UpdatedAt,
 			ExternalAccounts = model.ExternalAccounts
 		};
 	}

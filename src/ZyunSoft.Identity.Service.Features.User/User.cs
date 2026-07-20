@@ -1,6 +1,7 @@
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount;
 using ZyunSoft.Identity.Service.Features.User.Permissions;
+using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
@@ -39,7 +40,8 @@ public sealed class User
 	/// <returns>Новий агрегат користувача.</returns>
 	public static User Create(Nickname nickname, UserPermissions permissions)
 	{
-		return new User(new UserId(0), new UserData(UserExternalId.NewId(), nickname, permissions));
+		DateTimeOffset now = DateTimeOffset.UtcNow;
+		return new User(new UserId(0), new UserData(UserExternalId.NewId(), nickname, permissions, now, now));
 	}
 
 	/// <summary>
@@ -58,6 +60,39 @@ public sealed class User
 			throw new UserLastProviderRemovalException();
 		}
 
-		return Data.ExternalAccountsMutable.Remove(externalAccount);
+		var removed = Data.ExternalAccountsMutable.Remove(externalAccount);
+		if (removed)
+		{
+			Data.Touch();
+		}
+
+		return removed;
+	}
+
+	/// <summary>
+	/// Вмикає двофакторну перевірку через TOTP.
+	/// </summary>
+	/// <param name="protectedTotpSecret">Захищений секрет TOTP.</param>
+	public void EnableTotp(string protectedTotpSecret)
+	{
+		Data.EnableTotp(protectedTotpSecret);
+	}
+
+	/// <summary>
+	/// Вимикає двофакторну перевірку через TOTP.
+	/// </summary>
+	public void DisableTotp()
+	{
+		Data.DisableTotp();
+	}
+
+	/// <summary>
+	/// Повертає захищений секрет TOTP.
+	/// </summary>
+	/// <returns>Захищений секрет TOTP.</returns>
+	/// <exception cref="TotpNotEnabledException">Виникає, коли TOTP не увімкнено.</exception>
+	public string GetRequiredProtectedTotpSecret()
+	{
+		return Data.ProtectedTotpSecret ?? throw new TotpNotEnabledException();
 	}
 }

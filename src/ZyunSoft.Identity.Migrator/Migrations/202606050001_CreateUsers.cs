@@ -29,9 +29,11 @@ public sealed class CreateUsers : Migration
 				.WithColumn("id").AsInt64().PrimaryKey().Identity()
 				.WithColumn("external_id").AsGuid().NotNullable().Unique()
 				.WithColumn("nickname").AsString(20).NotNullable().Unique()
-				.WithColumn("permissions").AsInt64().NotNullable();
+				.WithColumn("permissions").AsInt64().NotNullable()
+				.WithColumn("totp_secret").AsString(int.MaxValue).Nullable()
+				.WithColumn("created_at").AsDateTimeOffset().NotNullable().WithDefault(SystemMethods.CurrentUTCDateTime)
+				.WithColumn("updated_at").AsDateTimeOffset().NotNullable().WithDefault(SystemMethods.CurrentUTCDateTime);
 		}
-
 		if (!Schema.Table(DatabaseTableNames.UserExternalAccounts).Exists())
 		{
 			_ = Create.Table(DatabaseTableNames.UserExternalAccounts)

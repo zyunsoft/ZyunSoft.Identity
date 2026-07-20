@@ -94,7 +94,8 @@ internal sealed class UserCache(
 
 		return left.ExternalId == right.ExternalId
 			&& string.Equals(left.Nickname, right.Nickname, StringComparison.Ordinal)
-			&& left.Permissions == right.Permissions;
+			&& left.Permissions == right.Permissions
+			&& string.Equals(left.TotpSecret, right.TotpSecret, StringComparison.Ordinal);
 	}
 
 	private string ComposeIdKey(long id)

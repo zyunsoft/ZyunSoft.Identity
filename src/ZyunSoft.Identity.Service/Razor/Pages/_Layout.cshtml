@@ -10,6 +10,7 @@
 	var isHomePage = string.Equals(currentPage, "/Index", StringComparison.OrdinalIgnoreCase);
 	var isProjectsPage = currentPage?.StartsWith("/Projects", StringComparison.OrdinalIgnoreCase) == true;
 	var isSessionsPage = currentPage?.StartsWith("/Sessions", StringComparison.OrdinalIgnoreCase) == true;
+	var isSettingsPage = currentPage?.StartsWith("/Settings", StringComparison.OrdinalIgnoreCase) == true;
 }
 <head>
 	<meta charset="utf-8" />
@@ -39,6 +40,14 @@
 				</button>
 				<nav id="main-navigation" class="ui-topbar-navigation" x-cloak x-show="menuOpen"
 					x-on:click.outside="menuOpen = false" x-on:keydown.escape.window="menuOpen = false" x-on:click="menuOpen = false">
+					@if (isSettingsPage)
+					{
+						<span class="ui-navigation-current" aria-current="page">@Localizer["Settings"]</span>
+					}
+					else
+					{
+						<a href="/settings" class="ui-navigation-link">@Localizer["Settings"]</a>
+					}
 					@if (isSessionsPage)
 					{
 						<span class="ui-navigation-current" aria-current="page">@Localizer["Sessions"]</span>

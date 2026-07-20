@@ -3,6 +3,7 @@ using Dapper;
 using Npgsql;
 
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Persistence;
+using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
@@ -14,7 +15,8 @@ namespace ZyunSoft.Identity.Service.Features.User.Persistence;
 /// </summary>
 internal sealed class UserPersistence(
 	NpgsqlDataSource dataSource,
-	UserCache userCache) : UserRepository
+	UserCache userCache,
+	PostgreSqlTransaction postgreSqlTransaction) : UserRepository
 {
 	private const string ExistsByNicknameSql = """
 		SELECT EXISTS (
@@ -29,7 +31,10 @@ internal sealed class UserPersistence(
 			id AS Id,
 			external_id AS ExternalId,
 			nickname AS Nickname,
-			permissions AS Permissions
+			permissions AS Permissions,
+			totp_secret AS TotpSecret,
+			created_at AS CreatedAt,
+			updated_at AS UpdatedAt
 		FROM users
 		WHERE id = @Id;
 
@@ -47,7 +52,10 @@ internal sealed class UserPersistence(
 			id AS Id,
 			external_id AS ExternalId,
 			nickname AS Nickname,
-			permissions AS Permissions
+			permissions AS Permissions,
+			totp_secret AS TotpSecret,
+			created_at AS CreatedAt,
+			updated_at AS UpdatedAt
 		FROM users
 		WHERE id = @Id;
 		""";
@@ -57,7 +65,10 @@ internal sealed class UserPersistence(
 			id AS Id,
 			external_id AS ExternalId,
 			nickname AS Nickname,
-			permissions AS Permissions
+			permissions AS Permissions,
+			totp_secret AS TotpSecret,
+			created_at AS CreatedAt,
+			updated_at AS UpdatedAt
 		FROM users
 		WHERE external_id = @ExternalId;
 		""";
@@ -67,7 +78,10 @@ internal sealed class UserPersistence(
 			id AS Id,
 			external_id AS ExternalId,
 			nickname AS Nickname,
-			permissions AS Permissions
+			permissions AS Permissions,
+			totp_secret AS TotpSecret,
+			created_at AS CreatedAt,
+			updated_at AS UpdatedAt
 		FROM users
 		WHERE external_id = @ExternalId;
 
@@ -89,7 +103,10 @@ internal sealed class UserPersistence(
 			id AS Id,
 			external_id AS ExternalId,
 			nickname AS Nickname,
-			permissions AS Permissions
+			permissions AS Permissions,
+			totp_secret AS TotpSecret,
+			created_at AS CreatedAt,
+			updated_at AS UpdatedAt
 		FROM users
 		WHERE nickname = @Nickname;
 
@@ -111,7 +128,10 @@ internal sealed class UserPersistence(
 			id AS Id,
 			external_id AS ExternalId,
 			nickname AS Nickname,
-			permissions AS Permissions
+			permissions AS Permissions,
+			totp_secret AS TotpSecret,
+			created_at AS CreatedAt,
+			updated_at AS UpdatedAt
 		FROM users u
 		INNER JOIN user_external_accounts a ON a.user_id = u.id
 		WHERE a.provider = @Provider
@@ -135,36 +155,36 @@ internal sealed class UserPersistence(
 		INSERT INTO users (
 			external_id,
 			nickname,
-			permissions
+			permissions,
+			totp_secret,
+			created_at,
+			updated_at
 		)
 		VALUES (
 			@ExternalId,
 			@Nickname,
-			@Permissions
+			@Permissions,
+			@TotpSecret,
+			@CreatedAt,
+			@UpdatedAt
 		)
 		ON CONFLICT (external_id) DO UPDATE SET
 			nickname = EXCLUDED.nickname,
-			permissions = EXCLUDED.permissions
+			permissions = EXCLUDED.permissions,
+			totp_secret = EXCLUDED.totp_secret,
+			updated_at = EXCLUDED.updated_at
 		RETURNING id;
 		""";
 
-	private const string InsertWithIdSql = """
-		INSERT INTO users (
-			id,
-			external_id,
-			nickname,
-			permissions
-		)
-		VALUES (
-			@Id,
-			@ExternalId,
-			@Nickname,
-			@Permissions
-		)
-		ON CONFLICT (id) DO UPDATE SET
-			external_id = EXCLUDED.external_id,
-			nickname = EXCLUDED.nickname,
-			permissions = EXCLUDED.permissions;
+	private const string UpdateSql = """
+		UPDATE users
+		SET
+			external_id = @ExternalId,
+			nickname = @Nickname,
+			permissions = @Permissions,
+			totp_secret = @TotpSecret,
+			updated_at = @UpdatedAt
+		WHERE id = @Id;
 		""";
 
 	/// <inheritdoc />
@@ -220,6 +240,16 @@ internal sealed class UserPersistence(
 			return true;
 		}
 
+		if (postgreSqlTransaction.Connection is { } transactionConnection)
+		{
+			return await transactionConnection.QuerySingleAsync<bool>(
+				new CommandDefinition(
+					ExistsByNicknameSql,
+					new { Nickname = nickname.Value },
+					postgreSqlTransaction.Transaction,
+					cancellationToken: cancellationToken));
+		}
+
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
 		return await connection.QuerySingleAsync<bool>(
 			new CommandDefinition(
@@ -255,15 +285,24 @@ internal sealed class UserPersistence(
 	{
 		ArgumentNullException.ThrowIfNull(data);
 
+		return await postgreSqlTransaction.ExecuteAsync(
+			transactionCancellationToken => SaveInTransactionAsync(data, id, transactionCancellationToken),
+			cancellationToken);
+	}
+
+	private async Task<UserId> SaveInTransactionAsync(
+		UserData data,
+		UserId? id,
+		CancellationToken cancellationToken)
+	{
 		UserDataModel model = UserMapper.ToDataModel(data);
 		UserModel? storedModel = await LoadExistingModelAsync(model, id, cancellationToken);
 
 		var fieldsEqual = storedModel is not null && UserCache.AreUserFieldsEqual(storedModel, model);
-
-		await using NpgsqlConnection connection = dataSource.CreateConnection();
-		await connection.OpenAsync(cancellationToken);
-
-		await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(cancellationToken);
+		NpgsqlConnection connection = postgreSqlTransaction.Connection
+			?? throw new InvalidOperationException("Збереження користувача має виконуватися в PostgreSQL-транзакції.");
+		NpgsqlTransaction transaction = postgreSqlTransaction.Transaction
+			?? throw new InvalidOperationException("Збереження користувача має виконуватися в PostgreSQL-транзакції.");
 
 		UserModel savedModel = storedModel is not null && fieldsEqual
 			? UserMapper.ToModel(model, storedModel.Id)
@@ -276,9 +315,7 @@ internal sealed class UserPersistence(
 			transaction,
 			cancellationToken);
 
-		await transaction.CommitAsync(cancellationToken);
-
-		await userCache.StoreAsync(savedModel, cancellationToken);
+		postgreSqlTransaction.RegisterPostCommit(() => userCache.StoreAsync(savedModel, CancellationToken.None));
 		return new UserId(savedModel.Id);
 	}
 
@@ -318,8 +355,16 @@ internal sealed class UserPersistence(
 
 		_ = await connection.ExecuteAsync(
 			new CommandDefinition(
-				InsertWithIdSql,
-				model,
+				UpdateSql,
+				new
+				{
+					Id = id.Value,
+					model.ExternalId,
+					model.Nickname,
+					model.Permissions,
+					model.TotpSecret,
+					model.UpdatedAt
+				},
 				transaction,
 				cancellationToken: cancellationToken));
 
@@ -347,9 +392,21 @@ internal sealed class UserPersistence(
 		object parameters,
 		CancellationToken cancellationToken)
 	{
+		if (postgreSqlTransaction.Connection is { } transactionConnection)
+		{
+			using SqlMapper.GridReader transactionReader = await transactionConnection.QueryMultipleAsync(
+				new CommandDefinition(sql, parameters, postgreSqlTransaction.Transaction, cancellationToken: cancellationToken));
+			return await ReadUserModelAsync(transactionReader);
+		}
+
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
 		using SqlMapper.GridReader reader = await connection.QueryMultipleAsync(
 			new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
+		return await ReadUserModelAsync(reader);
+	}
+
+	private static async Task<UserModel?> ReadUserModelAsync(SqlMapper.GridReader reader)
+	{
 		IEnumerable<UserModel> userModels = await reader.ReadAsync<UserModel>();
 		UserModel? model = userModels.SingleOrDefault();
 		if (model is null)
@@ -366,6 +423,14 @@ internal sealed class UserPersistence(
 		object parameters,
 		CancellationToken cancellationToken)
 	{
+		if (postgreSqlTransaction.Connection is { } transactionConnection)
+		{
+			using SqlMapper.GridReader transactionReader = await transactionConnection.QueryMultipleAsync(
+				new CommandDefinition(sql, parameters, postgreSqlTransaction.Transaction, cancellationToken: cancellationToken));
+			IEnumerable<UserModel> transactionModels = await transactionReader.ReadAsync<UserModel>();
+			return transactionModels.SingleOrDefault();
+		}
+
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
 		using SqlMapper.GridReader reader = await connection.QueryMultipleAsync(
 			new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));

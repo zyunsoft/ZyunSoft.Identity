@@ -12,6 +12,8 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.Registration;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Session;
+using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
+using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
 using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
@@ -21,6 +23,7 @@ using ZyunSoft.Identity.Service.Razor.Services.AuthFlow;
 using ZyunSoft.Identity.Service.Razor.Services.ExternalAuthentication;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Delivery;
@@ -51,6 +54,7 @@ public sealed class IndexModel(
 	ExternalAuthenticationProviders externalAuthenticationProviders,
 	AuthFlowBrowserContext authFlowBrowserContext,
 	GetAddProviderStatusWorkflow getAddProviderStatusWorkflow,
+	UserTotpAuthentication userTotpAuthentication,
 	IStringLocalizer<AuthResource> localizer) : PageModel
 {
 	/// <summary>
@@ -74,10 +78,21 @@ public sealed class IndexModel(
 	public AuthFlowConfirmationStatus? ConfirmationStatus { get; private set; }
 
 	/// <summary>
+	/// Чи потрібно ввести TOTP-код для підтвердження авторизації.
+	/// </summary>
+	public bool RequiresTotpCode { get; private set; }
+
+	/// <summary>
 	/// Нікнейм для переходу до реєстрації.
 	/// </summary>
 	[BindProperty]
 	public string? Nickname { get; set; }
+
+	/// <summary>
+	/// Код TOTP з застосунку-автентифікатора.
+	/// </summary>
+	[BindProperty]
+	public string? TotpCode { get; set; }
 
 	/// <summary>
 	/// Повідомлення про результат зовнішньої автентифікації.
@@ -123,7 +138,9 @@ public sealed class IndexModel(
 	/// <returns><see langword="true"/>, якщо провайдер обов'язковий і налаштований.</returns>
 	public bool CanAddProvider(Provider provider)
 	{
-		return IsProviderRequired(provider) && IsProviderConfigured(provider);
+		return !IsProviderConnected(provider)
+			&& IsProviderConfigured(provider)
+			&& (IsProviderRequired(provider) || IsOptionalProviderFlow());
 	}
 
 	/// <summary>
@@ -143,6 +160,11 @@ public sealed class IndexModel(
 			return IsProviderConfigured(provider)
 				? localizer["ProviderRequired"].Value
 				: localizer["ProviderRequiredUnavailable"].Value;
+		}
+
+		if (IsOptionalProviderFlow())
+		{
+			return localizer["ProviderAvailable"].Value;
 		}
 
 		return localizer["ProviderNotRequired"].Value;
@@ -247,6 +269,10 @@ public sealed class IndexModel(
 				return RedirectToPage("/Index");
 			}
 			flow = await ContinueAuthenticatedFlowAsync(flow, cancellationToken);
+			await userTotpAuthentication.VerifyForAuthenticationAsync(
+				GetConfirmationUserId(flow),
+				TotpCode,
+				cancellationToken);
 
 			Project identityProject = await GetIdentityProjectAsync(cancellationToken);
 			ConfirmIdentityAuthenticationResult result = await confirmIdentityAuthenticationWorkflow.ExecuteAsync(
@@ -275,6 +301,11 @@ public sealed class IndexModel(
 		catch (AuthFlowInvalidTransitionException)
 		{
 			return BadRequest();
+		}
+		catch (TotpCodeInvalidException)
+		{
+			ModelState.AddModelError(nameof(TotpCode), localizer["TotpCodeInvalid"].Value);
+			return await DisplayAsync(authFlowId, cancellationToken);
 		}
 	}
 
@@ -363,7 +394,9 @@ public sealed class IndexModel(
 					flow.ProjectId,
 					addProviderStep.Data.UserId,
 					cancellationToken);
-				if (!status.RequiredProviders.HasFlag(provider) || status.ConnectedProviders.HasFlag(provider))
+				var isOptionalProviderFlow = status.RequiredProviders == Provider.None;
+				if (status.ConnectedProviders.HasFlag(provider)
+					|| (!isOptionalProviderFlow && !status.RequiredProviders.HasFlag(provider)))
 				{
 					return BadRequest();
 				}
@@ -419,6 +452,8 @@ public sealed class IndexModel(
 					currentLanguageContext.Current,
 					cancellationToken)
 				: null;
+			RequiresTotpCode = ConfirmationStatus is not null
+				&& await userTotpAuthentication.IsEnabledAsync(GetConfirmationUserId(flow), cancellationToken);
 			return Page();
 		}
 		catch (AuthFlowNotFoundException)
@@ -442,15 +477,32 @@ public sealed class IndexModel(
 		return flow;
 	}
 
+	private static UserId GetConfirmationUserId(AuthFlow flow)
+	{
+		return flow.Step switch
+		{
+			AuthenticationConfirmationStep step => step.UserId,
+			RegistrationConfirmationStep step => step.UserId,
+			AddProviderConfirmationStep step => step.UserId,
+			_ => throw new AuthFlowInvalidTransitionException()
+		};
+	}
+
 	private async Task<bool> IsServiceProjectFlowAsync(AuthFlow flow, CancellationToken cancellationToken)
 	{
-		if (User.Identity?.IsAuthenticated != true)
+		if (User.Identity?.IsAuthenticated != true
+			|| flow.Step is AddProviderStep or AddProviderConfirmationStep)
 		{
 			return false;
 		}
 
 		Project project = await GetIdentityProjectAsync(cancellationToken);
 		return flow.ProjectId == project.Id;
+	}
+
+	private bool IsOptionalProviderFlow()
+	{
+		return Step is AddProviderStep && AddProviderStatus?.RequiredProviders == Provider.None;
 	}
 
 	private Task<Project> GetIdentityProjectAsync(CancellationToken cancellationToken)

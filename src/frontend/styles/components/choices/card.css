@@ -7,6 +7,14 @@
 		@apply flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between;
 	}
 
+	.ui-choice-card--provider {
+		@apply flex-col items-stretch gap-4 border-white/12 bg-slate-950/28 px-4 py-4 hover:border-cyan-300/25 hover:bg-slate-950/45;
+	}
+
+	.ui-choice-card-provider-actions {
+		@apply border-t border-white/8 pt-3;
+	}
+
 	.ui-choice-main {
 		@apply flex items-center gap-3;
 	}

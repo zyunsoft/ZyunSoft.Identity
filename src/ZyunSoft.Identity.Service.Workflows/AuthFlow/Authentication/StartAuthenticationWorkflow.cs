@@ -1,4 +1,6 @@
 using ZyunSoft.Identity.Service.Features.AuthFlow;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
 
@@ -42,7 +44,12 @@ public sealed class StartAuthenticationWorkflow(
 				&& existingFlow.IpAddress == ipAddress
 				&& existingFlow.Secret.Matches(browserFlowSecret))
 			{
-				return existingFlow;
+				if (existingFlow.Step is not AddProviderStep and not AddProviderConfirmationStep)
+				{
+					return existingFlow;
+				}
+
+				await authFlowRepository.DeleteAsync(existingFlow.Id, cancellationToken);
 			}
 		}
 

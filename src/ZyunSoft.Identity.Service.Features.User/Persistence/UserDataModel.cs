@@ -23,6 +23,21 @@ internal record UserDataModel
 	public long Permissions { get; init; }
 
 	/// <summary>
+	/// Захищений секрет TOTP або null, якщо двофакторну перевірку вимкнено.
+	/// </summary>
+	public string? TotpSecret { get; init; }
+
+	/// <summary>
+	/// Час створення користувача.
+	/// </summary>
+	public DateTimeOffset CreatedAt { get; init; }
+
+	/// <summary>
+	/// Час останнього оновлення користувача.
+	/// </summary>
+	public DateTimeOffset UpdatedAt { get; init; }
+
+	/// <summary>
 	/// Зовнішні акаунти користувача.
 	/// </summary>
 	public IReadOnlyCollection<UserExternalAccountModel> ExternalAccounts { get; init; } = [];

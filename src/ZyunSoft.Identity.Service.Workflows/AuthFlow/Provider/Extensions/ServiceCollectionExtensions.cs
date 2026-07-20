@@ -10,6 +10,7 @@ internal static class ServiceCollectionExtensions
 
 		_ = services.AddScoped<CompleteAddProviderWorkflow>();
 		_ = services.AddScoped<GetAddProviderStatusWorkflow>();
+		_ = services.AddScoped<StartAddProviderWorkflow>();
 
 		return services;
 	}
