@@ -1,3 +1,4 @@
+using ZyunSoft.Identity.Service.Razor.Services.AuthFlow.Extensions;
 using ZyunSoft.Identity.Service.Razor.Services.ClientIpAddress.Extensions;
 using ZyunSoft.Identity.Service.Razor.Services.ExternalAuthentication.Extensions;
 
@@ -21,6 +22,7 @@ internal static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentNullException.ThrowIfNull(configuration);
 
+		_ = services.AddAuthFlowBrowserContextDependencies();
 		_ = services.AddClientIpAddressDependencies();
 		_ = services.AddExternalAuthenticationDependencies(configuration);
 

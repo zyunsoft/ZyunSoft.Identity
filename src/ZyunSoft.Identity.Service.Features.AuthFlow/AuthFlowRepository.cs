@@ -1,6 +1,4 @@
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
 
 namespace ZyunSoft.Identity.Service.Features.AuthFlow;
 
@@ -25,10 +23,12 @@ public abstract class AuthFlowRepository
 		AuthFlowId id,
 		CancellationToken cancellationToken = default);
 
-	/// <summary>Знаходить flow за IP-адресою та проєктом.</summary>
-	public abstract Task<AuthFlow?> FindByIpAndProjectIdAsync(
-		IpAddress ipAddress,
-		ProjectId projectId,
+	/// <summary>Отримує flow з блокуванням рядка до завершення поточної транзакції.</summary>
+	/// <param name="id">Ідентифікатор flow.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Знайдений flow або null.</returns>
+	public abstract Task<AuthFlow?> FindByIdForUpdateAsync(
+		AuthFlowId id,
 		CancellationToken cancellationToken = default);
 
 	/// <summary>Зберігає flow.</summary>
@@ -39,5 +39,12 @@ public abstract class AuthFlowRepository
 	/// <summary>Видаляє flow.</summary>
 	public abstract Task DeleteAsync(
 		AuthFlowId id,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>Видаляє всі flow з минулим строком дії.</summary>
+	/// <param name="now">Поточний момент часу.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	public abstract Task DeleteExpiredAsync(
+		DateTimeOffset now,
 		CancellationToken cancellationToken = default);
 }

@@ -1,7 +1,12 @@
 @using Microsoft.Extensions.Localization
 @using ZyunSoft.Identity.Service.Razor.Pages.Auth.Resources
 @inject IStringLocalizer<AuthResource> Localizer
-<div class="ui-hero">
+@model ZyunSoft.Identity.Service.Razor.Pages.Auth.Flow.IndexModel
+<div class="ui-hero" x-data x-init="setTimeout(() => window.location.reload(), 3000)">
 	<h1 class="ui-hero-title">@Localizer["AuthenticationConfirmedTitle"]</h1>
 	<p class="ui-context-text">@Localizer["AuthenticationConfirmedDescription"]</p>
 </div>
+
+<form method="post" asp-page-handler="RetryProjectDelivery" asp-route-flowId="@Model.FlowId">
+	<button class="ui-button" type="submit">@Localizer["RetryDelivery"]</button>
+</form>

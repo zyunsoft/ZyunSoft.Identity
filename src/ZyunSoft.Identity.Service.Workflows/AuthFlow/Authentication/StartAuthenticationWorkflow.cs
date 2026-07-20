@@ -13,13 +13,18 @@ public sealed class StartAuthenticationWorkflow(
 	ProjectRepository projectRepository,
 	AuthFlowRepository authFlowRepository)
 {
-	/// <summary>
-	/// Створює authentication flow для проєкту, якщо активний flow ще не існує.
-	/// </summary>
-	/// <summary>Виконує сценарій workflow.</summary>
+	/// <summary>Створює або повертає authentication flow, прив'язаний до браузера.</summary>
+	/// <param name="projectExternalId">Зовнішній ідентифікатор цільового проєкта.</param>
+	/// <param name="ipAddress">IP-адреса браузера.</param>
+	/// <param name="browserFlowId">Ідентифікатор flow із захищеної browser-cookie.</param>
+	/// <param name="browserFlowSecret">Секрет flow із захищеної browser-cookie.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Новий або раніше прив'язаний до браузера flow.</returns>
 	public async Task<AuthFlowAggregate> ExecuteAsync(
 		ProjectExternalId projectExternalId,
 		IpAddress ipAddress,
+		Guid? browserFlowId = null,
+		string? browserFlowSecret = null,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(projectExternalId);
@@ -27,13 +32,18 @@ public sealed class StartAuthenticationWorkflow(
 
 		Project project = await projectRepository.GetByExternalIdAsync(projectExternalId, cancellationToken);
 
-		AuthFlowAggregate? existingFlow = await authFlowRepository.FindByIpAndProjectIdAsync(
-			ipAddress,
-			project.Id,
-			cancellationToken);
-		if (existingFlow is not null)
+		if (browserFlowId is not null && !string.IsNullOrWhiteSpace(browserFlowSecret))
 		{
-			return existingFlow;
+			AuthFlowAggregate? existingFlow = await authFlowRepository.FindByIdAsync(
+				new AuthFlowId(browserFlowId.Value),
+				cancellationToken);
+			if (existingFlow is not null
+				&& existingFlow.ProjectId == project.Id
+				&& existingFlow.IpAddress == ipAddress
+				&& existingFlow.Secret.Matches(browserFlowSecret))
+			{
+				return existingFlow;
+			}
 		}
 
 		AuthFlowAggregate flow = AuthFlowAggregate.CreateAuthentication(project.Id, ipAddress);

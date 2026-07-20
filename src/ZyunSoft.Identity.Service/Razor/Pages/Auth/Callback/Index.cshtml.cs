@@ -13,6 +13,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.Registration;
 using ZyunSoft.Identity.Service.Razor.Mapping;
 using ZyunSoft.Identity.Service.Razor.Pages.Auth.Resources;
+using ZyunSoft.Identity.Service.Razor.Services.AuthFlow;
 using ZyunSoft.Identity.Service.Razor.Services.ExternalAuthentication;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
@@ -37,6 +38,7 @@ public sealed class IndexModel(
 	CompleteAuthenticationWorkflow completeAuthenticationWorkflow,
 	CompleteRegistrationWorkflow completeRegistrationWorkflow,
 	CompleteAddProviderWorkflow completeAddProviderWorkflow,
+	AuthFlowBrowserContext authFlowBrowserContext,
 	IStringLocalizer<AuthResource> localizer) : PageModel
 {
 	/// <summary>
@@ -81,6 +83,10 @@ public sealed class IndexModel(
 			flow = await renewAuthFlowWorkflow.ExecuteAsync(
 				new AuthFlowId(callbackState.FlowId),
 				cancellationToken);
+			if (!authFlowBrowserContext.HasAccess(flow))
+			{
+				return NotFound();
+			}
 			if (!string.IsNullOrWhiteSpace(error) || string.IsNullOrWhiteSpace(code))
 			{
 				return RedirectToFlow(flow.Id, localizer["ExternalAuthenticationCancelled"].Value);

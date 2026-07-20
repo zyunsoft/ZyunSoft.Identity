@@ -24,6 +24,7 @@ internal static class ServiceCollectionExtensions
 			?? throw new InvalidOperationException($"Рядок підключення '{ConnectionStringName}' не знайдено.");
 
 		_ = services.AddSingleton(_ => NpgsqlDataSource.Create(connectionString));
+		_ = services.AddSingleton<PostgreSqlTransaction>();
 		_ = services.AddHealthChecks().AddNpgSql(
 			connectionString: connectionString,
 			name: HealthCheckName,

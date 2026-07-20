@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.HttpOverrides;
 
+using ZyunSoft.Identity.Service.Http.Authentication.Extensions;
+
 namespace ZyunSoft.Identity.Service.Http.Extensions;
 
 /// <summary>
@@ -32,6 +34,6 @@ internal static class ServiceCollectionExtensions
 			}
 		});
 
-		return services;
+		return services.AddHttpAuthenticationDependencies();
 	}
 }

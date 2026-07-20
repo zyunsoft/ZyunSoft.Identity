@@ -1,0 +1,55 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
+using ZyunSoft.Identity.Service.Features.AuthFlow;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
+using ZyunSoft.Identity.Service.Http.Authentication.Project;
+using ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
+
+namespace ZyunSoft.Identity.Service.Http.Controllers.Api.AuthFlow;
+
+/// <summary>
+/// Підтверджує доставлений auth flow від імені цільового проєкта.
+/// </summary>
+[ApiController]
+[Authorize(AuthenticationSchemes = ProjectAuthenticationDefaults.Scheme)]
+[Route("api/auth-flows")]
+public sealed class ConfirmationController(
+	ConfirmAuthenticationWorkflow confirmAuthenticationWorkflow) : ControllerBase
+{
+	/// <summary>
+	/// Створює сесію цільового проєкта для доставленого auth flow.
+	/// </summary>
+	/// <param name="flowId">Ідентифікатор доставленого auth flow.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Одноразові credentials створеної сесії.</returns>
+	[HttpPost("{flowId:guid}/confirm")]
+	[ProducesResponseType<SessionCredentialsDto>(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+	[ProducesResponseType(StatusCodes.Status404NotFound)]
+	[ProducesResponseType(StatusCodes.Status409Conflict)]
+	public async Task<ActionResult<SessionCredentialsDto>> ConfirmAsync(Guid flowId, CancellationToken cancellationToken)
+	{
+		try
+		{
+			ConfirmAuthenticationResult result = await confirmAuthenticationWorkflow.ExecuteAsync(
+				new AuthFlowId(flowId),
+				User.GetAuthenticatedProjectId(),
+				cancellationToken);
+			return Ok(new SessionCredentialsDto(result.SessionId.Value, result.Secret));
+		}
+		catch (AuthFlowNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowExpiredException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowInvalidTransitionException)
+		{
+			return Conflict();
+		}
+	}
+}

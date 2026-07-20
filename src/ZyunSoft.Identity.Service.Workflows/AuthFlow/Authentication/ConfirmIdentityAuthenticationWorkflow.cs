@@ -1,8 +1,12 @@
 using ZyunSoft.Identity.Service.Features.AuthFlow;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
+using ZyunSoft.Identity.Service.Features.Project;
+using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Enums;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Platform.Cryptography.Hashing;
+using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash;
@@ -11,49 +15,87 @@ using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
 
 namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 
-/// <summary>
-/// Створює браузерну сесію Identity після явного підтвердження авторизації.
-/// </summary>
+/// <summary>Підтверджує авторизацію і за потреби створює браузерну сесію Identity.</summary>
 public sealed class ConfirmIdentityAuthenticationWorkflow(
 	AuthFlowRepository authFlowRepository,
+	AuthFlowDeliveryRepository authFlowDeliveryRepository,
+	ProjectRepository projectRepository,
 	SessionRepository sessionRepository,
-	ISecretHasher secretHasher)
+	ISecretHasher secretHasher,
+	PostgreSqlTransaction postgreSqlTransaction)
 {
 	/// <summary>Виконує сценарій workflow.</summary>
+	/// <param name="flow">Підтверджений flow авторизації.</param>
+	/// <param name="identityProjectId">Ідентифікатор системного Identity-проєкта.</param>
+	/// <param name="hasExistingIdentitySession">Чи має браузер чинну сесію Identity.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Результат підтвердження та, за потреби, нова сесія.</returns>
 	public async Task<ConfirmIdentityAuthenticationResult> ExecuteAsync(
 		AuthFlowAggregate flow,
 		ProjectId identityProjectId,
+		bool hasExistingIdentitySession,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(flow);
 		ArgumentNullException.ThrowIfNull(identityProjectId);
-
-		(UserId userId, ProviderIdentity providerIdentity) = flow.Step switch
+		if (flow.ProjectId != identityProjectId)
 		{
-			AuthenticationConfirmationStep step => (step.UserId, step.ProviderIdentity),
-			RegistrationConfirmationStep step => (step.UserId, step.ProviderIdentity),
-			AddProviderConfirmationStep step => (step.UserId, step.ProviderIdentity),
-			_ => throw new AuthFlowInvalidTransitionException()
-		};
-
-		var secret = AuthFlowSecret.NewSecret().Value;
-		Session session = Session.Create(userId, identityProjectId, providerIdentity.Provider, new SecretHash(secretHasher.Hash(secret)));
-		_ = await sessionRepository.SaveAsync(session, cancellationToken);
-
-		var requiresProjectConfirmation = flow.ProjectId != identityProjectId;
-		if (requiresProjectConfirmation)
-		{
-			flow.StartProjectConfirmation();
-			await authFlowRepository.SaveAsync(flow, cancellationToken);
-		}
-		else
-		{
-			await authFlowRepository.DeleteAsync(flow.Id, cancellationToken);
+			Project targetProject = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
+			if (targetProject.Data.AuthDelivery.Type == ProjectAuthDeliveryType.Disabled)
+			{
+				throw new AuthFlowInvalidTransitionException();
+			}
 		}
 
-		return new ConfirmIdentityAuthenticationResult(session.Id, secret, requiresProjectConfirmation);
+		return await postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
+		{
+			flow = await authFlowRepository.FindByIdForUpdateAsync(flow.Id, transactionCancellationToken)
+				?? throw new AuthFlowNotFoundException();
+			(UserId userId, ProviderIdentity providerIdentity) = flow.Step switch
+			{
+				AuthenticationConfirmationStep step => (step.UserId, step.ProviderIdentity),
+				RegistrationConfirmationStep step => (step.UserId, step.ProviderIdentity),
+				AddProviderConfirmationStep step => (step.UserId, step.ProviderIdentity),
+				_ => throw new AuthFlowInvalidTransitionException()
+			};
+
+			IdentitySessionCredentials? createdSession = null;
+			if (!hasExistingIdentitySession)
+			{
+				var secret = AuthFlowSecret.NewSecret().Value;
+				Session session = Session.Create(userId, identityProjectId, providerIdentity.Provider, new SecretHash(secretHasher.Hash(secret)));
+				_ = await sessionRepository.SaveAsync(session, transactionCancellationToken);
+				createdSession = new IdentitySessionCredentials(session.Id, secret);
+			}
+
+			var requiresProjectConfirmation = flow.ProjectId != identityProjectId;
+			if (requiresProjectConfirmation)
+			{
+				flow.StartProjectConfirmation();
+				await authFlowRepository.SaveAsync(flow, transactionCancellationToken);
+				AuthFlowDelivery delivery = new(
+					flow.Id,
+					flow.ProjectId,
+					AttemptCount: 0,
+					NextAttemptAt: DateTimeOffset.UtcNow,
+					flow.ExpiresAt,
+					LastError: null);
+				await authFlowDeliveryRepository.EnqueueAsync(delivery, transactionCancellationToken);
+			}
+			else
+			{
+				await authFlowRepository.DeleteAsync(flow.Id, transactionCancellationToken);
+			}
+
+			return new ConfirmIdentityAuthenticationResult(createdSession, requiresProjectConfirmation);
+		}, cancellationToken);
 	}
 }
 
 /// <summary>Результат створення браузерної сесії Identity.</summary>
-public sealed record ConfirmIdentityAuthenticationResult(SessionId SessionId, string Secret, bool RequiresProjectConfirmation);
+public sealed record ConfirmIdentityAuthenticationResult(
+	IdentitySessionCredentials? CreatedSession,
+	bool RequiresProjectConfirmation);
+
+/// <summary>Дані новоствореної браузерної сесії Identity.</summary>
+public sealed record IdentitySessionCredentials(SessionId SessionId, string Secret);

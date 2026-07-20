@@ -23,6 +23,7 @@ internal static class AuthFlowMapper
 	private const string RegistrationConfirmation = "registration_confirmation";
 	private const string AddProviderConfirmation = "add_provider_confirmation";
 	private const string ProjectConfirmationPending = "project_confirmation_pending";
+	private const string ProjectConfirmationCompleted = "project_confirmation_completed";
 	private const string Expired = "expired";
 
 	public static AuthFlowModel ToModel(AuthFlow flow)
@@ -59,6 +60,10 @@ internal static class AuthFlowMapper
 				break;
 			case ProjectConfirmationPendingStep step:
 				type = ProjectConfirmationPending;
+				data = new ConfirmationPayload(step.UserId.Value, step.ProviderIdentity.Provider, step.ProviderIdentity.ProviderId);
+				break;
+			case ProjectConfirmationCompletedStep step:
+				type = ProjectConfirmationCompleted;
 				data = new ConfirmationPayload(step.UserId.Value, step.ProviderIdentity.Provider, step.ProviderIdentity.ProviderId);
 				break;
 			case ExpiredStep:
@@ -98,6 +103,7 @@ internal static class AuthFlowMapper
 			RegistrationConfirmation => ToRegistrationConfirmation(data),
 			AddProviderConfirmation => ToAddProviderConfirmation(data),
 			ProjectConfirmationPending => ToProjectConfirmationPending(data),
+			ProjectConfirmationCompleted => ToProjectConfirmationCompleted(data),
 			Expired => new ExpiredStep(),
 			_ => throw new InvalidOperationException($"Unknown auth flow step type '{model.StepType}'.")
 		};
@@ -137,6 +143,13 @@ internal static class AuthFlowMapper
 	private static ProjectConfirmationPendingStep ToProjectConfirmationPending(JsonElement data)
 	{
 		return new ProjectConfirmationPendingStep(
+			new UserId(data.GetProperty("UserId").GetInt64()),
+			ToProviderIdentity(data));
+	}
+
+	private static ProjectConfirmationCompletedStep ToProjectConfirmationCompleted(JsonElement data)
+	{
+		return new ProjectConfirmationCompletedStep(
 			new UserId(data.GetProperty("UserId").GetInt64()),
 			ToProviderIdentity(data));
 	}

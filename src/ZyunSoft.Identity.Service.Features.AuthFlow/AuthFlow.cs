@@ -198,6 +198,13 @@ public sealed class AuthFlow
 		Step = new ProjectConfirmationPendingStep(userId, providerIdentity);
 	}
 
+	/// <summary>Фіксує, що цільовий проєкт успішно створив свою сесію.</summary>
+	public void CompleteProjectConfirmation()
+	{
+		ProjectConfirmationPendingStep step = EnsureStep<ProjectConfirmationPendingStep>();
+		Step = new ProjectConfirmationCompletedStep(step.UserId, step.ProviderIdentity);
+	}
+
 	/// <summary>Продовжує flow у межах максимальної тривалості.</summary>
 	public void Renew(DateTimeOffset? now = null)
 	{

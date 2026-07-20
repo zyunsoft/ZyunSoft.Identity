@@ -3,6 +3,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Platform.Cryptography.Hashing;
+using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash;
@@ -11,55 +12,56 @@ using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
 
 namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 
-/// <summary>
-/// Створює сесію та підтверджує auth flow.
-/// </summary>
+/// <summary>Створює сесію цільового проєкта та підтверджує auth flow.</summary>
 public sealed class ConfirmAuthenticationWorkflow(
 	AuthFlowRepository authFlowRepository,
 	SessionRepository sessionRepository,
-	ISecretHasher secretHasher)
+	ISecretHasher secretHasher,
+	PostgreSqlTransaction postgreSqlTransaction)
 {
-	/// <summary>Виконує сценарій workflow.</summary>
+	/// <summary>Виконує одноразове підтвердження flow від імені цільового проєкта.</summary>
+	/// <param name="flowId">Ідентифікатор доставленого flow.</param>
+	/// <param name="expectedProjectId">Проєкт, що одержав повідомлення.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Одноразові credentials створеної сесії.</returns>
 	public async Task<ConfirmAuthenticationResult> ExecuteAsync(
 		AuthFlowId flowId,
+		ProjectId expectedProjectId,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(flowId);
-
-		AuthFlowAggregate flow = await authFlowRepository.GetByIdAsync(flowId, cancellationToken);
-		return await ExecuteAsync(flow, cancellationToken);
-	}
-
-	/// <summary>Створює сесію для вже завантаженого flow на кроці підтвердження.</summary>
-	public async Task<ConfirmAuthenticationResult> ExecuteAsync(
-		AuthFlowAggregate flow,
-		CancellationToken cancellationToken = default)
-	{
-		ArgumentNullException.ThrowIfNull(flow);
-
-		(UserId userId, ProviderIdentity providerIdentity) = flow.Step switch
+		ArgumentNullException.ThrowIfNull(expectedProjectId);
+		return await postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
 		{
-			AuthenticationConfirmationStep step => (step.UserId, step.ProviderIdentity),
-			RegistrationConfirmationStep step => (step.UserId, step.ProviderIdentity),
-			AddProviderConfirmationStep step => (step.UserId, step.ProviderIdentity),
-			_ => throw new AuthFlowInvalidTransitionException()
-		};
+			AuthFlowAggregate flow = await authFlowRepository.FindByIdForUpdateAsync(flowId, transactionCancellationToken)
+				?? throw new AuthFlowNotFoundException();
+			if (flow.ProjectId != expectedProjectId)
+			{
+				throw new AuthFlowNotFoundException();
+			}
 
-		var secret = AuthFlowSecret.NewSecret().Value;
-		Session session = Session.Create(
-			userId,
-			flow.ProjectId,
-			providerIdentity.Provider,
-			new SecretHash(secretHasher.Hash(secret)));
+			if (flow.Step is not ProjectConfirmationPendingStep step)
+			{
+				throw new AuthFlowInvalidTransitionException();
+			}
 
-		_ = await sessionRepository.SaveAsync(session, cancellationToken);
-		await authFlowRepository.DeleteAsync(flow.Id, cancellationToken);
+			UserId userId = step.UserId;
+			ProviderIdentity providerIdentity = step.ProviderIdentity;
 
-		return new ConfirmAuthenticationResult(session.Id, secret);
+			var secret = AuthFlowSecret.NewSecret().Value;
+			Session session = Session.Create(
+				userId,
+				flow.ProjectId,
+				providerIdentity.Provider,
+				new SecretHash(secretHasher.Hash(secret)));
+
+			_ = await sessionRepository.SaveAsync(session, transactionCancellationToken);
+			flow.CompleteProjectConfirmation();
+			await authFlowRepository.SaveAsync(flow, transactionCancellationToken);
+			return new ConfirmAuthenticationResult(session.Id, secret);
+		}, cancellationToken);
 	}
 }
 
-/// <summary>
-/// Дані створеної сесії та одноразовий відкритий секрет.
-/// </summary>
+/// <summary>Дані створеної сесії та одноразовий відкритий секрет.</summary>
 public sealed record ConfirmAuthenticationResult(SessionId SessionId, string Secret);

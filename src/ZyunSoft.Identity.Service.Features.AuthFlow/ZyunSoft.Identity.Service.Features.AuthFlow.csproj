@@ -4,6 +4,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+	<PackageReference Include="Dapper" />
+  </ItemGroup>
+
+  <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\ZyunSoft.Identity.Service.Platform\ZyunSoft.Identity.Service.Platform.csproj" />
     <ProjectReference Include="..\ZyunSoft.Identity.Service.SharedKernel\ZyunSoft.Identity.Service.SharedKernel.csproj" />

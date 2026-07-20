@@ -3,7 +3,7 @@ using System.Net;
 namespace ZyunSoft.Identity.Service.Features.AuthFlow.Persistence;
 
 /// <summary>
-/// Redis-модель auth flow.
+/// Модель auth flow для persistence і кешу.
 /// </summary>
 internal sealed record AuthFlowModel
 {

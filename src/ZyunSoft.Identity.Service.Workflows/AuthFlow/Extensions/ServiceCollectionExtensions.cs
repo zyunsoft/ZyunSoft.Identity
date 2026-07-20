@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication.Extensions;
+using ZyunSoft.Identity.Service.Workflows.AuthFlow.Delivery.Extensions;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Lifecycle.Extensions;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Provider.Extensions;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Registration.Extensions;
@@ -21,6 +22,7 @@ public static class ServiceCollectionExtensions
 
 		return services
 			.AddAuthFlowAuthenticationWorkflowDependencies()
+			.AddAuthFlowDeliveryWorkflowDependencies()
 			.AddAuthFlowRegistrationWorkflowDependencies()
 			.AddAuthFlowProviderWorkflowDependencies()
 			.AddAuthFlowLifecycleWorkflowDependencies();

@@ -11,9 +11,16 @@ namespace ZyunSoft.Identity.Service.Razor.Pages.Auth;
 /// <summary>
 /// Завершує поточну сесію користувача.
 /// </summary>
-[AllowAnonymous]
+[Authorize(AuthenticationSchemes = AuthenticationDefaults.Scheme)]
 public sealed class LogoutModel(LogoutSession logoutSession) : PageModel
 {
+	/// <summary>Не дозволяє виконувати logout через GET-запит.</summary>
+	/// <returns>Перенаправлення на сторінку авторизації.</returns>
+	public IActionResult OnGet()
+	{
+		return RedirectToPage("/Auth/Index");
+	}
+
 	/// <summary>
 	/// Завершує сесію та очищає auth cookies.
 	/// </summary>

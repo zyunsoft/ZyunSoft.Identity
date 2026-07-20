@@ -5,6 +5,7 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 
 using ZyunSoft.Identity.Service.Features.AuthFlow;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
@@ -16,11 +17,13 @@ using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
 using ZyunSoft.Identity.Service.Razor.Mapping;
 using ZyunSoft.Identity.Service.Razor.Pages.Auth.Resources;
+using ZyunSoft.Identity.Service.Razor.Services.AuthFlow;
 using ZyunSoft.Identity.Service.Razor.Services.ExternalAuthentication;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
+using ZyunSoft.Identity.Service.Workflows.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Lifecycle;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Provider;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Registration;
@@ -38,12 +41,15 @@ public sealed class IndexModel(
 	ContinueAuthenticatedAuthFlowWorkflow continueAuthenticatedAuthFlowWorkflow,
 	GetAuthFlowConfirmationStatusWorkflow getAuthFlowConfirmationStatusWorkflow,
 	ConfirmIdentityAuthenticationWorkflow confirmIdentityAuthenticationWorkflow,
+	EnqueueProjectAuthenticationDeliveryWorkflow enqueueProjectAuthenticationDeliveryWorkflow,
+	AuthFlowDeliveryRepository authFlowDeliveryRepository,
 	CancelAuthFlowWorkflow cancelAuthFlowWorkflow,
 	ProjectRepository projectRepository,
 	IOptions<AuthenticationEnvironmentOptions> authenticationOptions,
 	CurrentLanguageContext currentLanguageContext,
 	ExternalAuthenticationStateService externalAuthenticationStateService,
 	ExternalAuthenticationProviders externalAuthenticationProviders,
+	AuthFlowBrowserContext authFlowBrowserContext,
 	GetAddProviderStatusWorkflow getAddProviderStatusWorkflow,
 	IStringLocalizer<AuthResource> localizer) : PageModel
 {
@@ -145,8 +151,20 @@ public sealed class IndexModel(
 	/// <summary>
 	/// Завантажує auth flow за маршрутом.
 	/// </summary>
-	public async Task<IActionResult> OnGetAsync(Guid flowId, CancellationToken cancellationToken)
+	public async Task<IActionResult> OnGetAsync(Guid flowId, string? flowSecret, CancellationToken cancellationToken)
 	{
+		if (!string.IsNullOrWhiteSpace(flowSecret))
+		{
+			AuthFlow bootstrapFlow = await renewAuthFlowWorkflow.ExecuteAsync(new AuthFlowId(flowId), cancellationToken);
+			if (!bootstrapFlow.Secret.Matches(flowSecret))
+			{
+				return NotFound();
+			}
+
+			authFlowBrowserContext.Set(bootstrapFlow);
+			return RedirectToPage(new { flowId });
+		}
+
 		return await DisplayAsync(new AuthFlowId(flowId), cancellationToken);
 	}
 
@@ -231,8 +249,19 @@ public sealed class IndexModel(
 			flow = await ContinueAuthenticatedFlowAsync(flow, cancellationToken);
 
 			Project identityProject = await GetIdentityProjectAsync(cancellationToken);
-			ConfirmIdentityAuthenticationResult result = await confirmIdentityAuthenticationWorkflow.ExecuteAsync(flow, identityProject.Id, cancellationToken);
-			SetSessionCookie(result);
+			ConfirmIdentityAuthenticationResult result = await confirmIdentityAuthenticationWorkflow.ExecuteAsync(
+				flow,
+				identityProject.Id,
+				User.Identity?.IsAuthenticated == true,
+				cancellationToken);
+			if (result.CreatedSession is not null)
+			{
+				SetSessionCookie(result.CreatedSession);
+			}
+			if (!result.RequiresProjectConfirmation)
+			{
+				authFlowBrowserContext.Clear();
+			}
 			return result.RequiresProjectConfirmation ? RedirectToPage(new { flowId }) : RedirectToPage("/Index");
 		}
 		catch (AuthFlowNotFoundException)
@@ -263,6 +292,7 @@ public sealed class IndexModel(
 			}
 
 			await cancelAuthFlowWorkflow.ExecuteAsync(flow, cancellationToken);
+			authFlowBrowserContext.Clear();
 			return RedirectToPage("/Auth/Index");
 		}
 		catch (AuthFlowNotFoundException)
@@ -272,6 +302,31 @@ public sealed class IndexModel(
 		catch (AuthFlowExpiredException)
 		{
 			return DisplayExpired(authFlowId);
+		}
+	}
+
+	/// <summary>Повторно надсилає flow цільовому проєкту.</summary>
+	public async Task<IActionResult> OnPostRetryProjectDeliveryAsync(Guid flowId, CancellationToken cancellationToken)
+	{
+		try
+		{
+			AuthFlow flow = await GetActiveFlowAsync(new AuthFlowId(flowId), cancellationToken);
+			if (flow.Step is not ProjectConfirmationPendingStep)
+			{
+				return BadRequest();
+			}
+
+			await enqueueProjectAuthenticationDeliveryWorkflow.ExecuteAsync(flow, cancellationToken);
+			await authFlowDeliveryRepository.RequeueAsync(flow.Id, DateTimeOffset.UtcNow, cancellationToken);
+			return RedirectToPage(new { flowId });
+		}
+		catch (AuthFlowNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowExpiredException)
+		{
+			return DisplayExpired(new AuthFlowId(flowId));
 		}
 	}
 
@@ -376,9 +431,15 @@ public sealed class IndexModel(
 		}
 	}
 
-	private Task<AuthFlow> GetActiveFlowAsync(AuthFlowId flowId, CancellationToken cancellationToken)
+	private async Task<AuthFlow> GetActiveFlowAsync(AuthFlowId flowId, CancellationToken cancellationToken)
 	{
-		return renewAuthFlowWorkflow.ExecuteAsync(flowId, cancellationToken);
+		AuthFlow flow = await renewAuthFlowWorkflow.ExecuteAsync(flowId, cancellationToken);
+		if (!authFlowBrowserContext.HasAccess(flow))
+		{
+			throw new AuthFlowNotFoundException();
+		}
+
+		return flow;
 	}
 
 	private async Task<bool> IsServiceProjectFlowAsync(AuthFlow flow, CancellationToken cancellationToken)
@@ -426,7 +487,7 @@ public sealed class IndexModel(
 		return Page();
 	}
 
-	private void SetSessionCookie(ConfirmIdentityAuthenticationResult result)
+	private void SetSessionCookie(IdentitySessionCredentials session)
 	{
 		CookieOptions options = new()
 		{
@@ -437,7 +498,7 @@ public sealed class IndexModel(
 			Secure = true
 		};
 
-		var sessionCookie = SessionCookie.Create(result.SessionId.Value, result.Secret);
+		var sessionCookie = SessionCookie.Create(session.SessionId.Value, session.Secret);
 		Response.Cookies.Append(AuthenticationCookieNames.Session, sessionCookie, options);
 	}
 

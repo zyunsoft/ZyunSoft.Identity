@@ -31,6 +31,10 @@
 	{
 		<partial name="Steps/_ProjectConfirmationPending" />
 	}
+	else if (Model.Step is ProjectConfirmationCompletedStep)
+	{
+		<partial name="Steps/_ProjectConfirmationCompleted" />
+	}
 	else if (Model.Step is ExpiredStep)
 	{
 		<partial name="Steps/_Expired" />
