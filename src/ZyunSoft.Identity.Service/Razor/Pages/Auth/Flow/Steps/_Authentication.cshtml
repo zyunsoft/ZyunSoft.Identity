@@ -135,6 +135,8 @@
 						<p id="nickname-format" class="text-sm leading-6 text-slate-400">@Localizer["NicknameFormat"]</p>
 						<span class="text-sm text-rose-200" asp-validation-for="Nickname"></span>
 					</div>
+					<partial name="/Razor/Pages/Shared/_Turnstile.cshtml" model='"registration"' />
+					<span class="text-sm text-rose-200" asp-validation-for="TurnstileToken"></span>
 					<div class="ui-actions">
 						<button class="ui-button ui-button--primary" type="submit">@Localizer["StartRegistration"]</button>
 						<button class="ui-button" type="button" x-on:click="registrationOpen = false">@Localizer["Cancel"]</button>

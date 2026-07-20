@@ -1,0 +1,8 @@
+@model string
+@using ZyunSoft.Identity.Service.Http.Turnstile
+@inject TurnstileOptions TurnstileOptions
+@if (TurnstileOptions.Enabled)
+{
+	<div class="cf-turnstile" data-sitekey="@TurnstileOptions.SiteKey" data-action="@Model"
+		data-response-field-name="TurnstileToken" data-theme="dark"></div>
+}

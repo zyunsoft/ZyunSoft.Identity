@@ -34,6 +34,7 @@
   <data name="Confirm" xml:space="preserve"><value>Підтвердити</value></data>
   <data name="TotpCode" xml:space="preserve"><value>Код із застосунку-автентифікатора</value></data>
   <data name="TotpCodeInvalid" xml:space="preserve"><value>Вкажіть чинний шестизначний код із застосунку</value></data>
+  <data name="TurnstileVerificationFailed" xml:space="preserve"><value>Не вдалося підтвердити перевірку. Спробуйте ще раз</value></data>
   <data name="AuthenticationExpiredTitle" xml:space="preserve"><value>Час авторизації минув</value></data>
   <data name="AuthenticationExpiredDescription" xml:space="preserve"><value>Розпочніть авторизацію ще раз, щоб продовжити</value></data>
   <data name="StartAuthentication" xml:space="preserve"><value>Розпочати авторизацію</value></data>

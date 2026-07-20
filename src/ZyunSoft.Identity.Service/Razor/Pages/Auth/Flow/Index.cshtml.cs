@@ -17,6 +17,7 @@ using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
 using ZyunSoft.Identity.Service.Http.Telegram;
+using ZyunSoft.Identity.Service.Http.Turnstile;
 using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
@@ -63,6 +64,7 @@ public sealed class IndexModel(
 	TelegramBotOptions telegramBotOptions,
 	ProjectAuthenticationTestContext projectAuthenticationTestContext,
 	IAuthenticationService authenticationService,
+	TurnstileVerificationService turnstileVerificationService,
 	IStringLocalizer<AuthResource> localizer) : PageModel
 {
 	/// <summary>
@@ -124,6 +126,12 @@ public sealed class IndexModel(
 	/// </summary>
 	[BindProperty]
 	public string? TotpCode { get; set; }
+
+	/// <summary>
+	/// Одноразовий токен Cloudflare Turnstile.
+	/// </summary>
+	[BindProperty]
+	public string? TurnstileToken { get; set; }
 
 	/// <summary>
 	/// Повідомлення про результат зовнішньої автентифікації.
@@ -240,6 +248,11 @@ public sealed class IndexModel(
 			{
 				return RedirectToPage(new { flowId });
 			}
+			if (!await turnstileVerificationService.VerifyAsync(TurnstileToken, "registration", cancellationToken))
+			{
+				ModelState.AddModelError(nameof(TurnstileToken), localizer["TurnstileVerificationFailed"].Value);
+				return await DisplayAsync(authFlowId, cancellationToken);
+			}
 
 			Nickname nickname = new(Nickname ?? string.Empty);
 			AuthFlow flow = await startRegistrationWorkflow.ExecuteAsync(authFlowId, nickname, cancellationToken);
@@ -301,6 +314,11 @@ public sealed class IndexModel(
 				return RedirectToPage("/Index");
 			}
 			flow = await ContinueAuthenticatedFlowAsync(flow, cancellationToken);
+			if (!await turnstileVerificationService.VerifyAsync(TurnstileToken, "authentication_confirmation", cancellationToken))
+			{
+				ModelState.AddModelError(nameof(TurnstileToken), localizer["TurnstileVerificationFailed"].Value);
+				return await DisplayAsync(authFlowId, cancellationToken);
+			}
 			if (flow.Step is not TelegramQrAuthenticationConfirmationStep)
 			{
 				await userTotpAuthentication.VerifyForAuthenticationAsync(

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using ZyunSoft.Identity.Service.Http.Authentication.Extensions;
 using ZyunSoft.Identity.Service.Http.AuthFlow.Extensions;
 using ZyunSoft.Identity.Service.Http.Telegram.Extensions;
+using ZyunSoft.Identity.Service.Http.Turnstile.Extensions;
 
 namespace ZyunSoft.Identity.Service.Http.Extensions;
 
@@ -39,6 +40,7 @@ internal static class ServiceCollectionExtensions
 		return services
 			.AddAuthFlowWebSocketDependencies()
 			.AddHttpAuthenticationDependencies()
-			.AddTelegramDependencies(configuration);
+			.AddTelegramDependencies(configuration)
+			.AddTurnstileDependencies(configuration);
 	}
 }

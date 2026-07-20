@@ -15,8 +15,8 @@
 		</div>
 		@if (Model.FilterProjects.Count > 0)
 		{
-			<form class="flex w-full items-end gap-3 lg:w-auto" method="get">
-				<div class="ui-field min-w-64 flex-1 lg:w-72 lg:flex-none">
+			<form class="flex w-full flex-col gap-3 sm:flex-row sm:items-end lg:w-auto" method="get">
+				<div class="ui-field w-full sm:min-w-64 sm:flex-1 lg:w-72 lg:flex-none">
 					<label class="ui-label" asp-for="ProjectId">@Localizer["ProjectFilter"]</label>
 					<select class="ui-input" asp-for="ProjectId">
 						<option value="">@Localizer["AllProjects"]</option>
@@ -26,7 +26,7 @@
 						}
 					</select>
 				</div>
-				<button class="ui-button shrink-0" type="submit">@Localizer["ApplyFilter"]</button>
+				<button class="ui-button w-full shrink-0 sm:w-auto" type="submit">@Localizer["ApplyFilter"]</button>
 			</form>
 		}
 	</div>
