@@ -27,6 +27,15 @@ public sealed class ConfirmAuthenticationWorkflow(
 		ArgumentNullException.ThrowIfNull(flowId);
 
 		AuthFlowAggregate flow = await authFlowRepository.GetByIdAsync(flowId, cancellationToken);
+		return await ExecuteAsync(flow, cancellationToken);
+	}
+
+	/// <summary>Створює сесію для вже завантаженого flow на кроці підтвердження.</summary>
+	public async Task<ConfirmAuthenticationResult> ExecuteAsync(
+		AuthFlowAggregate flow,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(flow);
 
 		(UserId userId, ProviderIdentity providerIdentity) = flow.Step switch
 		{
@@ -44,8 +53,7 @@ public sealed class ConfirmAuthenticationWorkflow(
 			new SecretHash(secretHasher.Hash(secret)));
 
 		_ = await sessionRepository.SaveAsync(session, cancellationToken);
-		flow.Confirm();
-		await authFlowRepository.SaveAsync(flow, cancellationToken);
+		await authFlowRepository.DeleteAsync(flow.Id, cancellationToken);
 
 		return new ConfirmAuthenticationResult(session.Id, secret);
 	}

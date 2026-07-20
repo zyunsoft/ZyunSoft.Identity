@@ -14,8 +14,7 @@ internal static class ServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		_ = services.AddHttpContextAccessor();
-		_ = services.AddScoped<IClientIpAddressService, ClientIpAddressService>();
+		_ = services.AddScoped<ClientIpAddressService>();
 
 		return services;
 	}

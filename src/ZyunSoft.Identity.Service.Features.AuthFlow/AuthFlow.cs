@@ -177,27 +177,25 @@ public sealed class AuthFlow
 		Step = new AddProviderConfirmationStep(step.Data.UserId, providerIdentity);
 	}
 
-	/// <summary>Підтверджує результат поточного кроку.</summary>
-	public void Confirm()
+	/// <summary>Повертається до додавання способу входу, якщо обов'язкові провайдери ще відсутні.</summary>
+	public void ContinueAddProvider()
 	{
-		Step = Step switch
-		{
-			AuthenticationConfirmationStep confirmation => new ConfirmedStep(confirmation.UserId, confirmation.ProviderIdentity),
-			RegistrationConfirmationStep confirmation => new ConfirmedStep(confirmation.UserId, confirmation.ProviderIdentity),
-			AddProviderConfirmationStep confirmation => new ConfirmedStep(confirmation.UserId, confirmation.ProviderIdentity),
-			_ => throw new AuthFlowInvalidTransitionException()
-		};
+		AddProviderConfirmationStep step = EnsureStep<AddProviderConfirmationStep>();
+		Step = new AddProviderStep(new AddProviderStepData(step.UserId));
 	}
 
-	/// <summary>Скасовує flow.</summary>
-	public void Cancel()
+	/// <summary>Передає підтверджений результат авторизації цільовому проєкту.</summary>
+	public void StartProjectConfirmation()
 	{
-		if (Step is ConfirmedStep or CancelledStep or ExpiredStep)
+		(UserId userId, ProviderIdentity providerIdentity) = Step switch
 		{
-			throw new AuthFlowInvalidTransitionException();
-		}
+			AuthenticationConfirmationStep step => (step.UserId, step.ProviderIdentity),
+			RegistrationConfirmationStep step => (step.UserId, step.ProviderIdentity),
+			AddProviderConfirmationStep step => (step.UserId, step.ProviderIdentity),
+			_ => throw new AuthFlowInvalidTransitionException()
+		};
 
-		Step = new CancelledStep();
+		Step = new ProjectConfirmationPendingStep(userId, providerIdentity);
 	}
 
 	/// <summary>Продовжує flow у межах максимальної тривалості.</summary>

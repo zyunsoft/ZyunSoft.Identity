@@ -108,13 +108,25 @@ internal sealed class SessionPersistence(
 		return actualId;
 	}
 
+	/// <inheritdoc />
+	public override async Task DeleteAsync(SessionId id, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(id);
+
+		await sessionCache.RemoveByIdAsync(id.Value, cancellationToken);
+
+		await using NpgsqlConnection connection = dataSource.CreateConnection();
+		_ = await connection.ExecuteAsync(
+			new CommandDefinition(DeleteByIdSql, new { Id = id.Value }, cancellationToken: cancellationToken));
+	}
+
 	private async Task<SessionModel?> LoadSessionModelAsync(
 		string sql,
 		object parameters,
 		CancellationToken cancellationToken)
 	{
 		await using NpgsqlConnection connection = dataSource.CreateConnection();
-		SessionModel? model = await connection.QuerySingleOrDefaultAsync(
+		SessionModel? model = await connection.QuerySingleOrDefaultAsync<SessionModel>(
 			new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
 
 		return model;
@@ -135,10 +147,6 @@ internal sealed class SessionPersistence(
 
 	private async Task DeleteExpiredSessionAsync(Guid id, CancellationToken cancellationToken)
 	{
-		await sessionCache.RemoveByIdAsync(id, cancellationToken);
-
-		await using NpgsqlConnection connection = dataSource.CreateConnection();
-		_ = await connection.ExecuteAsync(
-			new CommandDefinition(DeleteByIdSql, new { Id = id }, cancellationToken: cancellationToken));
+		await DeleteAsync(new SessionId(id), cancellationToken);
 	}
 }

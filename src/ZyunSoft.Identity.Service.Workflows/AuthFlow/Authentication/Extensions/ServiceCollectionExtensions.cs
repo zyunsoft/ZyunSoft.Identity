@@ -10,6 +10,9 @@ internal static class ServiceCollectionExtensions
 
 		_ = services.AddScoped<StartAuthenticationWorkflow>();
 		_ = services.AddScoped<CompleteAuthenticationWorkflow>();
+		_ = services.AddScoped<ContinueAuthenticatedAuthFlowWorkflow>();
+		_ = services.AddScoped<GetAuthFlowConfirmationStatusWorkflow>();
+		_ = services.AddScoped<ConfirmIdentityAuthenticationWorkflow>();
 		_ = services.AddScoped<ConfirmAuthenticationWorkflow>();
 
 		return services;

@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash.Exceptions;
 
 namespace ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash;
@@ -45,6 +48,10 @@ public record SecretHash
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(secretHash);
 
-		return string.Equals(Value, secretHash, StringComparison.Ordinal);
+		var expected = Encoding.UTF8.GetBytes(Value);
+		var actual = Encoding.UTF8.GetBytes(secretHash);
+
+		return expected.Length == actual.Length
+			&& CryptographicOperations.FixedTimeEquals(expected, actual);
 	}
 }

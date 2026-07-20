@@ -9,13 +9,16 @@ namespace ZyunSoft.Identity.Service.Razor.Services.ClientIpAddress;
 /// <summary>
 /// Визначає IP-адресу клієнта для HTTP-запитів.
 /// </summary>
-public sealed class ClientIpAddressService(IHttpContextAccessor httpContextAccessor) : IClientIpAddressService
+public sealed class ClientIpAddressService(IHttpContextAccessor httpContextAccessor)
 {
 	private const string CloudflareConnectingIpHeader = "CF-Connecting-IP";
 	private const string TrueClientIpHeader = "True-Client-IP";
 	private const string XForwardedForHeader = "X-Forwarded-For";
 
-	/// <inheritdoc />
+	/// <summary>
+	/// Повертає IP-адресу поточного клієнта.
+	/// </summary>
+	/// <returns>IP-адреса клієнта.</returns>
 	public IpAddress GetCurrentIpAddress()
 	{
 		HttpContext? context = httpContextAccessor.HttpContext;

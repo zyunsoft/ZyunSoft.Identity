@@ -5,6 +5,5 @@ namespace ZyunSoft.Identity.Service.Razor.Constants;
 /// </summary>
 internal static class AuthenticationCookieNames
 {
-	internal const string SessionId = "zyun_session_id";
-	internal const string SessionSecret = "zyun_session_secret";
+	internal const string Session = "__Host-zyun_session";
 }

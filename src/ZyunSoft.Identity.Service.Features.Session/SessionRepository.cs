@@ -56,6 +56,14 @@ public abstract class SessionRepository
 		CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Видаляє сесію.
+	/// </summary>
+	/// <param name="id">Ідентифікатор сесії.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Завдання видалення.</returns>
+	public abstract Task DeleteAsync(SessionId id, CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Продовжує сесію на дефолтний термін і зберігає зміни.
 	/// </summary>
 	/// <param name="session">Агрегат сесії.</param>

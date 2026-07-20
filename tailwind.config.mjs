@@ -3,7 +3,7 @@ export default {
 	darkMode: "class",
 	content: [
 		"./src/frontend/**/*.{ts}",
-		"./src/ZyunSoft.Identity.Service/Presentation/Http/Razor/**/*.cshtml",
+		"./src/ZyunSoft.Identity.Service/Razor/**/*.cshtml",
 	],
 	theme: {
 		fontFamily: {

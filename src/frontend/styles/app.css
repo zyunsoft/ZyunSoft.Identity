@@ -18,8 +18,6 @@
 @import "./components/choices/card.css";
 @import "./components/choices/copy.css";
 @import "./components/choices/icon.css";
-@import "./components/choices/action.css";
-@import "./components/choices/status.css";
 @import "./components/feedback/note.css";
 @import "./components/feedback/error.css";
 

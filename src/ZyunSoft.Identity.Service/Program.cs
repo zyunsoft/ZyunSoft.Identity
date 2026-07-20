@@ -23,6 +23,8 @@ builder.Services.AddIdentityServiceDependencies(builder.Configuration);
 
 WebApplication app = builder.Build();
 
+app.UseIdentityServiceDependencies();
+
 if (app.Environment.IsDevelopment())
 {
 	_ = app.UseSwagger();
@@ -47,6 +49,5 @@ app.UseStatusCodePagesWithReExecute("/Errors/Client", "?statusCode={0}");
 
 app.MapControllers();
 app.MapRazorPages();
-app.UseIdentityServiceDependencies();
 
 app.Run();

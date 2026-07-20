@@ -1,7 +1,9 @@
 using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
+using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.User;
+using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
@@ -9,14 +11,15 @@ using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
 namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Provider;
 
 /// <summary>
-/// Додає provider до користувача та завершує відповідний flow.
+/// Додає спосіб входу до користувача та продовжує або завершує auth flow.
 /// </summary>
 public sealed class CompleteAddProviderWorkflow(
 	AuthFlowRepository authFlowRepository,
+	ProjectRepository projectRepository,
 	UserRepository userRepository)
 {
 	/// <summary>Виконує сценарій workflow.</summary>
-	public async Task<AuthFlowAggregate?> ExecuteAsync(
+	public async Task<AuthFlowAggregate> ExecuteAsync(
 		AuthFlowId flowId,
 		ProviderIdentity providerIdentity,
 		CancellationToken cancellationToken = default)
@@ -30,6 +33,7 @@ public sealed class CompleteAddProviderWorkflow(
 			throw new AuthFlowInvalidTransitionException();
 		}
 
+		Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
 		User user = await userRepository.GetByIdAsync(addProviderStep.Data.UserId, cancellationToken);
 		User? existingUser = await userRepository.FindByProviderAsync(
 			providerIdentity.Provider,
@@ -37,13 +41,18 @@ public sealed class CompleteAddProviderWorkflow(
 			cancellationToken);
 		if (existingUser is not null && existingUser.Id != user.Id)
 		{
-			return null;
+			throw new UserProviderAlreadyLinkedException();
 		}
 
 		user.Data.LinkProvider(user.Id, providerIdentity.Provider, providerIdentity.ProviderId);
 		_ = await userRepository.SaveAsync(user, cancellationToken);
 
 		flow.CompleteAddProvider(providerIdentity);
+		if (project.Data.RequiredProviders.HasAnyMissing(user.Data.ToProviderMask()))
+		{
+			flow.ContinueAddProvider();
+		}
+
 		await authFlowRepository.SaveAsync(flow, cancellationToken);
 		return flow;
 	}

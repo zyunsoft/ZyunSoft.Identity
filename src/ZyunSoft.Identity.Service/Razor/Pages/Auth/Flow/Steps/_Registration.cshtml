@@ -1,0 +1,67 @@
+@using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.Registration
+@using Microsoft.Extensions.Localization
+@using ZyunSoft.Identity.Service.SharedKernel.Enums
+@using ZyunSoft.Identity.Service.Razor.Pages.Auth.Resources
+@model ZyunSoft.Identity.Service.Razor.Pages.Auth.Flow.IndexModel
+@inject IStringLocalizer<AuthResource> Localizer
+@{
+	var step = (RegistrationStep)Model.Step!;
+}
+
+<div class="ui-hero">
+	<h1 class="ui-hero-title">@Localizer["FinishRegistrationTitle"]</h1>
+	<p class="ui-context-text">@Localizer["NicknameReserved", step.Data.Nickname]</p>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Model.ExternalAuthenticationError))
+{
+	<p class="rounded-xl border border-rose-300/30 bg-rose-300/10 px-4 py-3 text-sm text-rose-100" role="alert">@Model.ExternalAuthenticationError</p>
+}
+
+<div class="ui-stack">
+	<p class="ui-label">@Localizer["AuthenticationMethod"]</p>
+	<div class="ui-choice-grid" aria-label="@Localizer["AuthenticationMethod"]">
+		<form method="post" asp-page-handler="StartProvider" asp-route-flowId="@Model.FlowId" asp-route-provider="@Provider.Discord">
+			<button class="ui-choice-card w-full @(Model.IsProviderConfigured(Provider.Discord) ? string.Empty : "opacity-60")" type="submit" disabled="@(!Model.IsProviderConfigured(Provider.Discord))">
+			<span class="ui-choice-main">
+				<span class="ui-choice-icon ui-choice-icon--discord">
+					<iconify-icon class="ui-choice-icon-mark ui-choice-icon-mark--discord" icon="simple-icons:discord"></iconify-icon>
+				</span>
+				<span class="ui-choice-copy">
+					<span class="ui-choice-title">Discord</span>
+				</span>
+			</span>
+			</button>
+		</form>
+
+		<form method="post" asp-page-handler="StartProvider" asp-route-flowId="@Model.FlowId" asp-route-provider="@Provider.Telegram">
+			<button class="ui-choice-card w-full @(Model.IsProviderConfigured(Provider.Telegram) ? string.Empty : "opacity-60")" type="submit" disabled="@(!Model.IsProviderConfigured(Provider.Telegram))">
+			<span class="ui-choice-main">
+				<span class="ui-choice-icon ui-choice-icon--telegram">
+					<iconify-icon class="ui-choice-icon-mark" icon="simple-icons:telegram"></iconify-icon>
+				</span>
+				<span class="ui-choice-copy">
+					<span class="ui-choice-title">Telegram</span>
+				</span>
+			</span>
+			</button>
+		</form>
+
+		<form method="post" asp-page-handler="StartProvider" asp-route-flowId="@Model.FlowId" asp-route-provider="@Provider.Google">
+			<button class="ui-choice-card w-full @(Model.IsProviderConfigured(Provider.Google) ? string.Empty : "opacity-60")" type="submit" disabled="@(!Model.IsProviderConfigured(Provider.Google))">
+			<span class="ui-choice-main">
+				<span class="ui-choice-icon ui-choice-icon--google">
+					<iconify-icon class="ui-choice-icon-mark" icon="simple-icons:google"></iconify-icon>
+				</span>
+				<span class="ui-choice-copy">
+					<span class="ui-choice-title">Google</span>
+				</span>
+			</span>
+			</button>
+		</form>
+	</div>
+</div>
+
+<form method="post" asp-page-handler="ReturnToAuthentication" asp-route-flowId="@Model.FlowId">
+	<button class="ui-button" type="submit">@Localizer["ReturnToAuthentication"]</button>
+</form>

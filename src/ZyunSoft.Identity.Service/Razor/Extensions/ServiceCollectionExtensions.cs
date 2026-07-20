@@ -22,7 +22,7 @@ internal static class ServiceCollectionExtensions
 
 		_ = services.AddRazorConfigurationDependencies(configuration);
 		_ = services.AddRazorMiddlewaresDependencies();
-		_ = services.AddRazorServicesDependencies();
+		_ = services.AddRazorServicesDependencies(configuration);
 
 		return services;
 	}

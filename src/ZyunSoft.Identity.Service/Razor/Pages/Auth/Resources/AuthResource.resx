@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="AuthorizationTitle" xml:space="preserve"><value>Авторизація</value></data>
+  <data name="ChooseAuthenticationMethodTitle" xml:space="preserve"><value>Оберіть спосіб входу</value></data>
+  <data name="ChooseAuthenticationMethodDescription" xml:space="preserve"><value>Увійдіть через один зі способів нижче або створіть обліковий запис</value></data>
+  <data name="AuthenticationMethod" xml:space="preserve"><value>Спосіб входу</value></data>
+  <data name="CreateAccount" xml:space="preserve"><value>Створити обліковий запис</value></data>
+  <data name="CreateAccountDescription" xml:space="preserve"><value>Оберіть ім’я користувача й почніть реєстрацію</value></data>
+  <data name="Nickname" xml:space="preserve"><value>Ім’я користувача</value></data>
+  <data name="NicknameFormatTitle" xml:space="preserve"><value>Використовуйте від 3 до 20 латинських літер, цифр або символ _.</value></data>
+  <data name="NicknameFormat" xml:space="preserve"><value>Від 3 до 20 латинських літер, цифр або символ _</value></data>
+  <data name="StartRegistration" xml:space="preserve"><value>Почати реєстрацію</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Скасувати</value></data>
+  <data name="FinishRegistrationTitle" xml:space="preserve"><value>Завершіть реєстрацію</value></data>
+  <data name="NicknameReserved" xml:space="preserve"><value>Ім’я користувача {0} зарезервовано</value></data>
+  <data name="ReturnToAuthentication" xml:space="preserve"><value>Повернутися до входу</value></data>
+  <data name="AddProviderTitle" xml:space="preserve"><value>Підключіть ще один спосіб входу</value></data>
+  <data name="AddProviderDescription" xml:space="preserve"><value>Підключені способи вже готові, а позначені як обов’язкові потрібно додати для завершення входу</value></data>
+  <data name="ProviderConnected" xml:space="preserve"><value>Підключено</value></data>
+  <data name="ProviderRequired" xml:space="preserve"><value>Потрібно підключити</value></data>
+  <data name="ProviderRequiredUnavailable" xml:space="preserve"><value>Потрібно підключити, але спосіб тимчасово недоступний</value></data>
+  <data name="ProviderNotRequired" xml:space="preserve"><value>Не потрібен для цього входу</value></data>
+  <data name="ConfirmAuthenticationTitle" xml:space="preserve"><value>Підтвердьте авторизацію</value></data>
+  <data name="ConfirmAuthenticationDescription" xml:space="preserve"><value>Ви успішно підтвердили особу через {0}. Підтвердьте вхід до проєкту перед створенням сесії</value></data>
+  <data name="AuthenticationDetails" xml:space="preserve"><value>Деталі авторизації</value></data>
+  <data name="Account" xml:space="preserve"><value>Обліковий запис</value></data>
+  <data name="Project" xml:space="preserve"><value>Проєкт</value></data>
+  <data name="Confirm" xml:space="preserve"><value>Підтвердити</value></data>
+  <data name="AuthenticationExpiredTitle" xml:space="preserve"><value>Час авторизації минув</value></data>
+  <data name="AuthenticationExpiredDescription" xml:space="preserve"><value>Розпочніть авторизацію ще раз, щоб продовжити</value></data>
+  <data name="StartAuthentication" xml:space="preserve"><value>Розпочати авторизацію</value></data>
+  <data name="AuthenticationConfirmedTitle" xml:space="preserve"><value>Авторизацію підтверджено</value></data>
+  <data name="AuthenticationConfirmedDescription" xml:space="preserve"><value>Проєкт отримує результат авторизації. Після завершення ви зможете продовжити роботу в ньому</value></data>
+  <data name="UnsupportedStepTitle" xml:space="preserve"><value>Авторизація</value></data>
+  <data name="UnsupportedStepDescription" xml:space="preserve"><value>Для поточного кроку ще немає інтерфейсу.</value></data>
+  <data name="CompletingAuthentication" xml:space="preserve"><value>Завершуємо авторизацію</value></data>
+  <data name="ExternalAuthenticationCancelled" xml:space="preserve"><value>Ви скасували вхід через зовнішній сервіс</value></data>
+  <data name="ExternalAuthenticationFailed" xml:space="preserve"><value>Не вдалося завершити вхід через зовнішній сервіс</value></data>
+  <data name="ExternalAuthenticationResponseInvalid" xml:space="preserve"><value>Не вдалося перевірити відповідь зовнішнього сервісу</value></data>
+  <data name="ProviderNotLinked" xml:space="preserve"><value>Цей спосіб входу ще не підключено до облікового запису</value></data>
+  <data name="ProviderAlreadyLinked" xml:space="preserve"><value>Цей спосіб входу вже підключено до іншого облікового запису</value></data>
+  <data name="NicknameTaken" xml:space="preserve"><value>Це ім’я користувача вже зайняте.</value></data>
+  <data name="NicknameEmpty" xml:space="preserve"><value>Ім’я користувача не може бути порожнім.</value></data>
+  <data name="NicknameTooShort" xml:space="preserve"><value>Ім’я користувача занадто коротке.</value></data>
+  <data name="NicknameTooLong" xml:space="preserve"><value>Ім’я користувача занадто довге.</value></data>
+  <data name="NicknameInvalidCharacters" xml:space="preserve"><value>Ім’я користувача містить некоректні символи.</value></data>
+</root>

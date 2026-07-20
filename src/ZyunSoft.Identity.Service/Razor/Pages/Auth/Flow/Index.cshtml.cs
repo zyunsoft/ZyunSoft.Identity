@@ -1,0 +1,456 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
+
+using ZyunSoft.Identity.Service.Features.AuthFlow;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.Registration;
+using ZyunSoft.Identity.Service.Features.Project;
+using ZyunSoft.Identity.Service.Features.Session;
+using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
+using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
+using ZyunSoft.Identity.Service.Razor.Constants;
+using ZyunSoft.Identity.Service.Razor.Mapping;
+using ZyunSoft.Identity.Service.Razor.Pages.Auth.Resources;
+using ZyunSoft.Identity.Service.Razor.Services.ExternalAuthentication;
+using ZyunSoft.Identity.Service.SharedKernel.Enums;
+using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
+using ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
+using ZyunSoft.Identity.Service.Workflows.AuthFlow.Lifecycle;
+using ZyunSoft.Identity.Service.Workflows.AuthFlow.Provider;
+using ZyunSoft.Identity.Service.Workflows.AuthFlow.Registration;
+
+namespace ZyunSoft.Identity.Service.Razor.Pages.Auth.Flow;
+
+/// <summary>
+/// Відображає поточний крок auth flow.
+/// </summary>
+[AllowAnonymous]
+public sealed class IndexModel(
+	RenewAuthFlowWorkflow renewAuthFlowWorkflow,
+	StartRegistrationWorkflow startRegistrationWorkflow,
+	ReturnToAuthenticationWorkflow returnToAuthenticationWorkflow,
+	ContinueAuthenticatedAuthFlowWorkflow continueAuthenticatedAuthFlowWorkflow,
+	GetAuthFlowConfirmationStatusWorkflow getAuthFlowConfirmationStatusWorkflow,
+	ConfirmIdentityAuthenticationWorkflow confirmIdentityAuthenticationWorkflow,
+	CancelAuthFlowWorkflow cancelAuthFlowWorkflow,
+	ProjectRepository projectRepository,
+	IOptions<AuthenticationEnvironmentOptions> authenticationOptions,
+	CurrentLanguageContext currentLanguageContext,
+	ExternalAuthenticationStateService externalAuthenticationStateService,
+	ExternalAuthenticationProviders externalAuthenticationProviders,
+	GetAddProviderStatusWorkflow getAddProviderStatusWorkflow,
+	IStringLocalizer<AuthResource> localizer) : PageModel
+{
+	/// <summary>
+	/// Ідентифікатор auth flow.
+	/// </summary>
+	public Guid FlowId { get; private set; }
+
+	/// <summary>
+	/// Поточний крок auth flow.
+	/// </summary>
+	public AuthFlowStep? Step { get; private set; }
+
+	/// <summary>
+	/// Стан способів входу на кроці додавання провайдера.
+	/// </summary>
+	public AddProviderStatus? AddProviderStatus { get; private set; }
+
+	/// <summary>
+	/// Дані для кроку підтвердження авторизації.
+	/// </summary>
+	public AuthFlowConfirmationStatus? ConfirmationStatus { get; private set; }
+
+	/// <summary>
+	/// Нікнейм для переходу до реєстрації.
+	/// </summary>
+	[BindProperty]
+	public string? Nickname { get; set; }
+
+	/// <summary>
+	/// Повідомлення про результат зовнішньої автентифікації.
+	/// </summary>
+	[TempData]
+	public string? ExternalAuthenticationError { get; set; }
+
+	/// <summary>
+	/// Визначає, чи доступний зовнішній провайдер для входу.
+	/// </summary>
+	/// <param name="provider">Провайдер для перевірки.</param>
+	/// <returns><see langword="true"/>, якщо провайдер налаштований.</returns>
+	public bool IsProviderConfigured(Provider provider)
+	{
+		return externalAuthenticationProviders.IsConfigured(provider);
+	}
+
+	/// <summary>
+	/// Визначає, чи спосіб входу вже підключено.
+	/// </summary>
+	/// <param name="provider">Провайдер для перевірки.</param>
+	/// <returns><see langword="true"/>, якщо провайдер уже підключено.</returns>
+	public bool IsProviderConnected(Provider provider)
+	{
+		return AddProviderStatus?.ConnectedProviders.HasFlag(provider) == true;
+	}
+
+	/// <summary>
+	/// Визначає, чи потрібно підключити спосіб входу.
+	/// </summary>
+	/// <param name="provider">Провайдер для перевірки.</param>
+	/// <returns><see langword="true"/>, якщо провайдер обов'язковий і ще не підключений.</returns>
+	public bool IsProviderRequired(Provider provider)
+	{
+		return AddProviderStatus?.RequiredProviders.HasFlag(provider) == true
+			&& !IsProviderConnected(provider);
+	}
+
+	/// <summary>
+	/// Визначає, чи можна почати підключення провайдера.
+	/// </summary>
+	/// <param name="provider">Провайдер для перевірки.</param>
+	/// <returns><see langword="true"/>, якщо провайдер обов'язковий і налаштований.</returns>
+	public bool CanAddProvider(Provider provider)
+	{
+		return IsProviderRequired(provider) && IsProviderConfigured(provider);
+	}
+
+	/// <summary>
+	/// Повертає пояснення стану способу входу.
+	/// </summary>
+	/// <param name="provider">Провайдер.</param>
+	/// <returns>Текст стану.</returns>
+	public string GetProviderStatus(Provider provider)
+	{
+		if (IsProviderConnected(provider))
+		{
+			return localizer["ProviderConnected"].Value;
+		}
+
+		if (IsProviderRequired(provider))
+		{
+			return IsProviderConfigured(provider)
+				? localizer["ProviderRequired"].Value
+				: localizer["ProviderRequiredUnavailable"].Value;
+		}
+
+		return localizer["ProviderNotRequired"].Value;
+	}
+
+	/// <summary>
+	/// Завантажує auth flow за маршрутом.
+	/// </summary>
+	public async Task<IActionResult> OnGetAsync(Guid flowId, CancellationToken cancellationToken)
+	{
+		return await DisplayAsync(new AuthFlowId(flowId), cancellationToken);
+	}
+
+	/// <summary>
+	/// Переводить поточний flow до кроку реєстрації.
+	/// </summary>
+	public async Task<IActionResult> OnPostStartRegistrationAsync(Guid flowId, CancellationToken cancellationToken)
+	{
+		AuthFlowId authFlowId = new(flowId);
+
+		try
+		{
+			AuthFlow activeFlow = await GetActiveFlowAsync(authFlowId, cancellationToken);
+			if (await IsServiceProjectFlowAsync(activeFlow, cancellationToken))
+			{
+				return RedirectToPage("/Index");
+			}
+			activeFlow = await ContinueAuthenticatedFlowAsync(activeFlow, cancellationToken);
+			if (activeFlow.Step is not AuthenticationStep)
+			{
+				return RedirectToPage(new { flowId });
+			}
+
+			Nickname nickname = new(Nickname ?? string.Empty);
+			AuthFlow flow = await startRegistrationWorkflow.ExecuteAsync(authFlowId, nickname, cancellationToken);
+			return RedirectToPage(new { flowId = flow.Id.Value });
+		}
+		catch (AuthFlowNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowExpiredException)
+		{
+			return DisplayExpired(authFlowId);
+		}
+		catch (DomainException exception)
+		{
+			ModelState.AddModelError(nameof(Nickname), NicknameErrorMessageMapper.Map(exception, localizer));
+		}
+
+		return await DisplayAsync(authFlowId, cancellationToken);
+	}
+
+	/// <summary>
+	/// Повертає flow до вибору способу входу.
+	/// </summary>
+	public async Task<IActionResult> OnPostReturnToAuthenticationAsync(Guid flowId, CancellationToken cancellationToken)
+	{
+		try
+		{
+			AuthFlow activeFlow = await GetActiveFlowAsync(new AuthFlowId(flowId), cancellationToken);
+			if (await IsServiceProjectFlowAsync(activeFlow, cancellationToken))
+			{
+				return RedirectToPage("/Index");
+			}
+
+			AuthFlow flow = await returnToAuthenticationWorkflow.ExecuteAsync(new AuthFlowId(flowId), cancellationToken);
+			return RedirectToPage(new { flowId = flow.Id.Value });
+		}
+		catch (AuthFlowNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowExpiredException)
+		{
+			return DisplayExpired(new AuthFlowId(flowId));
+		}
+	}
+
+	/// <summary>Створює сесію після явного підтвердження авторизації.</summary>
+	public async Task<IActionResult> OnPostConfirmAuthenticationAsync(Guid flowId, CancellationToken cancellationToken)
+	{
+		AuthFlowId authFlowId = new(flowId);
+
+		try
+		{
+			AuthFlow flow = await GetActiveFlowAsync(authFlowId, cancellationToken);
+			if (await IsServiceProjectFlowAsync(flow, cancellationToken))
+			{
+				return RedirectToPage("/Index");
+			}
+			flow = await ContinueAuthenticatedFlowAsync(flow, cancellationToken);
+
+			Project identityProject = await GetIdentityProjectAsync(cancellationToken);
+			ConfirmIdentityAuthenticationResult result = await confirmIdentityAuthenticationWorkflow.ExecuteAsync(flow, identityProject.Id, cancellationToken);
+			SetSessionCookie(result);
+			return result.RequiresProjectConfirmation ? RedirectToPage(new { flowId }) : RedirectToPage("/Index");
+		}
+		catch (AuthFlowNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowExpiredException)
+		{
+			return DisplayExpired(authFlowId);
+		}
+		catch (AuthFlowInvalidTransitionException)
+		{
+			return BadRequest();
+		}
+	}
+
+	/// <summary>Скасовує поточну авторизацію.</summary>
+	public async Task<IActionResult> OnPostCancelAsync(Guid flowId, CancellationToken cancellationToken)
+	{
+		AuthFlowId authFlowId = new(flowId);
+
+		try
+		{
+			AuthFlow flow = await GetActiveFlowAsync(authFlowId, cancellationToken);
+			if (await IsServiceProjectFlowAsync(flow, cancellationToken))
+			{
+				return RedirectToPage("/Index");
+			}
+
+			await cancelAuthFlowWorkflow.ExecuteAsync(flow, cancellationToken);
+			return RedirectToPage("/Auth/Index");
+		}
+		catch (AuthFlowNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowExpiredException)
+		{
+			return DisplayExpired(authFlowId);
+		}
+	}
+
+	/// <summary>
+	/// Починає OAuth-автентифікацію через вибраного провайдера.
+	/// </summary>
+	/// <param name="flowId">Ідентифікатор auth flow.</param>
+	/// <param name="provider">Вибраний провайдер.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Перенаправлення до OAuth-провайдера.</returns>
+	public async Task<IActionResult> OnPostStartProviderAsync(
+		Guid flowId,
+		Provider provider,
+		CancellationToken cancellationToken)
+	{
+		AuthFlowId authFlowId = new(flowId);
+
+		try
+		{
+			AuthFlow flow = await GetActiveFlowAsync(authFlowId, cancellationToken);
+			if (await IsServiceProjectFlowAsync(flow, cancellationToken))
+			{
+				return RedirectToPage("/Index");
+			}
+			flow = await ContinueAuthenticatedFlowAsync(flow, cancellationToken);
+
+			if (flow.Step is not AuthenticationStep and not RegistrationStep and not AddProviderStep)
+			{
+				return BadRequest();
+			}
+			if (flow.Step is AddProviderStep addProviderStep)
+			{
+				AddProviderStatus status = await getAddProviderStatusWorkflow.ExecuteAsync(
+					flow.ProjectId,
+					addProviderStep.Data.UserId,
+					cancellationToken);
+				if (!status.RequiredProviders.HasFlag(provider) || status.ConnectedProviders.HasFlag(provider))
+				{
+					return BadRequest();
+				}
+			}
+
+			ExternalAuthenticationProvider externalProvider = externalAuthenticationProviders.Get(provider);
+			if (!externalProvider.IsConfigured)
+			{
+				return NotFound();
+			}
+
+			ExternalAuthenticationRequest request = await externalAuthenticationStateService.CreateAsync(
+				flow.Id.Value,
+				provider,
+				cancellationToken);
+
+			return Redirect(externalProvider.CreateAuthorizationUri(request, GetCallbackUri(provider)).AbsoluteUri);
+		}
+		catch (AuthFlowNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowExpiredException)
+		{
+			return DisplayExpired(authFlowId);
+		}
+	}
+
+	private async Task<IActionResult> DisplayAsync(AuthFlowId flowId, CancellationToken cancellationToken)
+	{
+		try
+		{
+			AuthFlow flow = await GetActiveFlowAsync(flowId, cancellationToken);
+			if (await IsServiceProjectFlowAsync(flow, cancellationToken))
+			{
+				return RedirectToPage("/Index");
+			}
+			flow = await ContinueAuthenticatedFlowAsync(flow, cancellationToken);
+
+			FlowId = flow.Id.Value;
+			Step = flow.Step;
+			AddProviderStatus = flow.Step is AddProviderStep addProviderStep
+				? await getAddProviderStatusWorkflow.ExecuteAsync(
+					flow.ProjectId,
+					addProviderStep.Data.UserId,
+					cancellationToken)
+				: null;
+			ConfirmationStatus = flow.Step is AuthenticationConfirmationStep
+				or RegistrationConfirmationStep
+				or AddProviderConfirmationStep
+				? await getAuthFlowConfirmationStatusWorkflow.ExecuteAsync(
+					flow,
+					currentLanguageContext.Current,
+					cancellationToken)
+				: null;
+			return Page();
+		}
+		catch (AuthFlowNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowExpiredException)
+		{
+			return DisplayExpired(flowId);
+		}
+	}
+
+	private Task<AuthFlow> GetActiveFlowAsync(AuthFlowId flowId, CancellationToken cancellationToken)
+	{
+		return renewAuthFlowWorkflow.ExecuteAsync(flowId, cancellationToken);
+	}
+
+	private async Task<bool> IsServiceProjectFlowAsync(AuthFlow flow, CancellationToken cancellationToken)
+	{
+		if (User.Identity?.IsAuthenticated != true)
+		{
+			return false;
+		}
+
+		Project project = await GetIdentityProjectAsync(cancellationToken);
+		return flow.ProjectId == project.Id;
+	}
+
+	private Task<Project> GetIdentityProjectAsync(CancellationToken cancellationToken)
+	{
+		return projectRepository.GetByExternalIdAsync(
+			new ProjectExternalId(authenticationOptions.Value.ProjectExternalId),
+			cancellationToken);
+	}
+
+	private async Task<AuthFlow> ContinueAuthenticatedFlowAsync(AuthFlow flow, CancellationToken cancellationToken)
+	{
+		if (User.Identity?.IsAuthenticated != true || flow.Step is not AuthenticationStep)
+		{
+			return flow;
+		}
+
+		var sessionIdValue = User.FindFirst(AuthenticationClaimNames.SessionId)?.Value;
+		if (!Guid.TryParse(sessionIdValue, out Guid sessionId))
+		{
+			return flow;
+		}
+
+		return await continueAuthenticatedAuthFlowWorkflow.ExecuteAsync(
+			flow,
+			new SessionId(sessionId),
+			cancellationToken);
+	}
+
+	private PageResult DisplayExpired(AuthFlowId flowId)
+	{
+		FlowId = flowId.Value;
+		Step = new ExpiredStep();
+		Response.StatusCode = StatusCodes.Status410Gone;
+		return Page();
+	}
+
+	private void SetSessionCookie(ConfirmIdentityAuthenticationResult result)
+	{
+		CookieOptions options = new()
+		{
+			HttpOnly = true,
+			IsEssential = true,
+			Path = "/",
+			SameSite = SameSiteMode.Lax,
+			Secure = true
+		};
+
+		var sessionCookie = SessionCookie.Create(result.SessionId.Value, result.Secret);
+		Response.Cookies.Append(AuthenticationCookieNames.Session, sessionCookie, options);
+	}
+
+	private Uri GetCallbackUri(Provider provider)
+	{
+		var callbackUrl = Url.Page(
+			"/Auth/Callback/Index",
+			pageHandler: null,
+			values: new { providerName = provider.ToString().ToLowerInvariant() },
+			protocol: Request.Scheme,
+			host: Request.Host.Value,
+			fragment: null);
+
+		return new Uri(callbackUrl ?? throw new InvalidOperationException("OAuth callback URL cannot be generated."));
+	}
+}

@@ -4,8 +4,8 @@ using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
 namespace ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 
 /// <summary>
-/// Flow підтверджено.
+/// Очікування підтвердження результату авторизації цільовим проєктом.
 /// </summary>
-public sealed record ConfirmedStep(
+public sealed record ProjectConfirmationPendingStep(
 	UserId UserId,
 	ProviderIdentity ProviderIdentity) : AuthFlowStep;

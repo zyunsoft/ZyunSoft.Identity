@@ -25,7 +25,7 @@ public static class ServiceCollectionExtensions
 			.AddSharedKernelDependencies()
 			.AddWorkflowsDependencies()
 			.AddLocalizationDependencies()
-			.AddHttpDependencies()
+			.AddHttpDependencies(configuration)
 			.AddRazorDependencies(configuration);
 	}
 }

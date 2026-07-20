@@ -1,3 +1,4 @@
+using ZyunSoft.Identity.Service.Http.Extensions;
 using ZyunSoft.Identity.Service.Platform.Extensions;
 
 namespace ZyunSoft.Identity.Service.Extensions;
@@ -16,6 +17,7 @@ public static class ApplicationBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(app);
 
+		_ = app.UseHttpDependencies();
 		_ = app.MapIdentityHealthChecks(app.Environment);
 
 		return app;

@@ -26,8 +26,6 @@ internal sealed class AuthenticationHandler(
 	IOptions<AuthenticationEnvironmentOptions> authenticationEnvironmentOptions)
 	: AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
-	private const string AuthenticationClaimSessionId = "session_id";
-
 	protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
 	{
 		SessionCredentialsDto? sessionCredentials = TryGetSessionCredentials(Request);
@@ -58,7 +56,7 @@ internal sealed class AuthenticationHandler(
 
 		List<Claim> claims =
 		[
-			new(AuthenticationClaimSessionId, sessionCredentials.Id.ToString())
+			new(AuthenticationClaimNames.SessionId, sessionCredentials.Id.ToString())
 		];
 
 		ClaimsIdentity identity = new(claims, AuthenticationDefaults.Scheme);
@@ -80,23 +78,13 @@ internal sealed class AuthenticationHandler(
 
 	private static SessionCredentialsDto? TryGetSessionCredentials(HttpRequest request)
 	{
-		if (!request.Cookies.TryGetValue(AuthenticationCookieNames.SessionId, out var sessionIdValue)
-			|| !request.Cookies.TryGetValue(AuthenticationCookieNames.SessionSecret, out var sessionSecretValue))
+		if (!request.Cookies.TryGetValue(AuthenticationCookieNames.Session, out var sessionCookieValue)
+			|| !SessionCookie.TryParse(sessionCookieValue, out Guid sessionId, out var sessionSecret))
 		{
 			return null;
 		}
 
-		if (!Guid.TryParse(sessionIdValue, out Guid sessionId))
-		{
-			return null;
-		}
-
-		if (string.IsNullOrWhiteSpace(sessionSecretValue))
-		{
-			return null;
-		}
-
-		return new SessionCredentialsDto(sessionId, sessionSecretValue);
+		return new SessionCredentialsDto(sessionId, sessionSecret);
 	}
 
 	private Task RedirectToAuthPage()

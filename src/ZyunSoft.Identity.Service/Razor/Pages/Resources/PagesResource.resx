@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="HomeTitle" xml:space="preserve"><value>Головна</value></data>
+  <data name="Service" xml:space="preserve"><value>Сервіс</value></data>
+  <data name="HomeDescription" xml:space="preserve"><value>Головна сторінка сервісу ідентифікації. Тут буде опис можливостей, сценарії входу та інструкції для інтеграції.</value></data>
+  <data name="SignOut" xml:space="preserve"><value>Вийти</value></data>
+  <data name="ClientIpAddress" xml:space="preserve"><value>IP-адреса клієнта</value></data>
+</root>

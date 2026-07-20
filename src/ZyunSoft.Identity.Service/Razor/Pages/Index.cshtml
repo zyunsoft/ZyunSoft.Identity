@@ -1,20 +1,23 @@
 @page
 @model ZyunSoft.Identity.Service.Razor.Pages.IndexModel
+@using Microsoft.Extensions.Localization
+@using ZyunSoft.Identity.Service.Razor.Pages.Resources
+@inject IStringLocalizer<PagesResource> Localizer
 @{
-	ViewData["Title"] = "Home";
+	ViewData["Title"] = Localizer["HomeTitle"];
 }
 
 <section class="ui-card ui-stack ui-stack--spacious">
 	<div class="ui-hero">
-		<span class="ui-badge">Сервіс</span>
+		<span class="ui-badge">@Localizer["Service"]</span>
 		<h1 class="ui-hero-title">ZyunSoft Identity</h1>
 		<p class="ui-context-text">
-			Головна сторінка сервісу ідентифікації. Тут буде опис можливостей, сценарії входу та інструкції для інтеграції.
+			@Localizer["HomeDescription"]
 		</p>
 	</div>
 
 	<div class="ui-note">
-		<p class="ui-label">Client IP</p>
+		<p class="ui-label">@Localizer["ClientIpAddress"]</p>
 		<p class="ui-value text-lg font-mono normal-case tracking-normal">@Model.ClientIpAddress</p>
 	</div>
 </section>

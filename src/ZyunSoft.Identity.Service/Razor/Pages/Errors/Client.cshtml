@@ -1,4 +1,4 @@
-@page
+@page "/errors/client"
 @attribute [AllowAnonymous]
 @using Microsoft.Extensions.Localization
 @using ZyunSoft.Identity.Service.Localization.Resources
@@ -19,7 +19,7 @@
 }
 
 <section class="ui-card ui-stack ui-stack--compact">
-	<span class="ui-badge">Помилка</span>
+	<span class="ui-badge">@Localizer["ErrorBadge"]</span>
 	<h1 class="ui-hero-title text-2xl sm:text-3xl">@title</h1>
 	<p class="ui-context-text">@detail</p>
 </section>

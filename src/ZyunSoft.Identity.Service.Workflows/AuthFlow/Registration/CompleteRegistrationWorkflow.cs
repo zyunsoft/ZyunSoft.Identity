@@ -2,6 +2,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.Registration;
 using ZyunSoft.Identity.Service.Features.User;
+using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.NicknameReservation;
 using ZyunSoft.Identity.Service.Features.User.Permissions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
@@ -20,7 +21,7 @@ public sealed class CompleteRegistrationWorkflow(
 	UserNicknameReservation nicknameReservation)
 {
 	/// <summary>Виконує сценарій workflow.</summary>
-	public async Task<AuthFlowAggregate?> ExecuteAsync(
+	public async Task<AuthFlowAggregate> ExecuteAsync(
 		AuthFlowId flowId,
 		ProviderIdentity providerIdentity,
 		CancellationToken cancellationToken = default)
@@ -40,7 +41,7 @@ public sealed class CompleteRegistrationWorkflow(
 			cancellationToken);
 		if (existingUser is not null)
 		{
-			return null;
+			throw new UserProviderAlreadyLinkedException();
 		}
 
 		User user = User.Create(registrationStep.Data.Nickname, new UserPermissions());

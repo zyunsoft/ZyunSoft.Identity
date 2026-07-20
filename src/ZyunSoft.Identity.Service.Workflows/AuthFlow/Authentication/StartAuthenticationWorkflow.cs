@@ -1,6 +1,5 @@
 using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.Project;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
@@ -19,25 +18,25 @@ public sealed class StartAuthenticationWorkflow(
 	/// </summary>
 	/// <summary>Виконує сценарій workflow.</summary>
 	public async Task<AuthFlowAggregate> ExecuteAsync(
-		ProjectId projectId,
+		ProjectExternalId projectExternalId,
 		IpAddress ipAddress,
 		CancellationToken cancellationToken = default)
 	{
-		ArgumentNullException.ThrowIfNull(projectId);
+		ArgumentNullException.ThrowIfNull(projectExternalId);
 		ArgumentNullException.ThrowIfNull(ipAddress);
 
-		_ = await projectRepository.GetByIdAsync(projectId, cancellationToken);
+		Project project = await projectRepository.GetByExternalIdAsync(projectExternalId, cancellationToken);
 
 		AuthFlowAggregate? existingFlow = await authFlowRepository.FindByIpAndProjectIdAsync(
 			ipAddress,
-			projectId,
+			project.Id,
 			cancellationToken);
 		if (existingFlow is not null)
 		{
 			return existingFlow;
 		}
 
-		AuthFlowAggregate flow = AuthFlowAggregate.CreateAuthentication(projectId, ipAddress);
+		AuthFlowAggregate flow = AuthFlowAggregate.CreateAuthentication(project.Id, ipAddress);
 		await authFlowRepository.SaveAsync(flow, cancellationToken);
 		return flow;
 	}

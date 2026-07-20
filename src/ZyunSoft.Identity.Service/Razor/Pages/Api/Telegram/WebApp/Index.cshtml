@@ -1,20 +1,23 @@
-@page
+@page "/api/telegram/webapp"
+@using System.Globalization
+@using Microsoft.Extensions.Localization
+@using ZyunSoft.Identity.Service.Razor.Pages.Api.Telegram.WebApp.Resources
+@inject IStringLocalizer<TelegramWebAppResource> Localizer
 
 @{
     Layout = null;
 }
 
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
 <head>
 	<meta charset="utf-8" />
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-	<title>Telegram Web App - Identity Service</title>
+	<title>@Localizer["Title"]</title>
 	<link rel="stylesheet" vite-href="~/src/frontend/main.ts" />
 </head>
 <body class="font-sans">
-    А ви, хуєсосік, не авторизовані, тому що не зайшли через телегу. Пацанов не уважают, блядь.
+	@Localizer["NotAuthenticated"]
 	<script type="module" vite-src="~/src/frontend/main.ts"></script>
 </body>
 </html>
-

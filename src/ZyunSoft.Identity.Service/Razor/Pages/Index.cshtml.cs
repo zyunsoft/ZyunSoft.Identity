@@ -11,7 +11,7 @@ namespace ZyunSoft.Identity.Service.Razor.Pages;
 /// Модель головної сторінки.
 /// </summary>
 [Authorize(AuthenticationSchemes = AuthenticationDefaults.Scheme)]
-public sealed class IndexModel(IClientIpAddressService clientIpAddressService) : PageModel
+public sealed class IndexModel(ClientIpAddressService clientIpAddressService) : PageModel
 {
 	/// <summary>
 	/// IP-адреса поточного клієнта.

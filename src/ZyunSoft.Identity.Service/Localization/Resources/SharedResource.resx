@@ -24,4 +24,7 @@
   <data name="ServerErrorDetail" xml:space="preserve">
     <value>Під час обробки запиту сталася неочікувана помилка.</value>
   </data>
+  <data name="ErrorBadge" xml:space="preserve">
+    <value>Помилка</value>
+  </data>
 </root>

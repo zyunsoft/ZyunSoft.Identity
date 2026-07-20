@@ -3,6 +3,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.User;
+using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
@@ -18,7 +19,7 @@ public sealed class CompleteAuthenticationWorkflow(
 	UserRepository userRepository)
 {
 	/// <summary>Виконує сценарій workflow.</summary>
-	public async Task<AuthFlowAggregate?> ExecuteAsync(
+	public async Task<AuthFlowAggregate> ExecuteAsync(
 		AuthFlowId flowId,
 		ProviderIdentity providerIdentity,
 		CancellationToken cancellationToken = default)
@@ -35,12 +36,7 @@ public sealed class CompleteAuthenticationWorkflow(
 		User? user = await userRepository.FindByProviderAsync(
 			providerIdentity.Provider,
 			providerIdentity.ProviderId,
-			cancellationToken);
-		if (user is null)
-		{
-			return null;
-		}
-
+			cancellationToken) ?? throw new UserProviderNotLinkedException();
 		Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
 		flow.CompleteAuthentication(user.Id, providerIdentity);
 		if (project.Data.RequiredProviders.HasAnyMissing(user.Data.ToProviderMask()))

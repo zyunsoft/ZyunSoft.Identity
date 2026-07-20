@@ -1,9 +1,0 @@
-@layer components {
-	.ui-choice-action {
-		@apply inline-flex items-center justify-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-300/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-cyan-100 transition hover:border-cyan-300/40 hover:bg-cyan-300/15;
-	}
-
-	.ui-choice-action-icon {
-		@apply block text-[1rem] leading-none;
-	}
-}

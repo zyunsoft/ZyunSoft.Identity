@@ -22,8 +22,7 @@ internal static class AuthFlowMapper
 	private const string AuthenticationConfirmation = "authentication_confirmation";
 	private const string RegistrationConfirmation = "registration_confirmation";
 	private const string AddProviderConfirmation = "add_provider_confirmation";
-	private const string Confirmed = "confirmed";
-	private const string Cancelled = "cancelled";
+	private const string ProjectConfirmationPending = "project_confirmation_pending";
 	private const string Expired = "expired";
 
 	public static AuthFlowModel ToModel(AuthFlow flow)
@@ -58,13 +57,9 @@ internal static class AuthFlowMapper
 				type = AddProviderConfirmation;
 				data = new ConfirmationPayload(step.UserId.Value, step.ProviderIdentity.Provider, step.ProviderIdentity.ProviderId);
 				break;
-			case ConfirmedStep step:
-				type = Confirmed;
+			case ProjectConfirmationPendingStep step:
+				type = ProjectConfirmationPending;
 				data = new ConfirmationPayload(step.UserId.Value, step.ProviderIdentity.Provider, step.ProviderIdentity.ProviderId);
-				break;
-			case CancelledStep:
-				type = Cancelled;
-				data = EmptyPayload.Instance;
 				break;
 			case ExpiredStep:
 				type = Expired;
@@ -96,14 +91,13 @@ internal static class AuthFlowMapper
 		{
 			Authentication => new AuthenticationStep(),
 			Registration => new RegistrationStep(new RegistrationStepData(
-				new Nickname(data.GetProperty("nickname").GetString()!))),
+				new Nickname(data.GetProperty("Nickname").GetString()!))),
 			AddProvider => new AddProviderStep(new AddProviderStepData(
-				new UserId(data.GetProperty("userId").GetInt64()))),
+				new UserId(data.GetProperty("UserId").GetInt64()))),
 			AuthenticationConfirmation => ToAuthenticationConfirmation(data),
 			RegistrationConfirmation => ToRegistrationConfirmation(data),
 			AddProviderConfirmation => ToAddProviderConfirmation(data),
-			Confirmed => ToConfirmed(data),
-			Cancelled => new CancelledStep(),
+			ProjectConfirmationPending => ToProjectConfirmationPending(data),
 			Expired => new ExpiredStep(),
 			_ => throw new InvalidOperationException($"Unknown auth flow step type '{model.StepType}'.")
 		};
@@ -121,37 +115,37 @@ internal static class AuthFlowMapper
 	private static AuthenticationConfirmationStep ToAuthenticationConfirmation(JsonElement data)
 	{
 		return new AuthenticationConfirmationStep(
-			new UserId(data.GetProperty("userId").GetInt64()),
+			new UserId(data.GetProperty("UserId").GetInt64()),
 			ToProviderIdentity(data));
 	}
 
 	private static RegistrationConfirmationStep ToRegistrationConfirmation(JsonElement data)
 	{
 		return new RegistrationConfirmationStep(
-			new UserId(data.GetProperty("userId").GetInt64()),
-			new Nickname(data.GetProperty("nickname").GetString()!),
+			new UserId(data.GetProperty("UserId").GetInt64()),
+			new Nickname(data.GetProperty("Nickname").GetString()!),
 			ToProviderIdentity(data));
 	}
 
 	private static AddProviderConfirmationStep ToAddProviderConfirmation(JsonElement data)
 	{
 		return new AddProviderConfirmationStep(
-			new UserId(data.GetProperty("userId").GetInt64()),
+			new UserId(data.GetProperty("UserId").GetInt64()),
 			ToProviderIdentity(data));
 	}
 
-	private static ConfirmedStep ToConfirmed(JsonElement data)
+	private static ProjectConfirmationPendingStep ToProjectConfirmationPending(JsonElement data)
 	{
-		return new ConfirmedStep(
-			new UserId(data.GetProperty("userId").GetInt64()),
+		return new ProjectConfirmationPendingStep(
+			new UserId(data.GetProperty("UserId").GetInt64()),
 			ToProviderIdentity(data));
 	}
 
 	private static ProviderIdentity ToProviderIdentity(JsonElement data)
 	{
 		return new ProviderIdentity(
-			(Provider)data.GetProperty("provider").GetInt64(),
-			data.GetProperty("providerId").GetString()!);
+			(Provider)data.GetProperty("Provider").GetInt64(),
+			data.GetProperty("ProviderId").GetString()!);
 	}
 
 	private sealed record EmptyPayload

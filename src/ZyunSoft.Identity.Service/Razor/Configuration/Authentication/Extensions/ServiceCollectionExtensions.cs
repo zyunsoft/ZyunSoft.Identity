@@ -7,7 +7,7 @@ namespace ZyunSoft.Identity.Service.Razor.Configuration.Authentication.Extension
 /// </summary>
 internal static class ServiceCollectionExtensions
 {
-	private const string ProjectExternalIdKey = "IDENTITY_PROJECT_EXTERNAL_ID";
+	private const string ProjectExternalIdKey = "MIGRATOR_SEED_PROJECT_EXTERNAL_ID";
 
 	/// <summary>
 	/// Додає authentication configuration-залежності.

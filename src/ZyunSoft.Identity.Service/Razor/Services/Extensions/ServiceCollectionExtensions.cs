@@ -1,4 +1,5 @@
 using ZyunSoft.Identity.Service.Razor.Services.ClientIpAddress.Extensions;
+using ZyunSoft.Identity.Service.Razor.Services.ExternalAuthentication.Extensions;
 
 namespace ZyunSoft.Identity.Service.Razor.Services.Extensions;
 
@@ -10,11 +11,18 @@ internal static class ServiceCollectionExtensions
 	/// <summary>
 	/// Додає Razor-сервіси.
 	/// </summary>
-	internal static IServiceCollection AddRazorServicesDependencies(this IServiceCollection services)
+	/// <param name="services">Колекція сервісів.</param>
+	/// <param name="configuration">Конфігурація застосунку.</param>
+	/// <returns>Оновлена колекція сервісів.</returns>
+	internal static IServiceCollection AddRazorServicesDependencies(
+		this IServiceCollection services,
+		IConfiguration configuration)
 	{
 		ArgumentNullException.ThrowIfNull(services);
+		ArgumentNullException.ThrowIfNull(configuration);
 
 		_ = services.AddClientIpAddressDependencies();
+		_ = services.AddExternalAuthenticationDependencies(configuration);
 
 		return services;
 	}

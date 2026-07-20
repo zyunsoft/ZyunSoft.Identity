@@ -9,6 +9,7 @@ internal static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 
 		_ = services.AddScoped<CompleteAddProviderWorkflow>();
+		_ = services.AddScoped<GetAddProviderStatusWorkflow>();
 
 		return services;
 	}

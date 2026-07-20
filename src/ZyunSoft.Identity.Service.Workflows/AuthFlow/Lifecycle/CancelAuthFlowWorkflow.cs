@@ -14,12 +14,21 @@ public sealed class CancelAuthFlowWorkflow(
 	UserNicknameReservation nicknameReservation)
 {
 	/// <summary>Виконує сценарій workflow.</summary>
-	public async Task<AuthFlowAggregate> ExecuteAsync(
+	public async Task ExecuteAsync(
 		AuthFlowId flowId,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(flowId);
 		AuthFlowAggregate flow = await authFlowRepository.GetByIdAsync(flowId, cancellationToken);
+		await ExecuteAsync(flow, cancellationToken);
+	}
+
+	/// <summary>Скасовує вже завантажений auth flow.</summary>
+	public async Task ExecuteAsync(
+		AuthFlowAggregate flow,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(flow);
 
 		if (flow.Step is RegistrationStep registrationStep)
 		{
@@ -29,8 +38,6 @@ public sealed class CancelAuthFlowWorkflow(
 				cancellationToken);
 		}
 
-		flow.Cancel();
-		await authFlowRepository.SaveAsync(flow, cancellationToken);
-		return flow;
+		await authFlowRepository.DeleteAsync(flow.Id, cancellationToken);
 	}
 }
