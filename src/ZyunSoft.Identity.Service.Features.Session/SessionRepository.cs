@@ -1,4 +1,5 @@
 using ZyunSoft.Identity.Service.Features.Session.Exceptions;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 namespace ZyunSoft.Identity.Service.Features.Session;
 
@@ -29,6 +30,26 @@ public abstract class SessionRepository
 	/// <param name="cancellationToken">Токен скасування операції.</param>
 	/// <returns>Сесія або null.</returns>
 	public abstract Task<Session?> FindByIdAsync(SessionId id, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Повертає всі активні сесії користувача.
+	/// </summary>
+	/// <param name="userId">Ідентифікатор користувача.</param>
+	/// <param name="cancellationToken">Токен скасування операції.</param>
+	/// <returns>Активні сесії користувача.</returns>
+	public abstract Task<IReadOnlyCollection<Session>> FindActiveByUserIdAsync(
+		UserId userId,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Рахує унікальних користувачів з активними сесіями для заданих проєктів.
+	/// </summary>
+	/// <param name="projectIds">Ідентифікатори проєктів.</param>
+	/// <param name="cancellationToken">Токен скасування операції.</param>
+	/// <returns>Кількість активних користувачів за ідентифікатором проєкта.</returns>
+	public abstract Task<IReadOnlyDictionary<ProjectId, int>> CountActiveUsersByProjectIdsAsync(
+		IReadOnlyCollection<ProjectId> projectIds,
+		CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Зберігає агрегат сесії.

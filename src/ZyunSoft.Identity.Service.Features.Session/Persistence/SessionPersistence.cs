@@ -3,6 +3,7 @@ using Dapper;
 using Npgsql;
 
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 namespace ZyunSoft.Identity.Service.Features.Session.Persistence;
 
@@ -26,6 +27,32 @@ internal sealed class SessionPersistence(
 			expires_at AS ExpiresAt
 		FROM sessions
 		WHERE id = @Id;
+		""";
+
+	private const string SelectActiveByUserIdSql = """
+		SELECT
+			id AS Id,
+			user_id AS UserId,
+			project_id AS ProjectId,
+			provider AS Provider,
+			secret_hash AS SecretHash,
+			created_at AS CreatedAt,
+			last_renewed_at AS LastRenewedAt,
+			expires_at AS ExpiresAt
+		FROM sessions
+		WHERE user_id = @UserId
+			AND expires_at > @Now
+		ORDER BY project_id, last_renewed_at DESC;
+		""";
+
+	private const string CountActiveUsersByProjectIdsSql = """
+		SELECT
+			project_id AS ProjectId,
+			COUNT(DISTINCT user_id) AS ActiveUserCount
+		FROM sessions
+		WHERE project_id = ANY(@ProjectIds)
+			AND expires_at > @Now
+		GROUP BY project_id;
 		""";
 
 	private const string InsertSql = """
@@ -91,6 +118,38 @@ internal sealed class SessionPersistence(
 	}
 
 	/// <inheritdoc />
+	public override async Task<IReadOnlyCollection<Session>> FindActiveByUserIdAsync(
+		UserId userId,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(userId);
+
+		IReadOnlyCollection<SessionModel> models = await LoadSessionModelsAsync(
+			SelectActiveByUserIdSql,
+			new { UserId = userId.Value, Now = DateTimeOffset.UtcNow.UtcDateTime },
+			cancellationToken);
+		return [.. models.Select(SessionMapper.ToDomain)];
+	}
+
+	/// <inheritdoc />
+	public override async Task<IReadOnlyDictionary<ProjectId, int>> CountActiveUsersByProjectIdsAsync(
+		IReadOnlyCollection<ProjectId> projectIds,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(projectIds);
+		if (projectIds.Count == 0)
+		{
+			return new Dictionary<ProjectId, int>();
+		}
+
+		IReadOnlyCollection<SessionProjectUserCountModel> counts = await LoadSessionProjectUserCountsAsync(
+			CountActiveUsersByProjectIdsSql,
+			new { ProjectIds = projectIds.Select(projectId => projectId.Value).ToArray(), Now = DateTimeOffset.UtcNow.UtcDateTime },
+			cancellationToken);
+		return counts.ToDictionary(count => new ProjectId(count.ProjectId), count => count.ActiveUserCount);
+	}
+
+	/// <inheritdoc />
 	public override async Task<SessionId> SaveAsync(
 		SessionData data,
 		SessionId? id = null,
@@ -147,6 +206,43 @@ internal sealed class SessionPersistence(
 			new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
 	}
 
+	private async Task<IReadOnlyCollection<SessionModel>> LoadSessionModelsAsync(
+		string sql,
+		object parameters,
+		CancellationToken cancellationToken)
+	{
+		if (transaction.Connection is { } transactionConnection)
+		{
+			IEnumerable<SessionModel> transactionModels = await transactionConnection.QueryAsync<SessionModel>(
+				new CommandDefinition(sql, parameters, transaction.Transaction, cancellationToken: cancellationToken));
+			return transactionModels.AsList();
+		}
+
+		await using NpgsqlConnection databaseConnection = dataSource.CreateConnection();
+		IEnumerable<SessionModel> models = await databaseConnection.QueryAsync<SessionModel>(
+			new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
+		return models.AsList();
+	}
+
+	private async Task<IReadOnlyCollection<SessionProjectUserCountModel>> LoadSessionProjectUserCountsAsync(
+		string sql,
+		object parameters,
+		CancellationToken cancellationToken)
+	{
+		if (transaction.Connection is { } transactionConnection)
+		{
+			IEnumerable<SessionProjectUserCountModel> transactionCounts = await transactionConnection
+				.QueryAsync<SessionProjectUserCountModel>(
+					new CommandDefinition(sql, parameters, transaction.Transaction, cancellationToken: cancellationToken));
+			return transactionCounts.AsList();
+		}
+
+		await using NpgsqlConnection databaseConnection = dataSource.CreateConnection();
+		IEnumerable<SessionProjectUserCountModel> counts = await databaseConnection.QueryAsync<SessionProjectUserCountModel>(
+			new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
+		return counts.AsList();
+	}
+
 	private async Task<Session?> GetByModelOrRemoveExpiredAsync(
 		SessionModel model,
 		CancellationToken cancellationToken)
@@ -199,4 +295,20 @@ internal sealed class SessionPersistence(
 		transaction.RegisterPostCommit(() => sessionCache.RemoveByIdAsync(id, CancellationToken.None));
 		return Task.CompletedTask;
 	}
+}
+
+/// <summary>
+/// Результат підрахунку активних користувачів проєкта.
+/// </summary>
+internal sealed record SessionProjectUserCountModel
+{
+	/// <summary>
+	/// Ідентифікатор проєкта.
+	/// </summary>
+	public long ProjectId { get; init; }
+
+	/// <summary>
+	/// Кількість унікальних користувачів з активними сесіями.
+	/// </summary>
+	public int ActiveUserCount { get; init; }
 }

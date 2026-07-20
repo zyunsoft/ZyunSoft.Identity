@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 
+using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Razor.Constants;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
@@ -27,5 +28,23 @@ internal static class ClaimsPrincipalExtensions
 		}
 
 		return new UserId(userId);
+	}
+
+	/// <summary>
+	/// Повертає ідентифікатор поточної автентифікаційної сесії.
+	/// </summary>
+	/// <param name="principal">Поточний користувач.</param>
+	/// <returns>Ідентифікатор сесії.</returns>
+	internal static SessionId GetRequiredSessionId(this ClaimsPrincipal principal)
+	{
+		ArgumentNullException.ThrowIfNull(principal);
+
+		var value = principal.FindFirstValue(AuthenticationClaimNames.SessionId);
+		if (!Guid.TryParse(value, out Guid sessionId))
+		{
+			throw new InvalidOperationException("В автентифікованого користувача відсутній ідентифікатор сесії.");
+		}
+
+		return new SessionId(sessionId);
 	}
 }

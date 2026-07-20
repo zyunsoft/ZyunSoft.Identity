@@ -6,6 +6,7 @@ using ZyunSoft.Identity.Service.Features.Session.Extensions;
 using ZyunSoft.Identity.Service.Features.User.Extensions;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Extensions;
 using ZyunSoft.Identity.Service.Workflows.ProjectManagement.Extensions;
+using ZyunSoft.Identity.Service.Workflows.SessionManagement.Extensions;
 
 namespace ZyunSoft.Identity.Service.Workflows.Extensions;
 
@@ -28,6 +29,7 @@ public static class ServiceCollectionExtensions
 
 		return services
 			.AddAuthFlowWorkflows()
-			.AddProjectManagementWorkflows();
+			.AddProjectManagementWorkflows()
+			.AddSessionManagementWorkflows();
 	}
 }

@@ -48,13 +48,14 @@
 		{
 			<article class="ui-note flex items-center justify-between gap-4">
 				<div class="min-w-0">
-					<p class="ui-value truncate">@project.Data.GetName(Model.Language)</p>
-					@if (!project.Data.GetDescription(Model.Language).IsEmpty)
+					<p class="ui-value truncate">@project.Project.Data.GetName(Model.Language)</p>
+					@if (!project.Project.Data.GetDescription(Model.Language).IsEmpty)
 					{
-						<p class="ui-context-text">@project.Data.GetDescription(Model.Language)</p>
+						<p class="ui-context-text">@project.Project.Data.GetDescription(Model.Language)</p>
 					}
+					<p class="ui-context-text">@Localizer["ActiveUsers", project.ActiveUserCount]</p>
 				</div>
-				<a class="ui-button" asp-page="Edit" asp-route-id="@project.Id.Value">@Localizer["Edit"]</a>
+				<a class="ui-button" asp-page="Edit" asp-route-id="@project.Project.Id.Value">@Localizer["Edit"]</a>
 			</article>
 		}
 		@if (Model.Projects.Count == 0)
@@ -64,7 +65,7 @@
 	</div>
 
 	<template x-teleport="body">
-		<div class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+		<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
 			x-show="createOpen" x-on:keydown.escape.window="createOpen = false"
 			x-transition:enter="transition ease-out duration-200" x-transition:enter-start="-translate-y-3 opacity-0"
 			x-transition:enter-end="translate-y-0 opacity-100" x-transition:leave="transition ease-in duration-150"

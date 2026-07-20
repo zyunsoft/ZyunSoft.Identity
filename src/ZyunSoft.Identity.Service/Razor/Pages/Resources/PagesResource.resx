@@ -6,4 +6,5 @@
   <data name="SignOut" xml:space="preserve"><value>Вийти</value></data>
   <data name="ClientIpAddress" xml:space="preserve"><value>IP-адреса клієнта</value></data>
   <data name="Projects" xml:space="preserve"><value>Мої проєкти</value></data>
+  <data name="Sessions" xml:space="preserve"><value>Мої сесії</value></data>
 </root>

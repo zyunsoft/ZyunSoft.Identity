@@ -9,6 +9,7 @@
 	var currentPage = ViewContext.ActionDescriptor.RouteValues["page"];
 	var isHomePage = string.Equals(currentPage, "/Index", StringComparison.OrdinalIgnoreCase);
 	var isProjectsPage = currentPage?.StartsWith("/Projects", StringComparison.OrdinalIgnoreCase) == true;
+	var isSessionsPage = currentPage?.StartsWith("/Sessions", StringComparison.OrdinalIgnoreCase) == true;
 }
 <head>
 	<meta charset="utf-8" />
@@ -32,6 +33,14 @@
 			</div>
 			@if (User.Identity?.IsAuthenticated == true)
 			{
+				@if (isSessionsPage)
+				{
+					<span class="ui-button" aria-current="page">@Localizer["Sessions"]</span>
+				}
+				else
+				{
+					<a href="/sessions" class="ui-button">@Localizer["Sessions"]</a>
+				}
 				@if (User.HasClaim(AuthenticationClaimNames.ManageProjects, bool.TrueString))
 				{
 					@if (isProjectsPage)

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="Title" xml:space="preserve"><value>Мої сесії</value></data>
+  <data name="Heading" xml:space="preserve"><value>Мої сесії</value></data>
+  <data name="Description" xml:space="preserve"><value>Переглядайте активні входи та відкликайте сесії, якими більше не користуєтеся</value></data>
+  <data name="ProjectFilter" xml:space="preserve"><value>Проєкт</value></data>
+  <data name="AllProjects" xml:space="preserve"><value>Усі проєкти</value></data>
+  <data name="ApplyFilter" xml:space="preserve"><value>Застосувати</value></data>
+  <data name="NoSessions" xml:space="preserve"><value>У Вас немає активних сесій</value></data>
+  <data name="SessionsCount" xml:space="preserve"><value>сесій</value></data>
+  <data name="CurrentSession" xml:space="preserve"><value>Поточна сесія</value></data>
+  <data name="CreatedAt" xml:space="preserve"><value>Створено</value></data>
+  <data name="LastRenewedAt" xml:space="preserve"><value>Останнє продовження</value></data>
+  <data name="ExpiresAt" xml:space="preserve"><value>Дійсна до</value></data>
+  <data name="Revoke" xml:space="preserve"><value>Завершити сесію</value></data>
+  <data name="ConfirmDeletionTitle" xml:space="preserve"><value>Завершити сесію?</value></data>
+  <data name="ConfirmDeletionDescription" xml:space="preserve"><value>Доступ у відповідному проєкті буде припинено. Цю дію неможливо скасувати</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Скасувати</value></data>
+  <data name="ConfirmDeletion" xml:space="preserve"><value>Так, завершити</value></data>
+  <data name="SessionDeleted" xml:space="preserve"><value>Сесію завершено</value></data>
+  <data name="CurrentSessionDeletionNotAllowed" xml:space="preserve"><value>Поточну сесію не можна завершити. Скористайтеся кнопкою «Вийти»</value></data>
+  <data name="SessionNotFound" xml:space="preserve"><value>Сесія вже не активна або недоступна</value></data>
+  <data name="ProviderDiscord" xml:space="preserve"><value>Discord</value></data>
+  <data name="ProviderTelegram" xml:space="preserve"><value>Telegram</value></data>
+  <data name="ProviderGoogle" xml:space="preserve"><value>Google</value></data>
+</root>

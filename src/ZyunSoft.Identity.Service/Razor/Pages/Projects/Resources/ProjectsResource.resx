@@ -10,6 +10,7 @@
   <data name="NewProject" xml:space="preserve"><value>Новий проєкт</value></data>
   <data name="NoProjects" xml:space="preserve"><value>У Вас ще немає проєктів</value></data>
   <data name="Edit" xml:space="preserve"><value>Налаштувати</value></data>
+  <data name="ActiveUsers" xml:space="preserve"><value>Активних користувачів: {0}</value></data>
   <data name="ProjectCreated" xml:space="preserve"><value>Проєкт створено</value></data>
   <data name="ProjectSaved" xml:space="preserve"><value>Зміни збережено</value></data>
   <data name="ProjectDeleted" xml:space="preserve"><value>Проєкт видалено</value></data>

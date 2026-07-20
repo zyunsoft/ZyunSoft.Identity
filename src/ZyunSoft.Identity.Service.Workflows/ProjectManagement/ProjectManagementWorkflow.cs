@@ -4,6 +4,7 @@ using ZyunSoft.Identity.Service.Features.Project.Description;
 using ZyunSoft.Identity.Service.Features.Project.Exceptions;
 using ZyunSoft.Identity.Service.Features.Project.Name;
 using ZyunSoft.Identity.Service.Features.Project.RequiredProviders;
+using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Platform.Cryptography.Hashing;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
@@ -18,6 +19,7 @@ namespace ZyunSoft.Identity.Service.Workflows.ProjectManagement;
 public sealed class ProjectManagementWorkflow(
 	UserRepository userRepository,
 	ProjectRepository projectRepository,
+	SessionRepository sessionRepository,
 	ISecretHasher secretHasher)
 {
 	/// <summary>
@@ -32,6 +34,22 @@ public sealed class ProjectManagementWorkflow(
 	{
 		await EnsureCanManageProjectsAsync(userId, cancellationToken);
 		return await projectRepository.FindByOwnerIdAsync(userId, cancellationToken);
+	}
+
+	/// <summary>
+	/// Повертає власні проєкти разом з кількістю унікальних користувачів, які мають активні сесії.
+	/// </summary>
+	/// <param name="userId">Ідентифікатор користувача.</param>
+	/// <param name="cancellationToken">Токен скасування операції.</param>
+	/// <returns>Власні проєкти та їхнє поточне використання.</returns>
+	public async Task<IReadOnlyCollection<OwnedProjectUsage>> GetOwnWithUsageAsync(
+		UserId userId,
+		CancellationToken cancellationToken = default)
+	{
+		IReadOnlyCollection<Project> projects = await GetOwnAsync(userId, cancellationToken);
+		IReadOnlyDictionary<ProjectId, int> activeUsersByProjectId = await sessionRepository
+			.CountActiveUsersByProjectIdsAsync([.. projects.Select(project => project.Id)], cancellationToken);
+		return [.. projects.Select(project => new OwnedProjectUsage(project, activeUsersByProjectId.GetValueOrDefault(project.Id)))];
 	}
 
 	/// <summary>
@@ -182,6 +200,13 @@ public sealed class ProjectManagementWorkflow(
 /// <param name="ExternalId">Зовнішній UUID ідентифікатор проєкта.</param>
 /// <param name="Secret">Секрет, який показується лише в момент створення.</param>
 public sealed record CreatedProject(ProjectId Id, ProjectExternalId ExternalId, ProjectSecret Secret);
+
+/// <summary>
+/// Власний проєкт та кількість користувачів із активними сесіями.
+/// </summary>
+/// <param name="Project">Проєкт.</param>
+/// <param name="ActiveUserCount">Кількість унікальних активних користувачів.</param>
+public sealed record OwnedProjectUsage(Project Project, int ActiveUserCount);
 
 /// <summary>
 /// Значення одного локалізованого тексту проєкта.

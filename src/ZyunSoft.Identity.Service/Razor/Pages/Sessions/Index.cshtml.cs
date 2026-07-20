@@ -1,0 +1,121 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Localization;
+
+using ZyunSoft.Identity.Service.Features.Session;
+using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
+using ZyunSoft.Identity.Service.Razor.Constants;
+using ZyunSoft.Identity.Service.Razor.Mapping;
+using ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
+using ZyunSoft.Identity.Service.Razor.Pages.Sessions.Resources;
+using ZyunSoft.Identity.Service.SharedKernel.Enums;
+using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
+using ZyunSoft.Identity.Service.Workflows.SessionManagement;
+
+namespace ZyunSoft.Identity.Service.Razor.Pages.Sessions;
+
+/// <summary>
+/// Відображає активні сесії поточного користувача.
+/// </summary>
+[Authorize(AuthenticationSchemes = AuthenticationDefaults.Scheme)]
+public sealed class IndexModel(
+	SessionManagementWorkflow sessionManagementWorkflow,
+	CurrentLanguageContext currentLanguageContext,
+	IStringLocalizer<SessionsResource> localizer) : PageModel
+{
+	/// <summary>
+	/// Необов'язковий фільтр сесій за проєктом.
+	/// </summary>
+	[BindProperty(SupportsGet = true)]
+	public long? ProjectId { get; set; }
+
+	/// <summary>
+	/// Групи активних сесій після застосування фільтра.
+	/// </summary>
+	public IReadOnlyCollection<UserSessionProjectGroup> SessionGroups { get; private set; } = [];
+
+	/// <summary>
+	/// Усі проєкти, які мають активні сесії користувача.
+	/// </summary>
+	public IReadOnlyCollection<UserSessionProjectGroup> FilterProjects { get; private set; } = [];
+
+	/// <summary>
+	/// Ідентифікатор сесії, з якої користувач відкрив сторінку.
+	/// </summary>
+	public SessionId CurrentSessionId => User.GetRequiredSessionId();
+
+	/// <summary>
+	/// Мова назв та описів проєктів.
+	/// </summary>
+	public Language Language => currentLanguageContext.Current;
+
+	/// <summary>
+	/// Одноразове повідомлення про успішну дію.
+	/// </summary>
+	[TempData]
+	public string? SuccessMessage { get; set; }
+
+	/// <summary>
+	/// Обробляє відображення сесій.
+	/// </summary>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Завдання відображення.</returns>
+	public async Task OnGetAsync(CancellationToken cancellationToken)
+	{
+		await LoadSessionsAsync(cancellationToken);
+	}
+
+	/// <summary>
+	/// Видаляє обрану не поточну сесію.
+	/// </summary>
+	/// <param name="sessionId">UUID ідентифікатор сесії.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Результат запиту.</returns>
+	public async Task<IActionResult> OnPostDeleteAsync(Guid sessionId, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await sessionManagementWorkflow.DeleteAsync(
+				User.GetRequiredUserId(),
+				new SessionId(sessionId),
+				CurrentSessionId,
+				cancellationToken);
+			SuccessMessage = localizer["SessionDeleted"].Value;
+			return RedirectToPage(new { ProjectId });
+		}
+		catch (DomainException exception)
+		{
+			ModelState.AddModelError(string.Empty, SessionErrorMessageMapper.Map(exception, localizer));
+			await LoadSessionsAsync(cancellationToken);
+			return Page();
+		}
+	}
+
+	/// <summary>
+	/// Повертає локалізовану назву провайдера сесії.
+	/// </summary>
+	/// <param name="provider">Провайдер сесії.</param>
+	/// <returns>Назва провайдера.</returns>
+	public string GetProviderName(Provider provider)
+	{
+		return provider switch
+		{
+			Provider.Discord => localizer["ProviderDiscord"].Value,
+			Provider.Telegram => localizer["ProviderTelegram"].Value,
+			Provider.Google => localizer["ProviderGoogle"].Value,
+			Provider.None => throw new NotImplementedException(),
+			_ => provider.ToString()
+		};
+	}
+
+	private async Task LoadSessionsAsync(CancellationToken cancellationToken)
+	{
+		UserId userId = User.GetRequiredUserId();
+		FilterProjects = await sessionManagementWorkflow.GetAsync(userId, cancellationToken: cancellationToken);
+		SessionGroups = ProjectId is { } projectId
+			? [.. FilterProjects.Where(group => group.Project.Id.Value == projectId)]
+			: FilterProjects;
+	}
+}

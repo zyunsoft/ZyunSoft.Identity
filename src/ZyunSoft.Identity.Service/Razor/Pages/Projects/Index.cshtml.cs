@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
 
-using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Project.Description;
 using ZyunSoft.Identity.Service.Features.Project.Name;
 using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
@@ -29,7 +28,7 @@ public sealed class IndexModel(
 	/// <summary>
 	/// Власні проєкти поточного користувача.
 	/// </summary>
-	public IReadOnlyCollection<Project> Projects { get; private set; } = [];
+	public IReadOnlyCollection<OwnedProjectUsage> Projects { get; private set; } = [];
 
 	/// <summary>
 	/// Мова текстів проєктів на поточній сторінці.
@@ -111,6 +110,6 @@ public sealed class IndexModel(
 
 	private async Task LoadProjectsAsync(CancellationToken cancellationToken)
 	{
-		Projects = await projectManagementWorkflow.GetOwnAsync(User.GetRequiredUserId(), cancellationToken);
+		Projects = await projectManagementWorkflow.GetOwnWithUsageAsync(User.GetRequiredUserId(), cancellationToken);
 	}
 }
