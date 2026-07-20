@@ -46,16 +46,16 @@
 	<div class="ui-stack ui-stack--compact">
 		@foreach (var project in Model.Projects)
 		{
-			<article class="ui-note flex items-center justify-between gap-4">
+			<article class="ui-note flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 				<div class="min-w-0">
 					<p class="ui-value truncate">@project.Project.Data.GetName(Model.Language)</p>
 					@if (!project.Project.Data.GetDescription(Model.Language).IsEmpty)
 					{
-						<p class="ui-context-text">@project.Project.Data.GetDescription(Model.Language)</p>
+						<p class="ui-context-text hidden sm:block">@project.Project.Data.GetDescription(Model.Language)</p>
 					}
 					<p class="ui-context-text">@Localizer["ActiveUsers", project.ActiveUserCount]</p>
 				</div>
-				<a class="ui-button" asp-page="Edit" asp-route-id="@project.Project.Id.Value">@Localizer["Edit"]</a>
+				<a class="ui-button w-full sm:w-auto" asp-page="Edit" asp-route-id="@project.Project.Id.Value">@Localizer["Edit"]</a>
 			</article>
 		}
 		@if (Model.Projects.Count == 0)
