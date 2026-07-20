@@ -7,6 +7,7 @@ internal static class AuthFlowDeliveryMapper
 	internal static AuthFlowDeliveryModel ToModel(AuthFlowDelivery delivery)
 	{
 		return new(
+			delivery.Id,
 			delivery.FlowId.Value,
 			delivery.ProjectId.Value,
 			delivery.AttemptCount,
@@ -18,6 +19,7 @@ internal static class AuthFlowDeliveryMapper
 	internal static AuthFlowDelivery ToDomain(AuthFlowDeliveryModel model)
 	{
 		return new(
+			model.Id,
 			new AuthFlowId(model.FlowId),
 			new ProjectId(model.ProjectId),
 			model.AttemptCount,

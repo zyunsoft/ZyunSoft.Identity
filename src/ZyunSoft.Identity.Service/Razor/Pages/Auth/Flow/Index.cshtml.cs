@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 
+using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
@@ -14,6 +15,7 @@ using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
+using ZyunSoft.Identity.Service.Http.Telegram;
 using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
@@ -55,6 +57,7 @@ public sealed class IndexModel(
 	AuthFlowBrowserContext authFlowBrowserContext,
 	GetAddProviderStatusWorkflow getAddProviderStatusWorkflow,
 	UserTotpAuthentication userTotpAuthentication,
+	TelegramBotOptions telegramBotOptions,
 	IStringLocalizer<AuthResource> localizer) : PageModel
 {
 	/// <summary>
@@ -81,6 +84,18 @@ public sealed class IndexModel(
 	/// Чи потрібно ввести TOTP-код для підтвердження авторизації.
 	/// </summary>
 	public bool RequiresTotpCode { get; private set; }
+
+	/// <summary>Значення QR-коду для підтвердження через Telegram Mini App.</summary>
+	public string? TelegramQrCodeValue { get; private set; }
+
+	/// <summary>Чи доступне підтвердження через Telegram Mini App.</summary>
+	public bool CanUseTelegramQr => telegramBotOptions.IsConfigured;
+
+	/// <summary>Публічна адреса Telegram-бота для відкриття сканера.</summary>
+	public Uri? TelegramBotUri => telegramBotOptions.GetBotUri();
+
+	/// <summary>Чи належить auth flow системному проєкту.</summary>
+	public bool IsServiceProjectFlow { get; private set; }
 
 	/// <summary>
 	/// Нікнейм для переходу до реєстрації.
@@ -269,10 +284,13 @@ public sealed class IndexModel(
 				return RedirectToPage("/Index");
 			}
 			flow = await ContinueAuthenticatedFlowAsync(flow, cancellationToken);
-			await userTotpAuthentication.VerifyForAuthenticationAsync(
-				GetConfirmationUserId(flow),
-				TotpCode,
-				cancellationToken);
+			if (flow.Step is not TelegramQrAuthenticationConfirmationStep)
+			{
+				await userTotpAuthentication.VerifyForAuthenticationAsync(
+					GetConfirmationUserId(flow),
+					TotpCode,
+					cancellationToken);
+			}
 
 			Project identityProject = await GetIdentityProjectAsync(cancellationToken);
 			ConfirmIdentityAuthenticationResult result = await confirmIdentityAuthenticationWorkflow.ExecuteAsync(
@@ -438,6 +456,10 @@ public sealed class IndexModel(
 
 			FlowId = flow.Id.Value;
 			Step = flow.Step;
+			IsServiceProjectFlow = await IsIdentityProjectFlowAsync(flow, cancellationToken);
+			TelegramQrCodeValue = flow.Step is AuthenticationStep
+				? AuthFlowQrCode.Create(new AuthFlowStartDto(flow.Id.Value, flow.Secret.Value))
+				: null;
 			AddProviderStatus = flow.Step is AddProviderStep addProviderStep
 				? await getAddProviderStatusWorkflow.ExecuteAsync(
 					flow.ProjectId,
@@ -445,6 +467,7 @@ public sealed class IndexModel(
 					cancellationToken)
 				: null;
 			ConfirmationStatus = flow.Step is AuthenticationConfirmationStep
+				or TelegramQrAuthenticationConfirmationStep
 				or RegistrationConfirmationStep
 				or AddProviderConfirmationStep
 				? await getAuthFlowConfirmationStatusWorkflow.ExecuteAsync(
@@ -452,7 +475,8 @@ public sealed class IndexModel(
 					currentLanguageContext.Current,
 					cancellationToken)
 				: null;
-			RequiresTotpCode = ConfirmationStatus is not null
+			RequiresTotpCode = flow.Step is not TelegramQrAuthenticationConfirmationStep
+				&& ConfirmationStatus is not null
 				&& await userTotpAuthentication.IsEnabledAsync(GetConfirmationUserId(flow), cancellationToken);
 			return Page();
 		}
@@ -482,6 +506,7 @@ public sealed class IndexModel(
 		return flow.Step switch
 		{
 			AuthenticationConfirmationStep step => step.UserId,
+			TelegramQrAuthenticationConfirmationStep step => step.UserId,
 			RegistrationConfirmationStep step => step.UserId,
 			AddProviderConfirmationStep step => step.UserId,
 			_ => throw new AuthFlowInvalidTransitionException()
@@ -496,6 +521,11 @@ public sealed class IndexModel(
 			return false;
 		}
 
+		return await IsIdentityProjectFlowAsync(flow, cancellationToken);
+	}
+
+	private async Task<bool> IsIdentityProjectFlowAsync(AuthFlow flow, CancellationToken cancellationToken)
+	{
 		Project project = await GetIdentityProjectAsync(cancellationToken);
 		return flow.ProjectId == project.Id;
 	}

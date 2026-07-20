@@ -1,7 +1,11 @@
+using System.Globalization;
+using System.Net.Http.Headers;
 using System.Text.Json;
 
 using RabbitMQ.Client;
 
+using ZyunSoft.Identity.ApiClient.Contracts.AuthFlow;
+using ZyunSoft.Identity.ApiClient.Contracts.Constants;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Broker;
 using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Enums;
@@ -45,10 +49,16 @@ internal sealed class HttpRabbitProjectAuthenticationDeliveryDispatcher(
 	{
 		Uri webhookUrl = project.Data.AuthDelivery.Webhook?.Url
 			?? throw new InvalidOperationException("Webhook auth delivery is not configured.");
+		var body = JsonSerializer.SerializeToUtf8Bytes(message, jsonSerializerOptions);
+		var signature = CreateWebhookSignature(project, body);
 		using HttpRequestMessage request = new(HttpMethod.Post, webhookUrl)
 		{
-			Content = JsonContent.Create(message, options: jsonSerializerOptions)
+			Content = new ByteArrayContent(body)
 		};
+		request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+		request.Headers.Add(AuthFlowDeliveryHeaderNames.DeliveryId, message.DeliveryId.ToString("D"));
+		request.Headers.Add(AuthFlowDeliveryHeaderNames.Attempt, message.Attempt.ToString(CultureInfo.InvariantCulture));
+		request.Headers.Add(AuthFlowDeliveryHeaderNames.Signature, $"sha256={signature}");
 		using HttpResponseMessage response = await httpClientFactory.CreateClient().SendAsync(request, cancellationToken);
 		_ = response.EnsureSuccessStatusCode();
 	}
@@ -61,11 +71,16 @@ internal sealed class HttpRabbitProjectAuthenticationDeliveryDispatcher(
 		ProjectAuthDeliveryBroker broker = project.Data.AuthDelivery.Broker
 			?? throw new InvalidOperationException("Message broker auth delivery is not configured.");
 		ReadOnlyMemory<byte> body = JsonSerializer.SerializeToUtf8Bytes(message, jsonSerializerOptions);
-		await using IChannel channel = await rabbitMqConnection.CreateChannelAsync(cancellationToken: cancellationToken);
+		await using IChannel channel = await rabbitMqConnection.CreateChannelAsync(
+			new CreateChannelOptions(
+				publisherConfirmationsEnabled: true,
+				publisherConfirmationTrackingEnabled: true),
+			cancellationToken);
 		BasicProperties properties = new()
 		{
 			ContentType = "application/json",
-			DeliveryMode = DeliveryModes.Persistent
+			DeliveryMode = DeliveryModes.Persistent,
+			MessageId = message.DeliveryId.ToString("D")
 		};
 		await channel.BasicPublishAsync(
 			broker.ExchangeName,
@@ -74,5 +89,10 @@ internal sealed class HttpRabbitProjectAuthenticationDeliveryDispatcher(
 			basicProperties: properties,
 			body: body,
 			cancellationToken: cancellationToken);
+	}
+
+	private static string CreateWebhookSignature(ProjectAggregate project, ReadOnlySpan<byte> body)
+	{
+		return AuthFlowDeliveryWebhookSignature.CreateFromSecretHash(project.Data.SecretHash.Value, body);
 	}
 }

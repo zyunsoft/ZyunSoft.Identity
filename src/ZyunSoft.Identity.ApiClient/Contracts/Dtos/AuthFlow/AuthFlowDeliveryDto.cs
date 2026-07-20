@@ -1,7 +1,9 @@
 namespace ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 
 /// <summary>
-/// Одноразова подія про готовий до підтвердження auth flow.
+/// Подія про auth flow, готовий до підтвердження стороннім проєктом.
 /// </summary>
+/// <param name="DeliveryId">Стабільний ідентифікатор доставки для дедуплікації отримувачем.</param>
 /// <param name="FlowId">Ідентифікатор auth flow.</param>
-public sealed record AuthFlowDeliveryDto(Guid FlowId);
+/// <param name="Attempt">Порядковий номер спроби доставки, починаючи з <c>1</c>.</param>
+public sealed record AuthFlowDeliveryDto(Guid DeliveryId, Guid FlowId, int Attempt);

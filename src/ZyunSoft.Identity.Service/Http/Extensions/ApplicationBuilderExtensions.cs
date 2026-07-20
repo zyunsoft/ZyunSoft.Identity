@@ -1,3 +1,5 @@
+using ZyunSoft.Identity.Service.Http.AuthFlow;
+
 namespace ZyunSoft.Identity.Service.Http.Extensions;
 
 /// <summary>
@@ -16,6 +18,18 @@ internal static class ApplicationBuilderExtensions
 
 		_ = app.UseForwardedHeaders();
 
+		return app;
+	}
+
+	/// <summary>
+	/// Підключає WebSocket-канал оновлень auth flow.
+	/// </summary>
+	/// <param name="app">Веб-застосунок.</param>
+	/// <returns>Оновлене веб-застосунок.</returns>
+	internal static WebApplication MapAuthFlowWebSocketEndpoint(this WebApplication app)
+	{
+		ArgumentNullException.ThrowIfNull(app);
+		_ = app.MapGet("/auth/{flowId:guid}/updates", AuthFlowWebSocketEndpoint.HandleAsync);
 		return app;
 	}
 }

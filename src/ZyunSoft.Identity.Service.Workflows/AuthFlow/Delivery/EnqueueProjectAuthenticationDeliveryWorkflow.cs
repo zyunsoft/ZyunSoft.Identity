@@ -36,6 +36,7 @@ public sealed class EnqueueProjectAuthenticationDeliveryWorkflow(
 
 		DateTimeOffset now = DateTimeOffset.UtcNow;
 		AuthFlowDelivery delivery = new(
+			Guid.NewGuid(),
 			flow.Id,
 			project.Id,
 			AttemptCount: 0,

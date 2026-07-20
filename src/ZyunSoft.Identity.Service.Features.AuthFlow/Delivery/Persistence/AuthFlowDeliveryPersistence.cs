@@ -13,7 +13,7 @@ internal sealed class AuthFlowDeliveryPersistence(
 	public override async Task EnqueueAsync(AuthFlowDelivery delivery, CancellationToken cancellationToken = default)
 	{
 		AuthFlowDeliveryModel model = AuthFlowDeliveryMapper.ToModel(delivery);
-		const string sql = """INSERT INTO auth_flow_deliveries (flow_id, project_id, attempt_count, next_attempt_at, expires_at, last_error) VALUES (@FlowId, @ProjectId, @AttemptCount, @NextAttemptAt, @ExpiresAt, @LastError) ON CONFLICT (flow_id) DO NOTHING;""";
+		const string sql = """INSERT INTO auth_flow_deliveries (id, flow_id, project_id, attempt_count, next_attempt_at, expires_at, last_error) VALUES (@Id, @FlowId, @ProjectId, @AttemptCount, @NextAttemptAt, @ExpiresAt, @LastError) ON CONFLICT (flow_id) DO NOTHING;""";
 		await ExecuteAsync(sql, model, cancellationToken);
 	}
 
@@ -44,7 +44,7 @@ internal sealed class AuthFlowDeliveryPersistence(
 				next_attempt_at = @LeaseUntil
 			FROM due
 			WHERE delivery.flow_id = due.flow_id
-			RETURNING delivery.flow_id AS FlowId, delivery.project_id AS ProjectId,
+			RETURNING delivery.id AS Id, delivery.flow_id AS FlowId, delivery.project_id AS ProjectId,
 				delivery.attempt_count AS AttemptCount,
 				delivery.next_attempt_at AS NextAttemptAt, delivery.expires_at AS ExpiresAt,
 				delivery.last_error AS LastError;

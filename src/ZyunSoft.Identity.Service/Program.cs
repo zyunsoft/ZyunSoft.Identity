@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Vite.AspNetCore;
 
 using ZyunSoft.Identity.Service.Extensions;
+using ZyunSoft.Identity.Service.Http.Extensions;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -48,6 +49,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapAuthFlowWebSocketEndpoint();
 app.MapRazorPages();
 
 app.Run();

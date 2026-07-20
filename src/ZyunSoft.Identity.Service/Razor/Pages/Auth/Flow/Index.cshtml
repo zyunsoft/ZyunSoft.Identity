@@ -8,9 +8,12 @@
 @inject IStringLocalizer<AuthResource> Localizer
 @{
 	ViewData["Title"] = Localizer["AuthorizationTitle"];
+	var authFlowUpdatesUrl = Model.Step is AuthenticationStep && Model.IsServiceProjectFlow && Model.CanUseTelegramQr
+		? $"/auth/{Model.FlowId:D}/updates"
+		: null;
 }
 
-<section class="ui-card ui-stack ui-stack--spacious mx-auto w-full max-w-3xl">
+<section class="ui-card ui-stack ui-stack--spacious mx-auto w-full max-w-3xl" data-auth-flow-updates-url="@authFlowUpdatesUrl">
 	@if (Model.Step is AuthenticationStep)
 	{
 		<partial name="Steps/_Authentication" model="Model" />
@@ -23,7 +26,7 @@
 	{
 		<partial name="Steps/_AddProvider" model="Model" />
 	}
-	else if (Model.Step is AuthenticationConfirmationStep or RegistrationConfirmationStep or AddProviderConfirmationStep)
+	else if (Model.Step is AuthenticationConfirmationStep or TelegramQrAuthenticationConfirmationStep or RegistrationConfirmationStep or AddProviderConfirmationStep)
 	{
 		<partial name="Steps/_Confirmation" model="Model" />
 	}

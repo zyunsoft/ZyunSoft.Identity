@@ -1,0 +1,171 @@
+using Microsoft.AspNetCore.Mvc;
+
+using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
+using ZyunSoft.Identity.Service.Features.AuthFlow;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
+using ZyunSoft.Identity.Service.Features.User.Exceptions;
+using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
+using ZyunSoft.Identity.Service.Http.AuthFlow;
+using ZyunSoft.Identity.Service.Http.Telegram;
+using ZyunSoft.Identity.Service.SharedKernel.Enums;
+using ZyunSoft.Identity.Service.Workflows.AuthFlow.Telegram;
+
+namespace ZyunSoft.Identity.Service.Http.Controllers.Api.Telegram;
+
+/// <summary>API Mini App для QR-підтвердження auth flow.</summary>
+[ApiController]
+[Route("api/telegram/webapp/auth-flows")]
+public sealed class WebAppAuthFlowController(
+	TelegramWebAppAuthenticator telegramWebAppAuthenticator,
+	TelegramQrAuthenticationWorkflow telegramQrAuthenticationWorkflow,
+	AuthFlowWebSocketNotifier authFlowWebSocketNotifier) : ControllerBase
+{
+	/// <summary>Повертає дані сканованого auth flow перед підтвердженням.</summary>
+	[HttpPost("preview")]
+	[ProducesResponseType<TelegramAuthFlowPreviewDto>(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+	[ProducesResponseType(StatusCodes.Status404NotFound)]
+	[ProducesResponseType(StatusCodes.Status409Conflict)]
+	public async Task<ActionResult<TelegramAuthFlowPreviewDto>> PreviewAsync(
+		TelegramAuthFlowPreviewRequestDto request,
+		CancellationToken cancellationToken)
+	{
+		try
+		{
+			var telegramUserId = telegramWebAppAuthenticator.Authenticate(request.InitData);
+			if (!AuthFlowQrCode.TryParse(request.QrCode, out AuthFlowStartDto? credentials) || credentials is null)
+			{
+				return BadRequest();
+			}
+
+			TelegramQrAuthenticationPreview preview = await telegramQrAuthenticationWorkflow.PreviewAsync(
+				new AuthFlowId(credentials.FlowId),
+				new AuthFlowSecret(credentials.Secret),
+				telegramUserId,
+				cancellationToken);
+			return Ok(ToDto(preview, credentials));
+		}
+		catch (TelegramWebAppUnauthorizedException)
+		{
+			return Unauthorized();
+		}
+		catch (AuthFlowNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowExpiredException)
+		{
+			return NotFound();
+		}
+		catch (UserProviderNotLinkedException)
+		{
+			return UnprocessableEntity(new { code = "telegram_not_linked" });
+		}
+		catch (AuthFlowInvalidTransitionException)
+		{
+			return Conflict();
+		}
+	}
+
+	/// <summary>Підтверджує сканований auth flow через Telegram.</summary>
+	[HttpPost("confirm")]
+	[ProducesResponseType<TelegramAuthFlowConfirmationDto>(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+	[ProducesResponseType(StatusCodes.Status404NotFound)]
+	[ProducesResponseType(StatusCodes.Status409Conflict)]
+	public async Task<ActionResult<TelegramAuthFlowConfirmationDto>> ConfirmAsync(
+		TelegramAuthFlowConfirmationRequestDto request,
+		CancellationToken cancellationToken)
+	{
+		try
+		{
+			var telegramUserId = telegramWebAppAuthenticator.Authenticate(request.InitData);
+			if (!AuthFlowQrCode.TryParse(request.QrCode, out AuthFlowStartDto? credentials) || credentials is null)
+			{
+				return BadRequest();
+			}
+
+			TelegramQrAuthenticationResult result = await telegramQrAuthenticationWorkflow.ConfirmAsync(
+				new AuthFlowId(credentials.FlowId),
+				new AuthFlowSecret(credentials.Secret),
+				telegramUserId,
+				request.TotpCode,
+				cancellationToken);
+			await authFlowWebSocketNotifier.NotifyUpdatedAsync(credentials.FlowId, CancellationToken.None);
+			return Ok(new TelegramAuthFlowConfirmationDto(
+				result.IsConfirmed,
+				result.RequiresBrowserCompletion,
+				[.. result.MissingProviders.Select(ToProviderName)],
+				result.IsConfirmed ? null : CreateFlowUrl(credentials)));
+		}
+		catch (TelegramWebAppUnauthorizedException)
+		{
+			return Unauthorized();
+		}
+		catch (AuthFlowNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowExpiredException)
+		{
+			return NotFound();
+		}
+		catch (UserProviderNotLinkedException)
+		{
+			return UnprocessableEntity(new { code = "telegram_not_linked" });
+		}
+		catch (TotpCodeInvalidException)
+		{
+			return UnprocessableEntity(new { code = "totp_invalid" });
+		}
+		catch (AuthFlowInvalidTransitionException)
+		{
+			return Conflict();
+		}
+	}
+
+	private TelegramAuthFlowPreviewDto ToDto(TelegramQrAuthenticationPreview preview, AuthFlowStartDto credentials)
+	{
+		return new TelegramAuthFlowPreviewDto(
+			preview.ProjectName,
+			preview.ProjectDescription,
+			preview.Nickname,
+			preview.RequiresTotp,
+			[.. preview.MissingProviders.Select(ToProviderName)],
+			preview.MissingProviders.Count == 0 ? null : CreateFlowUrl(credentials));
+	}
+
+	private string? CreateFlowUrl(AuthFlowStartDto credentials)
+	{
+		return Url.Page(
+			"/Auth/Flow/Index",
+			values: new { flowId = credentials.FlowId, flowSecret = credentials.Secret });
+	}
+
+	private static string ToProviderName(Provider provider)
+	{
+		return provider.ToString();
+	}
+}
+
+/// <summary>Запит попередньої перевірки QR-коду з Telegram Mini App.</summary>
+public sealed record TelegramAuthFlowPreviewRequestDto(string? InitData, string? QrCode);
+
+/// <summary>Запит підтвердження QR-авторизації з Telegram Mini App.</summary>
+public sealed record TelegramAuthFlowConfirmationRequestDto(string? InitData, string? QrCode, string? TotpCode);
+
+/// <summary>Дані сканованого auth flow для показу в Mini App.</summary>
+public sealed record TelegramAuthFlowPreviewDto(
+	string ProjectName,
+	string? ProjectDescription,
+	string Nickname,
+	bool RequiresTotp,
+	IReadOnlyCollection<string> MissingProviders,
+	string? ContinueUrl);
+
+/// <summary>Результат підтвердження auth flow у Mini App.</summary>
+public sealed record TelegramAuthFlowConfirmationDto(
+	bool IsConfirmed,
+	bool RequiresBrowserCompletion,
+	IReadOnlyCollection<string> MissingProviders,
+	string? ContinueUrl);

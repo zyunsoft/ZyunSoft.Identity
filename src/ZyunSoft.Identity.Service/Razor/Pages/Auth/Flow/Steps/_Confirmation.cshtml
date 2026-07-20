@@ -11,6 +11,7 @@
 	Provider provider = Model.Step switch
 	{
 		AuthenticationConfirmationStep step => step.ProviderIdentity.Provider,
+		TelegramQrAuthenticationConfirmationStep step => step.ProviderIdentity.Provider,
 		RegistrationConfirmationStep step => step.ProviderIdentity.Provider,
 		AddProviderConfirmationStep step => step.ProviderIdentity.Provider,
 		_ => throw new InvalidOperationException("Confirmation step is required.")

@@ -5,7 +5,7 @@
 @inject IStringLocalizer<TelegramWebAppResource> Localizer
 
 @{
-    Layout = null;
+	Layout = null;
 }
 
 <!DOCTYPE html>
@@ -15,9 +15,68 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 	<title>@Localizer["Title"]</title>
 	<link rel="stylesheet" vite-href="~/src/frontend/main.ts" />
+	<script src="https://telegram.org/js/telegram-web-app.js?63"></script>
 </head>
 <body class="font-sans">
-	@Localizer["NotAuthenticated"]
+	<main class="mx-auto flex min-h-screen w-full max-w-xl items-center p-4">
+		<section class="ui-card ui-stack ui-stack--spacious w-full"
+			data-telegram-auth-flow
+			data-preview-url="/api/telegram/webapp/auth-flows/preview"
+			data-confirm-url="/api/telegram/webapp/auth-flows/confirm"
+			data-scan-title="@Localizer["ScanPrompt"]"
+			data-unavailable-message="@Localizer["TelegramUnavailable"]"
+			data-invalid-message="@Localizer["InvalidQr"]"
+			data-not-linked-message="@Localizer["TelegramNotLinked"]"
+			data-expired-message="@Localizer["Expired"]"
+			data-error-message="@Localizer["UnexpectedError"]"
+			data-totp-error-message="@Localizer["TotpInvalid"]"
+			data-confirm-label="@Localizer["Confirm"]"
+			data-scan-again-label="@Localizer["ScanAgain"]"
+			data-success-message="@Localizer["Confirmed"]"
+			data-browser-completion-message="@Localizer["BrowserCompletion"]">
+			<div class="ui-hero">
+				<h1 class="ui-hero-title">@Localizer["Heading"]</h1>
+				<p class="ui-context-text" data-telegram-auth-scan-description>@Localizer["Description"]</p>
+			</div>
+
+			<div class="ui-error" data-telegram-auth-error hidden role="alert"></div>
+			<div class="ui-success" data-telegram-auth-success hidden role="status"></div>
+
+			<div class="ui-stack ui-stack--compact" data-telegram-auth-details hidden>
+				<div class="ui-note ui-stack ui-stack--compact">
+					<div>
+						<p class="ui-label">@Localizer["Project"]</p>
+						<p class="ui-value" data-telegram-auth-project></p>
+						<p class="ui-context-text" data-telegram-auth-description></p>
+					</div>
+					<div>
+						<p class="ui-label">@Localizer["Account"]</p>
+						<p class="ui-value" data-telegram-auth-nickname></p>
+					</div>
+				</div>
+
+				<div class="ui-note ui-stack ui-stack--compact" data-telegram-auth-missing hidden>
+					<p class="ui-value">@Localizer["AdditionalProvidersTitle"]</p>
+					<p class="ui-context-text">@Localizer["AdditionalProvidersDescription"]</p>
+					<p class="text-sm text-cyan-100" data-telegram-auth-providers></p>
+				</div>
+
+				<div class="ui-field" data-telegram-auth-totp hidden>
+					<label class="ui-label" for="telegram-totp-code">@Localizer["TotpCode"]</label>
+					<input id="telegram-totp-code" class="ui-input" data-telegram-auth-totp-input inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456" />
+				</div>
+			</div>
+
+			<div class="ui-actions">
+				<button class="ui-button ui-button--primary" data-telegram-auth-scan type="button">
+					<iconify-icon icon="solar:qr-code-bold"></iconify-icon>
+					<span data-telegram-auth-scan-label>@Localizer["Scan"]</span>
+				</button>
+				<button class="ui-button ui-button--primary" data-telegram-auth-confirm type="button" hidden>@Localizer["Confirm"]</button>
+				<button class="ui-button" data-telegram-auth-continue type="button" hidden>@Localizer["Continue"]</button>
+			</div>
+		</section>
+	</main>
 	<script type="module" vite-src="~/src/frontend/main.ts"></script>
 </body>
 </html>

@@ -55,32 +55,92 @@
 	</form>
 </div>
 
+@if (Model.CanUseTelegramQr && !string.IsNullOrWhiteSpace(Model.TelegramQrCodeValue))
+{
+	<div class="border-t border-white/10 pt-5" x-data="{ telegramQrOpen: false }">
+		<button class="ui-choice-card" type="button" x-on:click="telegramQrOpen = true" aria-haspopup="dialog">
+			<span class="ui-choice-main">
+				<span class="ui-choice-icon ui-choice-icon--telegram">
+					<iconify-icon class="ui-choice-icon-mark" icon="solar:qr-code-bold"></iconify-icon>
+				</span>
+				<span class="ui-choice-copy">
+					<span class="ui-choice-title">@Localizer["TelegramQrTitle"]</span>
+					<span class="ui-choice-description">@Localizer["TelegramQrDescription"]</span>
+				</span>
+			</span>
+			<iconify-icon class="text-xl text-cyan-100" icon="solar:arrow-right-linear"></iconify-icon>
+		</button>
+
+		<template x-teleport="body">
+			<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+				x-show="telegramQrOpen" x-on:keydown.escape.window="telegramQrOpen = false"
+				x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+				x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+				<div class="ui-card ui-stack ui-stack--compact w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
+					aria-label="@Localizer["TelegramQrTitle"]" x-on:click.outside="telegramQrOpen = false">
+					<div class="ui-hero">
+						<h2 class="ui-value">@Localizer["TelegramQrTitle"]</h2>
+						<p class="ui-context-text">@Localizer["TelegramQrModalDescription"]</p>
+					</div>
+					<div class="mx-auto rounded-2xl bg-white p-3">
+						<canvas data-qr-code-uri="@Model.TelegramQrCodeValue" aria-label="@Localizer["TelegramQrTitle"]"></canvas>
+					</div>
+					<div class="flex flex-wrap gap-3">
+						@if (Model.TelegramBotUri is not null)
+						{
+							<a class="ui-button ui-button--primary inline-flex items-center gap-2" href="@Model.TelegramBotUri" target="_blank" rel="noreferrer">
+								<iconify-icon icon="simple-icons:telegram"></iconify-icon>
+								@Localizer["TelegramQrOpenBot"]
+							</a>
+						}
+						<button class="ui-button" type="button" x-on:click="telegramQrOpen = false">@Localizer["Close"]</button>
+					</div>
+				</div>
+			</div>
+		</template>
+	</div>
+}
+
 	<div class="border-t border-white/10 pt-5" x-data="{ registrationOpen: @(ViewData.ModelState.IsValid ? "false" : "true") }">
-		<button class="ui-choice-card" type="button" aria-controls="registration-form" x-on:click="registrationOpen = !registrationOpen" x-bind:aria-expanded="registrationOpen.toString()">
+		<button class="ui-choice-card" type="button" aria-controls="registration-form" aria-haspopup="dialog"
+			x-on:click="registrationOpen = true" x-bind:aria-expanded="registrationOpen.toString()">
 			<span class="ui-choice-main">
 				<span class="ui-choice-icon ui-choice-icon--neutral">
 					<iconify-icon class="ui-choice-icon-mark" icon="solar:user-plus-bold"></iconify-icon>
 				</span>
 				<span class="ui-choice-copy">
-				<span class="ui-choice-title">@Localizer["CreateAccount"]</span>
-				<span class="ui-choice-description">@Localizer["CreateAccountDescription"]</span>
+					<span class="ui-choice-title">@Localizer["CreateAccount"]</span>
+					<span class="ui-choice-description">@Localizer["CreateAccountDescription"]</span>
+				</span>
 			</span>
-		</span>
-		<iconify-icon class="block text-[1rem] leading-none text-cyan-100 transition-transform duration-200" icon="solar:alt-arrow-down-linear" x-bind:class="{ 'rotate-180': registrationOpen }"></iconify-icon>
-	</button>
+			<iconify-icon class="text-xl text-cyan-100" icon="solar:arrow-right-linear"></iconify-icon>
+		</button>
 
-	<div id="registration-form" class="mt-5 overflow-hidden rounded-2xl border border-cyan-300/20 bg-slate-950/45 shadow-xl shadow-black/20" x-cloak x-show="registrationOpen" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="-translate-y-3 opacity-0" x-transition:enter-end="translate-y-0 opacity-100" x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-y-0 opacity-100" x-transition:leave-end="-translate-y-3 opacity-0">
-		<form class="ui-form ui-form--roomy p-5" method="post" asp-page-handler="StartRegistration" asp-route-flowId="@Model.FlowId">
-			<div class="ui-field">
-				<label class="ui-label" asp-for="Nickname">@Localizer["Nickname"]</label>
-				<input class="ui-input" asp-for="Nickname" autocomplete="username" maxlength="20" minlength="3" pattern="[a-zA-Z0-9_]+" placeholder="ziozyun" required title="@Localizer["NicknameFormatTitle"]" aria-describedby="nickname-format" />
-				<p id="nickname-format" class="text-sm leading-6 text-slate-400">@Localizer["NicknameFormat"]</p>
-				<span class="text-sm text-rose-200" asp-validation-for="Nickname"></span>
+		<template x-teleport="body">
+			<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+				x-show="registrationOpen" x-on:keydown.escape.window="registrationOpen = false"
+				x-transition:enter="transition ease-out duration-200" x-transition:enter-start="-translate-y-3 opacity-0"
+				x-transition:enter-end="translate-y-0 opacity-100" x-transition:leave="transition ease-in duration-150"
+				x-transition:leave-start="translate-y-0 opacity-100" x-transition:leave-end="-translate-y-3 opacity-0">
+				<form id="registration-form" class="ui-card ui-form ui-form--roomy w-full max-w-xl bg-slate-900/95" method="post"
+					asp-page-handler="StartRegistration" asp-route-flowId="@Model.FlowId" role="dialog" aria-modal="true"
+					aria-labelledby="registration-title" x-on:click.outside="registrationOpen = false">
+					<div class="ui-hero">
+						<h2 id="registration-title" class="ui-hero-title">@Localizer["CreateAccount"]</h2>
+						<p class="ui-context-text">@Localizer["CreateAccountDescription"]</p>
+					</div>
+					<div class="ui-field">
+						<label class="ui-label" asp-for="Nickname">@Localizer["Nickname"]</label>
+						<input class="ui-input" asp-for="Nickname" autocomplete="username" maxlength="20" minlength="3" pattern="[a-zA-Z0-9_]+" placeholder="ziozyun" required title="@Localizer["NicknameFormatTitle"]" aria-describedby="nickname-format" />
+						<p id="nickname-format" class="text-sm leading-6 text-slate-400">@Localizer["NicknameFormat"]</p>
+						<span class="text-sm text-rose-200" asp-validation-for="Nickname"></span>
+					</div>
+					<div class="ui-actions">
+						<button class="ui-button ui-button--primary" type="submit">@Localizer["StartRegistration"]</button>
+						<button class="ui-button" type="button" x-on:click="registrationOpen = false">@Localizer["Cancel"]</button>
+					</div>
+				</form>
 			</div>
-			<div class="ui-actions">
-				<button class="ui-button ui-button--primary" type="submit">@Localizer["StartRegistration"]</button>
-				<button class="ui-button" type="button" x-on:click="registrationOpen = false">@Localizer["Cancel"]</button>
-			</div>
-		</form>
+		</template>
 	</div>
 </div>

@@ -35,7 +35,10 @@ public sealed class ProcessProjectAuthenticationDeliveryWorkflow(
 			}
 
 			Project project = await projectRepository.GetByIdAsync(delivery.ProjectId, cancellationToken);
-			await dispatcher.DispatchAsync(project, new AuthFlowDeliveryDto(delivery.FlowId.Value), cancellationToken);
+			await dispatcher.DispatchAsync(
+				project,
+				new AuthFlowDeliveryDto(delivery.Id, delivery.FlowId.Value, delivery.AttemptCount),
+				cancellationToken);
 			await authFlowDeliveryRepository.DeleteAsync(delivery.FlowId, cancellationToken);
 			return ProjectAuthenticationDeliveryProcessingResult.Completed;
 		}

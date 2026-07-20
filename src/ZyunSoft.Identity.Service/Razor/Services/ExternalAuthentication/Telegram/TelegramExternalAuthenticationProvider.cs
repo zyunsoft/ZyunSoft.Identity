@@ -70,8 +70,8 @@ internal sealed class TelegramExternalAuthenticationProvider(
 
 		TelegramTokenResponse tokenResponse = await ExchangeCodeAsync(code, codeVerifier, callbackUri, cancellationToken);
 		ClaimsPrincipal principal = await ValidateIdTokenAsync(tokenResponse.IdToken, cancellationToken);
-		var providerId = principal.FindFirstValue("sub")
-			?? throw new SecurityTokenValidationException("Telegram ID token does not contain subject.");
+		var providerId = principal.FindFirstValue("id")
+			?? throw new SecurityTokenValidationException("Telegram ID token does not contain user ID.");
 
 		return new ProviderIdentity(Provider, providerId);
 	}

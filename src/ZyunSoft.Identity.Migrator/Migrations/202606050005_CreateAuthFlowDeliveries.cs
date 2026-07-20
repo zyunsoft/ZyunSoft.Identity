@@ -17,6 +17,7 @@ public sealed class CreateAuthFlowDeliveries : Migration
 		}
 
 		_ = Create.Table(DatabaseTableNames.AuthFlowDeliveries)
+			.WithColumn("id").AsGuid().NotNullable().Unique()
 			.WithColumn("flow_id").AsGuid().PrimaryKey()
 			.WithColumn("project_id").AsInt64().NotNullable()
 			.WithColumn("attempt_count").AsInt32().NotNullable()

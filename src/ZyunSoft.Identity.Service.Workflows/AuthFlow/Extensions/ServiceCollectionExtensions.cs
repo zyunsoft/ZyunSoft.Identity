@@ -5,6 +5,7 @@ using ZyunSoft.Identity.Service.Workflows.AuthFlow.Delivery.Extensions;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Lifecycle.Extensions;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Provider.Extensions;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Registration.Extensions;
+using ZyunSoft.Identity.Service.Workflows.AuthFlow.Telegram.Extensions;
 
 namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Extensions;
 
@@ -25,6 +26,7 @@ public static class ServiceCollectionExtensions
 			.AddAuthFlowDeliveryWorkflowDependencies()
 			.AddAuthFlowRegistrationWorkflowDependencies()
 			.AddAuthFlowProviderWorkflowDependencies()
+			.AddAuthFlowTelegramWorkflowDependencies()
 			.AddAuthFlowLifecycleWorkflowDependencies();
 	}
 }
