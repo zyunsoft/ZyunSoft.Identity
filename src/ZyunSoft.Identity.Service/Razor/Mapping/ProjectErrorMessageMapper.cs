@@ -5,6 +5,7 @@ using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Webhook.Exceptions
 using ZyunSoft.Identity.Service.Features.Project.Description.Exceptions;
 using ZyunSoft.Identity.Service.Features.Project.Exceptions;
 using ZyunSoft.Identity.Service.Features.Project.Name.Exceptions;
+using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
 using ZyunSoft.Identity.Service.Razor.Pages.Projects.Resources;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 
@@ -35,6 +36,7 @@ internal static class ProjectErrorMessageMapper
 			ProjectAuthDeliveryWebhookUrlInvalidException => localizer["WebhookUrlInvalid"].Value,
 			ProjectAuthDeliveryBrokerExchangeNameEmptyException => localizer["ExchangeNameEmpty"].Value,
 			ProjectSecretInvalidException => localizer["ProjectSecretInvalid"].Value,
+			TotpCodeInvalidException => localizer["TotpCodeInvalid"].Value,
 			_ => throw exception
 		};
 	}

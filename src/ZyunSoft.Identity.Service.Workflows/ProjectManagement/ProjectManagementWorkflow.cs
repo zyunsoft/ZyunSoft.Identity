@@ -6,6 +6,7 @@ using ZyunSoft.Identity.Service.Features.Project.Name;
 using ZyunSoft.Identity.Service.Features.Project.RequiredProviders;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.User;
+using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
 using ZyunSoft.Identity.Service.Platform.Cryptography.Hashing;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
@@ -20,6 +21,7 @@ public sealed class ProjectManagementWorkflow(
 	UserRepository userRepository,
 	ProjectRepository projectRepository,
 	SessionRepository sessionRepository,
+	UserTotpAuthentication userTotpAuthentication,
 	ISecretHasher secretHasher)
 {
 	/// <summary>
@@ -110,6 +112,7 @@ public sealed class ProjectManagementWorkflow(
 	/// <param name="languagesToRemove">Мови перекладів для видалення.</param>
 	/// <param name="requiredProviders">Обов'язкові провайдери проєкта.</param>
 	/// <param name="authDelivery">Налаштування доставки успішної авторизації.</param>
+	/// <param name="totpCode">Код TOTP, якщо двоетапну перевірку увімкнено.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Завдання оновлення.</returns>
 	public async Task UpdateAsync(
@@ -119,12 +122,14 @@ public sealed class ProjectManagementWorkflow(
 		IReadOnlyCollection<Language> languagesToRemove,
 		ProjectRequiredProviders requiredProviders,
 		ProjectAuthDelivery authDelivery,
+		string? totpCode,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(translations);
 		ArgumentNullException.ThrowIfNull(languagesToRemove);
 
 		Project project = await GetOwnAsync(userId, projectId, cancellationToken);
+		await userTotpAuthentication.VerifyForAuthenticationAsync(userId, totpCode, cancellationToken);
 		foreach (ProjectTranslationUpdate translation in translations)
 		{
 			project.Data.SetTranslation(translation.Language, translation.Name, translation.Description);
@@ -145,14 +150,17 @@ public sealed class ProjectManagementWorkflow(
 	/// </summary>
 	/// <param name="userId">Ідентифікатор користувача.</param>
 	/// <param name="projectId">Ідентифікатор проєкта.</param>
+	/// <param name="totpCode">Код TOTP, якщо двоетапну перевірку увімкнено.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Завдання видалення.</returns>
 	public async Task DeleteAsync(
 		UserId userId,
 		ProjectId projectId,
+		string? totpCode,
 		CancellationToken cancellationToken = default)
 	{
 		_ = await GetOwnAsync(userId, projectId, cancellationToken);
+		await userTotpAuthentication.VerifyForAuthenticationAsync(userId, totpCode, cancellationToken);
 		await projectRepository.DeleteAsync(projectId, cancellationToken);
 	}
 
@@ -161,14 +169,17 @@ public sealed class ProjectManagementWorkflow(
 	/// </summary>
 	/// <param name="userId">Ідентифікатор користувача.</param>
 	/// <param name="projectId">Ідентифікатор проєкта.</param>
+	/// <param name="totpCode">Код TOTP, якщо двоетапну перевірку увімкнено.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Новий секрет проєкта.</returns>
 	public async Task<ProjectSecret> RotateSecretAsync(
 		UserId userId,
 		ProjectId projectId,
+		string? totpCode,
 		CancellationToken cancellationToken = default)
 	{
 		Project project = await GetOwnAsync(userId, projectId, cancellationToken);
+		await userTotpAuthentication.VerifyForAuthenticationAsync(userId, totpCode, cancellationToken);
 		ProjectSecret secret = ProjectSecret.NewSecret();
 		project.Data.UpdateSecretHash(new SecretHash(secretHasher.Hash(secret.Value)));
 		_ = await projectRepository.SaveAsync(project, cancellationToken);

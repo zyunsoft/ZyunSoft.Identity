@@ -49,6 +49,9 @@
   <data name="WebhookUrl" xml:space="preserve"><value>URL webhook</value></data>
   <data name="ExchangeName" xml:space="preserve"><value>Назва exchange</value></data>
   <data name="RoutingKey" xml:space="preserve"><value>Ключ маршрутизації</value></data>
+  <data name="TotpCode" xml:space="preserve"><value>Код із застосунку-автентифікатора</value></data>
+  <data name="TotpCodeInvalid" xml:space="preserve"><value>Вкажіть чинний шестизначний код із застосунку</value></data>
+  <data name="TotpConfirmationDescription" xml:space="preserve"><value>Підтвердьте цю зміну кодом із застосунку-автентифікатора</value></data>
   <data name="SaveAuthenticationConfiguration" xml:space="preserve"><value>Зберегти налаштування авторизації</value></data>
   <data name="ConfirmDeletionTitle" xml:space="preserve"><value>Видалити проєкт?</value></data>
   <data name="ConfirmDeletionDescription" xml:space="preserve"><value>Цю дію неможливо скасувати. Будуть видалені всі дані, пов'язані з проєктом</value></data>

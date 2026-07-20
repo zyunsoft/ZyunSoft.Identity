@@ -16,6 +16,8 @@ using ZyunSoft.Identity.Service.Features.Project.Exceptions;
 using ZyunSoft.Identity.Service.Features.Project.Name;
 using ZyunSoft.Identity.Service.Features.Project.RequiredProviders;
 using ZyunSoft.Identity.Service.Features.Project.Translation;
+using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
+using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
 using ZyunSoft.Identity.Service.Platform.Cryptography.Hashing;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
@@ -39,6 +41,7 @@ namespace ZyunSoft.Identity.Service.Razor.Pages.Projects;
 [Authorize(AuthenticationSchemes = AuthenticationDefaults.Scheme, Policy = AuthorizationPolicies.ManageProjects)]
 public sealed class EditModel(
 	ProjectManagementWorkflow projectManagementWorkflow,
+	UserTotpAuthentication userTotpAuthentication,
 	IStringLocalizer<ProjectsResource> localizer,
 	IOptions<AuthenticationEnvironmentOptions> authenticationOptions,
 	ISecretHasher secretHasher,
@@ -113,6 +116,21 @@ public sealed class EditModel(
 	[BindProperty]
 	public string? TestProjectSecret { get; set; }
 
+	/// <summary>Код TOTP для збереження змін проєкта.</summary>
+	[BindProperty]
+	public string? SaveTotpCode { get; set; }
+
+	/// <summary>Код TOTP для оновлення секрету проєкта.</summary>
+	[BindProperty]
+	public string? RotateSecretTotpCode { get; set; }
+
+	/// <summary>Код TOTP для видалення проєкта.</summary>
+	[BindProperty]
+	public string? DeleteTotpCode { get; set; }
+
+	/// <summary>Чи увімкнено TOTP у поточного користувача.</summary>
+	public bool HasTotp { get; private set; }
+
 	/// <summary>
 	/// Новий секрет після ротації.
 	/// </summary>
@@ -127,10 +145,11 @@ public sealed class EditModel(
 	/// <summary>
 	/// Перше повідомлення помилки поточної форми.
 	/// </summary>
-	public string? ErrorMessage => ModelState.Values
-		.SelectMany(entry => entry.Errors)
+	public string? ErrorMessage => ModelState.TryGetValue(string.Empty, out ModelStateEntry? entry)
+		? entry.Errors
 		.Select(error => error.ErrorMessage)
-		.FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
+		.FirstOrDefault(message => !string.IsNullOrWhiteSpace(message))
+		: null;
 
 	/// <summary>Чи потрібно після відповіді сервера повторно відкрити форму перевірки авторизації.</summary>
 	public bool IsAuthenticationTestOpen => ModelState.TryGetValue(nameof(TestProjectSecret), out ModelStateEntry? entry)
@@ -206,6 +225,7 @@ public sealed class EditModel(
 				languagesToRemove,
 				CreateRequiredProviders(),
 				IsServiceProject ? currentProject.Data.AuthDelivery : CreateAuthDelivery(),
+				SaveTotpCode,
 				cancellationToken);
 			SuccessMessage = localizer["ProjectSaved"].Value;
 			return RedirectToPage(new { id });
@@ -213,6 +233,12 @@ public sealed class EditModel(
 		catch (ProjectNotFoundException)
 		{
 			return NotFound();
+		}
+		catch (TotpCodeInvalidException exception)
+		{
+			ModelState.AddModelError(nameof(SaveTotpCode), ProjectErrorMessageMapper.Map(exception, localizer));
+			Project = await GetOwnProjectAsync(id, cancellationToken);
+			return Page();
 		}
 		catch (DomainException exception)
 		{
@@ -246,11 +272,18 @@ public sealed class EditModel(
 			secret = await projectManagementWorkflow.RotateSecretAsync(
 				User.GetRequiredUserId(),
 				new ProjectId(id),
+				RotateSecretTotpCode,
 				cancellationToken);
 		}
 		catch (ProjectNotFoundException)
 		{
 			return NotFound();
+		}
+		catch (TotpCodeInvalidException exception)
+		{
+			ModelState.AddModelError(nameof(RotateSecretTotpCode), ProjectErrorMessageMapper.Map(exception, localizer));
+			Project = await GetOwnProjectAsync(id, cancellationToken);
+			return Page();
 		}
 
 		TempData[nameof(NewSecret)] = secret.Value;
@@ -317,12 +350,19 @@ public sealed class EditModel(
 			await projectManagementWorkflow.DeleteAsync(
 				User.GetRequiredUserId(),
 				new ProjectId(id),
+				DeleteTotpCode,
 				cancellationToken);
 			TempData[nameof(SuccessMessage)] = localizer["ProjectDeleted"].Value;
 		}
 		catch (ProjectNotFoundException)
 		{
 			return NotFound();
+		}
+		catch (TotpCodeInvalidException exception)
+		{
+			ModelState.AddModelError(nameof(DeleteTotpCode), ProjectErrorMessageMapper.Map(exception, localizer));
+			Project = await GetOwnProjectAsync(id, cancellationToken);
+			return Page();
 		}
 
 		return RedirectToPage("Index");
@@ -362,6 +402,7 @@ public sealed class EditModel(
 			cancellationToken);
 		Project = project;
 		IsServiceProject = project.Data.ExternalId.Value == authenticationOptions.Value.ProjectExternalId;
+		HasTotp = await userTotpAuthentication.IsEnabledAsync(User.GetRequiredUserId(), cancellationToken);
 		return project;
 	}
 

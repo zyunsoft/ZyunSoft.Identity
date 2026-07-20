@@ -122,6 +122,16 @@
 		</div>
 		}
 		</div>
+		@if (Model.HasTotp)
+		{
+			<div class="ui-field border-t border-white/10 pt-5">
+				<label class="ui-label" asp-for="SaveTotpCode">@Localizer["TotpCode"]</label>
+				<p class="ui-context-text">@Localizer["TotpConfirmationDescription"]</p>
+				<input class="ui-input max-w-xs" asp-for="SaveTotpCode" inputmode="numeric" autocomplete="one-time-code"
+					maxlength="6" placeholder="123456" required />
+				<span class="text-sm text-rose-200" asp-validation-for="SaveTotpCode"></span>
+			</div>
+		}
 		<div class="ui-actions"><button class="ui-button ui-button--primary" type="submit">@Localizer["Save"]</button></div>
 	</form>
 
@@ -165,7 +175,16 @@
 					<p class="ui-value">@Localizer["Secret"]</p>
 					<p class="ui-context-text">@Localizer["RotateSecretDescription"]</p>
 				</div>
-				<form method="post" asp-page-handler="RotateSecret">
+				<form class="ui-form ui-form--roomy" method="post" asp-page-handler="RotateSecret">
+					@if (Model.HasTotp)
+					{
+						<div class="ui-field">
+							<label class="ui-label" asp-for="RotateSecretTotpCode">@Localizer["TotpCode"]</label>
+							<input class="ui-input" asp-for="RotateSecretTotpCode" inputmode="numeric" autocomplete="one-time-code"
+								maxlength="6" placeholder="123456" required />
+							<span class="text-sm text-rose-200" asp-validation-for="RotateSecretTotpCode"></span>
+						</div>
+					}
 					<button class="ui-button w-full" type="submit">@Localizer["RotateSecret"]</button>
 				</form>
 			</div>
@@ -277,7 +296,7 @@
 
 	@if (!Model.IsServiceProject)
 	{
-	<div class="ui-note ui-stack ui-stack--compact" x-data="{ deleteOpen: false }">
+	<div class="ui-note ui-stack ui-stack--compact" x-data="{ deleteOpen: @(ViewData.ModelState.ContainsKey(nameof(Model.DeleteTotpCode)) ? "true" : "false") }">
 		<div>
 			<p class="ui-value">@Localizer["DeleteProject"]</p>
 			<p class="ui-context-text">@Localizer["DeleteProjectDescription"]</p>
@@ -291,15 +310,24 @@
 			x-show="deleteOpen" x-on:keydown.escape.window="deleteOpen = false"
 			x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
 			x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
-			<div class="ui-card ui-stack ui-stack--compact w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
-				aria-labelledby="delete-project-title" x-on:click.outside="deleteOpen = false">
+			<form class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" method="post" asp-page-handler="Delete"
+				role="dialog" aria-modal="true" aria-labelledby="delete-project-title" x-on:click.outside="deleteOpen = false">
 				<h2 id="delete-project-title" class="ui-value">@Localizer["ConfirmDeletionTitle"]</h2>
 				<p class="ui-context-text">@Localizer["ConfirmDeletionDescription"]</p>
-				<form class="ui-actions" method="post" asp-page-handler="Delete">
+				@if (Model.HasTotp)
+				{
+					<div class="ui-field">
+						<label class="ui-label" asp-for="DeleteTotpCode">@Localizer["TotpCode"]</label>
+						<input class="ui-input" asp-for="DeleteTotpCode" inputmode="numeric" autocomplete="one-time-code"
+							maxlength="6" placeholder="123456" required />
+						<span class="text-sm text-rose-200" asp-validation-for="DeleteTotpCode"></span>
+					</div>
+				}
+				<div class="ui-actions">
 					<button class="ui-button" type="button" x-on:click="deleteOpen = false">@Localizer["Cancel"]</button>
 					<button class="ui-button ui-button--danger" type="submit">@Localizer["ConfirmDeletion"]</button>
-				</form>
-			</div>
+				</div>
+			</form>
 		</div>
 		</template>
 	</div>
