@@ -59,6 +59,11 @@ internal sealed class SessionPersistence(
 		WHERE id = @Id;
 		""";
 
+	private const string DeleteExpiredSql = """
+		DELETE FROM sessions
+		WHERE expires_at <= @Now;
+		""";
+
 	/// <inheritdoc />
 	public override async Task<Session?> FindByIdAsync(SessionId id, CancellationToken cancellationToken = default)
 	{
@@ -114,6 +119,12 @@ internal sealed class SessionPersistence(
 
 		await ExecuteAsync(DeleteByIdSql, new { Id = id.Value }, cancellationToken);
 		await RemoveCacheAfterCommitAsync(id.Value, cancellationToken);
+	}
+
+	/// <inheritdoc />
+	public override Task DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
+	{
+		return ExecuteAsync(DeleteExpiredSql, new { Now = now.UtcDateTime }, cancellationToken);
 	}
 
 	private async Task<SessionModel?> LoadSessionModelAsync(

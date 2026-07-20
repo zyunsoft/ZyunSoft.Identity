@@ -63,6 +63,12 @@ public abstract class SessionRepository
 	/// <returns>Завдання видалення.</returns>
 	public abstract Task DeleteAsync(SessionId id, CancellationToken cancellationToken = default);
 
+	/// <summary>Видаляє всі прострочені сесії.</summary>
+	/// <param name="now">Поточний момент часу.</param>
+	/// <param name="cancellationToken">Токен скасування операції.</param>
+	/// <returns>Завдання очищення.</returns>
+	public abstract Task DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken = default);
+
 	/// <summary>
 	/// Продовжує сесію на дефолтний термін і зберігає зміни.
 	/// </summary>

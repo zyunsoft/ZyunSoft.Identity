@@ -12,15 +12,17 @@ SERVICE_IMAGE ?= zyunsoft/identity-service:dev
 
 ifeq ($(IN_DEVCONTAINER),1)
 UP_DEPS ?=
+UPDATE_DEPS ?=
 SHELL_CMD ?= bash
 RUN_CMD ?= bash -lc
 else
 UP_DEPS ?= up
+UPDATE_DEPS ?= ensure-up
 SHELL_CMD ?= $(COMPOSE) $(COMPOSE_FILES) exec $(SERVICE) bash
 RUN_CMD ?= $(COMPOSE) $(COMPOSE_FILES) exec $(SERVICE) bash -lc
 endif
 
-.PHONY: up stop down shell inspect db-migrate client-publish service-build-image service-push-image service-remove-image service-publish
+.PHONY: up stop down ensure-up shell inspect update db-migrate client-publish service-build-image service-push-image service-remove-image service-publish
 
 watch: $(UP_DEPS)
 	$(RUN_CMD) 'cd src/ZyunSoft.Identity.Service && dotnet watch'
@@ -46,11 +48,21 @@ else
 	$(COMPOSE) $(COMPOSE_FILES) down
 endif
 
+ensure-up:
+ifeq ($(IN_DEVCONTAINER),1)
+	@:
+else
+	$(COMPOSE) $(COMPOSE_FILES) up -d $(SERVICE)
+endif
+
 shell: up
 	$(SHELL_CMD)
 
 inspect:
 	docker inspect $(CONTAINER_NAME) --format '{{ index .Config.Labels "traefik.http.routers.zyunsoft_identity_secure.rule" }}'
+
+update: $(UPDATE_DEPS)
+	$(RUN_CMD) 'dotnet tool restore --tool-manifest dotnet-tools.json && dotnet tool run dotnet-outdated -- --upgrade ZyunSoft.Identity.sln && yarn up "*"'
 
 db-migrate: $(UP_DEPS)
 	$(RUN_CMD) 'dotnet run --project src/ZyunSoft.Identity.Migrator/ZyunSoft.Identity.Migrator.csproj -- up'

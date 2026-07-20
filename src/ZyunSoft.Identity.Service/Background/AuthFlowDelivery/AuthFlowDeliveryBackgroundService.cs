@@ -1,4 +1,3 @@
-using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Delivery;
 
@@ -39,11 +38,9 @@ public sealed class AuthFlowDeliveryBackgroundService(
 		try
 		{
 			using IServiceScope scope = serviceScopeFactory.CreateScope();
-			AuthFlowRepository authFlowRepository = scope.ServiceProvider.GetRequiredService<AuthFlowRepository>();
 			AuthFlowDeliveryRepository repository = scope.ServiceProvider.GetRequiredService<AuthFlowDeliveryRepository>();
 			ProcessProjectAuthenticationDeliveryWorkflow workflow = scope.ServiceProvider.GetRequiredService<ProcessProjectAuthenticationDeliveryWorkflow>();
 			DateTimeOffset now = DateTimeOffset.UtcNow;
-			await authFlowRepository.DeleteExpiredAsync(now, cancellationToken);
 			await repository.DeleteExpiredAsync(now, cancellationToken);
 			IReadOnlyCollection<AuthFlowDeliveryRecord> deliveries = await repository.ClaimDueAsync(
 				now,
