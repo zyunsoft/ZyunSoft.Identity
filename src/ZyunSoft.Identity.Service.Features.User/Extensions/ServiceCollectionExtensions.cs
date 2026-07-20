@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 
+using ZyunSoft.Identity.Service.Features.User.AccountDeletion.Extensions;
 using ZyunSoft.Identity.Service.Features.User.NicknameReservation.Extensions;
 using ZyunSoft.Identity.Service.Features.User.Persistence.Extensions;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Extensions;
@@ -16,6 +17,7 @@ public static class ServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 		return services
+			.AddUserAccountDeletionDependencies()
 			.AddUserPersistenceDependencies()
 			.AddUserNicknameReservationDependencies()
 			.AddUserTotpDependencies();

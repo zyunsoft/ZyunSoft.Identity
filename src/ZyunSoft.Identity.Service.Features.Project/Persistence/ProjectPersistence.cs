@@ -3,6 +3,7 @@ using Dapper;
 using Npgsql;
 
 using ZyunSoft.Identity.Service.Features.Project.Translation.Persistence;
+using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 namespace ZyunSoft.Identity.Service.Features.Project.Persistence;
@@ -12,7 +13,8 @@ namespace ZyunSoft.Identity.Service.Features.Project.Persistence;
 /// </summary>
 internal sealed class ProjectPersistence(
 	NpgsqlDataSource dataSource,
-	ProjectCache projectCache) : ProjectRepository
+	ProjectCache projectCache,
+	PostgreSqlTransaction postgreSqlTransaction) : ProjectRepository
 {
 	private const string SelectByIdSql = """
 		SELECT
@@ -144,6 +146,14 @@ internal sealed class ProjectPersistence(
 		WHERE id = @Id;
 		""";
 
+	private const string HasAnyByOwnerIdSql = """
+		SELECT EXISTS (
+			SELECT 1
+			FROM projects
+			WHERE owner_id = @OwnerId
+		);
+		""";
+
 	/// <inheritdoc />
 	public override async Task<Project?> FindByIdAsync(ProjectId id, CancellationToken cancellationToken = default)
 	{
@@ -197,6 +207,31 @@ internal sealed class ProjectPersistence(
 
 		await Task.WhenAll(modelsWithTranslations.Select(model => projectCache.StoreAsync(model, cancellationToken)));
 		return [.. modelsWithTranslations.Select(ProjectMapper.ToDomain)];
+	}
+
+	/// <inheritdoc />
+	public override async Task<bool> HasAnyByOwnerIdAsync(
+		UserId ownerId,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(ownerId);
+
+		if (postgreSqlTransaction.Connection is { } transactionConnection)
+		{
+			return await transactionConnection.QuerySingleAsync<bool>(
+				new CommandDefinition(
+					HasAnyByOwnerIdSql,
+					new { OwnerId = ownerId.Value },
+					postgreSqlTransaction.Transaction,
+					cancellationToken: cancellationToken));
+		}
+
+		await using NpgsqlConnection connection = dataSource.CreateConnection();
+		return await connection.QuerySingleAsync<bool>(
+			new CommandDefinition(
+				HasAnyByOwnerIdSql,
+				new { OwnerId = ownerId.Value },
+				cancellationToken: cancellationToken));
 	}
 
 	/// <inheritdoc />

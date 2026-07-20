@@ -1,0 +1,26 @@
+@layer components {
+	.ui-footer {
+		@apply mt-8 border-t border-white/10 bg-slate-950/40;
+	}
+
+	.ui-footer-inner {
+		@apply mx-auto flex max-w-7xl flex-col gap-3 px-4 py-5 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-6;
+	}
+
+	.ui-footer-link {
+		@apply self-start text-slate-300 underline decoration-white/20 underline-offset-4 hover:text-white hover:decoration-cyan-200 sm:self-auto;
+	}
+
+	.ui-privacy-list {
+		@apply grid list-disc gap-2 pl-5 text-sm leading-6 text-slate-300 sm:text-base;
+	}
+
+	.ui-privacy-list > li {
+		text-align: justify;
+		text-align-last: left;
+	}
+
+	.ui-privacy-text {
+		@apply max-w-none text-justify;
+	}
+}

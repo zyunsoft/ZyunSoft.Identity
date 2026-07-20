@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="Title" xml:space="preserve"><value>Політика конфіденційності</value></data>
+  <data name="Heading" xml:space="preserve"><value>Політика конфіденційності</value></data>
+  <data name="Intro" xml:space="preserve"><value>Zyun ID зберігає лише дані, потрібні для створення облікового запису, безпечного входу та керування активними сесіями</value></data>
+  <data name="UpdatedAt" xml:space="preserve"><value>Останнє оновлення: 20 липня 2026 року</value></data>
+  <data name="CollectedDataTitle" xml:space="preserve"><value>Які дані ми зберігаємо</value></data>
+  <data name="CollectedDataIntro" xml:space="preserve"><value>Сервіс не запитує пароль і не зберігає зайву інформацію про Вас</value></data>
+  <data name="CollectedDataAccount" xml:space="preserve"><value>Ім’я користувача та технічні ідентифікатори облікового запису</value></data>
+  <data name="CollectedDataProviders" xml:space="preserve"><value>Назву сервісу входу та його ідентифікатор для прив’язаного Discord, Telegram або Google-акаунта</value></data>
+  <data name="CollectedDataSessions" xml:space="preserve"><value>Дані сесій: технічний ідентифікатор, хеш секрету, спосіб входу, IP-адресу та строки дії</value></data>
+  <data name="CollectedDataTotp" xml:space="preserve"><value>Захищений секрет двоетапної перевірки, лише якщо Ви самі її увімкнули</value></data>
+  <data name="CollectedDataFlows" xml:space="preserve"><value>Короткострокові дані запитів авторизації, потрібні для завершення входу</value></data>
+  <data name="UsageTitle" xml:space="preserve"><value>Для чого це потрібно</value></data>
+  <data name="UsageText" xml:space="preserve"><value>Ці дані використовуються лише для входу, створення та захисту сесій, підключення способів входу, підтвердження двоетапної перевірки й протидії зловживанням</value></data>
+  <data name="SharingTitle" xml:space="preserve"><value>Передавання даних</value></data>
+  <data name="SharingText" xml:space="preserve"><value>Ми не продаємо персональні дані. Для входу Ви взаємодієте з обраним зовнішнім сервісом. Якщо для захисту форм увімкнено Cloudflare Turnstile, Cloudflare також обробляє технічні дані перевірки. Результат авторизації може передаватися проєкту, до якого Ви входите, у межах обраного сценарію авторизації</value></data>
+  <data name="RetentionTitle" xml:space="preserve"><value>Строк зберігання</value></data>
+  <data name="RetentionText" xml:space="preserve"><value>Дані облікового запису зберігаються, доки він існує. Сесії та запити авторизації мають обмежений строк дії й автоматично очищаються. Ви можете завершити сесії в налаштуваннях у будь-який момент</value></data>
+  <data name="ControlTitle" xml:space="preserve"><value>Ваш контроль</value></data>
+  <data name="ControlText" xml:space="preserve"><value>У налаштуваннях Ви можете переглядати й завершувати сесії, керувати способами входу та двоетапною перевіркою. Обліковий запис можна видалити, якщо у Вас немає власних проєктів</value></data>
+</root>

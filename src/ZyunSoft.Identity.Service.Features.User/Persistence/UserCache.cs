@@ -82,6 +82,17 @@ internal sealed class UserCache(
 	}
 
 	/// <summary>
+	/// Видаляє користувача та всі його alias-ключі з кешу.
+	/// </summary>
+	/// <param name="id">Внутрішній ідентифікатор користувача.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Завдання видалення.</returns>
+	internal Task RemoveByIdAsync(long id, CancellationToken cancellationToken = default)
+	{
+		return RemoveModelAsync(ComposeIdKey(id), cancellationToken);
+	}
+
+	/// <summary>
 	/// Перевіряє, чи збігаються поля користувача.
 	/// </summary>
 	/// <param name="left">Модель з БД.</param>

@@ -22,4 +22,6 @@
   <data name="Sessions" xml:space="preserve"><value>Мої сесії</value></data>
   <data name="OpenNavigation" xml:space="preserve"><value>Відкрити навігацію</value></data>
   <data name="Settings" xml:space="preserve"><value>Налаштування</value></data>
+  <data name="PrivacyPolicy" xml:space="preserve"><value>Політика конфіденційності</value></data>
+  <data name="Copyright" xml:space="preserve"><value>© {0} Zyun ID</value></data>
 </root>

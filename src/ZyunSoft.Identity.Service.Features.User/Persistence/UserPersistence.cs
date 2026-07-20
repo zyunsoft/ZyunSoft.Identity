@@ -187,6 +187,11 @@ internal sealed class UserPersistence(
 		WHERE id = @Id;
 		""";
 
+	private const string DeleteByIdSql = """
+		DELETE FROM users
+		WHERE id = @Id;
+		""";
+
 	/// <inheritdoc />
 	public override async Task<User?> FindByIdAsync(UserId id, CancellationToken cancellationToken = default)
 	{
@@ -288,6 +293,26 @@ internal sealed class UserPersistence(
 		return await postgreSqlTransaction.ExecuteAsync(
 			transactionCancellationToken => SaveInTransactionAsync(data, id, transactionCancellationToken),
 			cancellationToken);
+	}
+
+	/// <inheritdoc />
+	public override async Task DeleteAsync(UserId id, CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(id);
+
+		_ = await postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
+		{
+			NpgsqlConnection connection = postgreSqlTransaction.Connection
+				?? throw new InvalidOperationException("Видалення користувача має виконуватися в PostgreSQL-транзакції.");
+			_ = await connection.ExecuteAsync(
+				new CommandDefinition(
+					DeleteByIdSql,
+					new { Id = id.Value },
+					postgreSqlTransaction.Transaction,
+					cancellationToken: transactionCancellationToken));
+			postgreSqlTransaction.RegisterPostCommit(() => userCache.RemoveByIdAsync(id.Value, CancellationToken.None));
+			return true;
+		}, cancellationToken);
 	}
 
 	private async Task<UserId> SaveInTransactionAsync(

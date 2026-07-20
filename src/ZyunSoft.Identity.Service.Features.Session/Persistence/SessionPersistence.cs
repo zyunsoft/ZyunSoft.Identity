@@ -47,6 +47,22 @@ internal sealed class SessionPersistence(
 		ORDER BY project_id, last_renewed_at DESC;
 		""";
 
+	private const string SelectByUserIdSql = """
+		SELECT
+			id AS Id,
+			user_id AS UserId,
+			project_id AS ProjectId,
+			provider AS Provider,
+			ip_address AS IpAddress,
+			secret_hash AS SecretHash,
+			created_at AS CreatedAt,
+			last_renewed_at AS LastRenewedAt,
+			expires_at AS ExpiresAt
+		FROM sessions
+		WHERE user_id = @UserId
+		ORDER BY project_id, last_renewed_at DESC;
+		""";
+
 	private const string CountActiveUsersByProjectIdsSql = """
 		SELECT
 			project_id AS ProjectId,
@@ -142,6 +158,20 @@ internal sealed class SessionPersistence(
 		IReadOnlyCollection<SessionModel> models = await LoadSessionModelsAsync(
 			SelectActiveByUserIdSql,
 			new { UserId = userId.Value, Now = DateTimeOffset.UtcNow.UtcDateTime },
+			cancellationToken);
+		return [.. models.Select(SessionMapper.ToDomain)];
+	}
+
+	/// <inheritdoc />
+	public override async Task<IReadOnlyCollection<Session>> FindByUserIdAsync(
+		UserId userId,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(userId);
+
+		IReadOnlyCollection<SessionModel> models = await LoadSessionModelsAsync(
+			SelectByUserIdSql,
+			new { UserId = userId.Value },
 			cancellationToken);
 		return [.. models.Select(SessionMapper.ToDomain)];
 	}

@@ -5,6 +5,8 @@
 @inject IStringLocalizer<SettingsResource> Localizer
 @{
 	ViewData["Title"] = Localizer["Title"];
+	var isDeleteAccountOpen = ViewData.ModelState.ContainsKey(nameof(Model.DeleteAccountNickname))
+		|| ViewData.ModelState.ContainsKey(nameof(Model.DeleteAccountTotpCode));
 }
 
 <section class="ui-card ui-stack ui-stack--roomy mx-auto w-full max-w-6xl">
@@ -149,5 +151,50 @@
 				<button class="ui-button self-start" type="submit">@Localizer["AddProvider"]</button>
 			</form>
 		}
+	</section>
+
+	<section class="ui-note ui-stack ui-stack--compact border-rose-400/30" aria-labelledby="delete-account-title"
+		x-data="{ deleteAccountOpen: @(isDeleteAccountOpen ? "true" : "false") }">
+		<div>
+			<h2 id="delete-account-title" class="ui-value">@Localizer["DeleteAccountTitle"]</h2>
+			<p class="ui-context-text">@Localizer["DeleteAccountDescription"]</p>
+		</div>
+		<button class="ui-button ui-button--danger self-start" type="button" x-on:click="deleteAccountOpen = true">
+			@Localizer["DeleteAccountButton"]
+		</button>
+
+		<template x-teleport="body">
+			<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+				x-show="deleteAccountOpen" x-on:keydown.escape.window="deleteAccountOpen = false"
+				x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+				x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+				<form class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" method="post" asp-page-handler="DeleteAccount"
+					role="dialog" aria-modal="true" aria-labelledby="delete-account-modal-title" x-on:click.outside="deleteAccountOpen = false">
+					<div class="ui-hero">
+						<h2 id="delete-account-modal-title" class="ui-hero-title">@Localizer["DeleteAccountModalTitle"]</h2>
+						<p class="ui-context-text">@Localizer["DeleteAccountWarning"]</p>
+					</div>
+					<div class="ui-field">
+						<label class="ui-label" asp-for="DeleteAccountNickname">@Localizer["DeleteAccountNickname"]</label>
+						<p class="ui-context-text">@Localizer["DeleteAccountNicknameDescription", Model.Nickname]</p>
+						<input class="ui-input" asp-for="DeleteAccountNickname" autocomplete="username" placeholder="@Model.Nickname" required />
+						<span class="text-sm text-rose-200" asp-validation-for="DeleteAccountNickname"></span>
+					</div>
+					@if (Model.HasTotp)
+					{
+						<div class="ui-field">
+							<label class="ui-label" asp-for="DeleteAccountTotpCode">@Localizer["TotpCode"]</label>
+							<input class="ui-input max-w-xs" asp-for="DeleteAccountTotpCode" inputmode="numeric" autocomplete="one-time-code"
+								maxlength="6" placeholder="123456" required />
+							<span class="text-sm text-rose-200" asp-validation-for="DeleteAccountTotpCode"></span>
+						</div>
+					}
+					<div class="ui-actions">
+						<button class="ui-button" type="button" x-on:click="deleteAccountOpen = false">@Localizer["Cancel"]</button>
+						<button class="ui-button ui-button--danger" type="submit">@Localizer["DeleteAccountButton"]</button>
+					</div>
+				</form>
+			</div>
+		</template>
 	</section>
 </section>

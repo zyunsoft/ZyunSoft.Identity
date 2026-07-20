@@ -69,6 +69,16 @@ public abstract class ProjectRepository
 		CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Перевіряє, чи має користувач хоча б один власний проєкт.
+	/// </summary>
+	/// <param name="ownerId">Ідентифікатор власника.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns><see langword="true"/>, якщо власний проєкт існує.</returns>
+	public abstract Task<bool> HasAnyByOwnerIdAsync(
+		UserId ownerId,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Зберігає агрегат проєкта.
 	/// </summary>
 	/// <param name="project">Агрегат проєкта.</param>

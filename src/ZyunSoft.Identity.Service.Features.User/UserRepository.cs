@@ -151,4 +151,12 @@ public abstract class UserRepository
 		UserData data,
 		UserId? id = null,
 		CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Видаляє користувача за внутрішнім ідентифікатором.
+	/// </summary>
+	/// <param name="id">Ідентифікатор користувача.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Завдання видалення.</returns>
+	public abstract Task DeleteAsync(UserId id, CancellationToken cancellationToken = default);
 }

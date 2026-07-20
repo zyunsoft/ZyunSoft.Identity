@@ -5,6 +5,7 @@
 @import "./components/layout/block.css";
 @import "./components/layout/header.css";
 @import "./components/layout/context.css";
+@import "./components/layout/footer.css";
 @import "./components/layout/badge.css";
 @import "./components/layout/hero.css";
 @import "./components/controls/button.css";

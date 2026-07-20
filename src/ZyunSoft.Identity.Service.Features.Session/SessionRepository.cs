@@ -42,6 +42,16 @@ public abstract class SessionRepository
 		CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Повертає всі сесії користувача, зокрема прострочені.
+	/// </summary>
+	/// <param name="userId">Ідентифікатор користувача.</param>
+	/// <param name="cancellationToken">Токен скасування операції.</param>
+	/// <returns>Усі сесії користувача.</returns>
+	public abstract Task<IReadOnlyCollection<Session>> FindByUserIdAsync(
+		UserId userId,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Перевіряє наявність хоча б однієї активної сесії користувача в проєкті.
 	/// </summary>
 	/// <param name="userId">Ідентифікатор користувача.</param>

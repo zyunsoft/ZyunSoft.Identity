@@ -6,9 +6,11 @@ using Microsoft.Extensions.Options;
 
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.User;
+using ZyunSoft.Identity.Service.Features.User.AccountDeletion.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
+using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
 using ZyunSoft.Identity.Service.Razor.Mapping;
@@ -20,6 +22,7 @@ using ZyunSoft.Identity.Service.Razor.Services.ExternalAuthentication;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Provider;
+using ZyunSoft.Identity.Service.Workflows.UserAccountManagement;
 using ZyunSoft.Identity.Service.Workflows.UserProviderManagement;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
@@ -40,12 +43,18 @@ public sealed class IndexModel(
 	ClientIpAddressService clientIpAddressService,
 	AuthFlowBrowserContext authFlowBrowserContext,
 	ExternalAuthenticationProviders externalAuthenticationProviders,
+	DeleteUserAccountWorkflow deleteUserAccountWorkflow,
 	IStringLocalizer<SettingsResource> localizer) : PageModel
 {
 	/// <summary>
 	/// Чи увімкнено TOTP для поточного користувача.
 	/// </summary>
 	public bool HasTotp { get; private set; }
+
+	/// <summary>
+	/// Ім'я поточного користувача.
+	/// </summary>
+	public string Nickname { get; private set; } = string.Empty;
 
 	/// <summary>
 	/// Підключені способи входу користувача.
@@ -73,6 +82,18 @@ public sealed class IndexModel(
 	/// </summary>
 	[BindProperty]
 	public string? TotpCode { get; set; }
+
+	/// <summary>
+	/// Ім'я користувача для підтвердження видалення облікового запису.
+	/// </summary>
+	[BindProperty]
+	public string? DeleteAccountNickname { get; set; }
+
+	/// <summary>
+	/// Код TOTP для підтвердження видалення облікового запису.
+	/// </summary>
+	[BindProperty]
+	public string? DeleteAccountTotpCode { get; set; }
 
 	/// <summary>
 	/// Одноразове повідомлення про успішну дію.
@@ -228,10 +249,51 @@ public sealed class IndexModel(
 		return Page();
 	}
 
+	/// <summary>
+	/// Видаляє поточний обліковий запис після підтвердження іменем та, за потреби, TOTP-кодом.
+	/// </summary>
+	/// <param name="cancellationToken">Токен скасування операції.</param>
+	/// <returns>Перенаправлення на сторінку авторизації або сторінка з помилкою.</returns>
+	public async Task<IActionResult> OnPostDeleteAccountAsync(CancellationToken cancellationToken)
+	{
+		try
+		{
+			await deleteUserAccountWorkflow.ExecuteAsync(
+				User.GetRequiredUserId(),
+				DeleteAccountNickname,
+				DeleteAccountTotpCode,
+				cancellationToken);
+			DeleteSessionCookie();
+			return RedirectToPage("/Auth/Index");
+		}
+		catch (UserDeletionConfirmationInvalidException exception)
+		{
+			ModelState.AddModelError(
+				nameof(DeleteAccountNickname),
+				UserAccountDeletionErrorMessageMapper.Map(exception, localizer));
+		}
+		catch (UserOwnsProjectsException exception)
+		{
+			ModelState.AddModelError(
+				nameof(DeleteAccountNickname),
+				UserAccountDeletionErrorMessageMapper.Map(exception, localizer));
+		}
+		catch (TotpCodeInvalidException exception)
+		{
+			ModelState.AddModelError(
+				nameof(DeleteAccountTotpCode),
+				UserAccountDeletionErrorMessageMapper.Map(exception, localizer));
+		}
+
+		await LoadAsync(cancellationToken);
+		return Page();
+	}
+
 	private async Task LoadAsync(CancellationToken cancellationToken)
 	{
 		User user = await userRepository.GetByIdAsync(User.GetRequiredUserId(), cancellationToken);
 		HasTotp = user.Data.HasTotp;
+		Nickname = user.Data.Nickname.Value;
 		ExternalAccounts = user.Data.ExternalAccounts;
 		Provider connectedProviders = user.Data.ToProviderMask();
 		CanAddProvider = GetSupportedProviders().Any(provider =>
@@ -262,5 +324,19 @@ public sealed class IndexModel(
 	private static IReadOnlyCollection<Provider> GetSupportedProviders()
 	{
 		return [Provider.Discord, Provider.Telegram, Provider.Google];
+	}
+
+	private void DeleteSessionCookie()
+	{
+		CookieOptions options = new()
+		{
+			HttpOnly = true,
+			IsEssential = true,
+			Path = "/",
+			SameSite = SameSiteMode.Lax,
+			Secure = true
+		};
+
+		Response.Cookies.Delete(AuthenticationCookieNames.Session, options);
 	}
 }
