@@ -28,7 +28,13 @@ internal static class ServiceCollectionExtensions
 				options.ClientSecret = configuration[ClientSecretKey];
 			});
 
-		_ = services.AddHttpClient("TelegramExternalAuthentication");
+		_ = services.AddHttpClient("TelegramExternalAuthentication")
+			.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+			{
+				AutomaticDecompression = System.Net.DecompressionMethods.GZip
+					| System.Net.DecompressionMethods.Deflate
+					| System.Net.DecompressionMethods.Brotli
+			});
 		_ = services.AddSingleton<TelegramExternalAuthenticationProvider>();
 		_ = services.AddSingleton<ExternalAuthenticationProvider>(serviceProvider =>
 			serviceProvider.GetRequiredService<TelegramExternalAuthenticationProvider>());
