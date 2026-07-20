@@ -11,7 +11,7 @@ namespace ZyunSoft.Identity.Service.Features.AuthFlow.Persistence;
 internal sealed class AuthFlowPersistence(
 	NpgsqlDataSource dataSource,
 	AuthFlowCache cache,
-	PostgreSqlTransaction postgreSqlTransaction) : AuthFlowRepository
+	PostgreSqlTransaction transaction) : AuthFlowRepository
 {
 	private const string SelectByIdSql = """
 		SELECT
@@ -88,7 +88,7 @@ internal sealed class AuthFlowPersistence(
 	public override async Task<AuthFlow?> FindByIdForUpdateAsync(AuthFlowId id, CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(id);
-		if (postgreSqlTransaction.Transaction is null)
+		if (transaction.Transaction is null)
 		{
 			throw new InvalidOperationException("Блокування AuthFlow потребує PostgreSQL-транзакції.");
 		}
@@ -131,10 +131,10 @@ internal sealed class AuthFlowPersistence(
 
 	private async Task<AuthFlowDataModel?> QueryAsync(string sql, Guid id, CancellationToken cancellationToken)
 	{
-		if (postgreSqlTransaction.Connection is { } transactionConnection)
+		if (transaction.Connection is { } transactionConnection)
 		{
 			return await transactionConnection.QuerySingleOrDefaultAsync<AuthFlowDataModel>(
-				new CommandDefinition(sql, new { Id = id }, postgreSqlTransaction.Transaction, cancellationToken: cancellationToken));
+				new CommandDefinition(sql, new { Id = id }, transaction.Transaction, cancellationToken: cancellationToken));
 		}
 
 		await using NpgsqlConnection databaseConnection = dataSource.CreateConnection();
@@ -144,10 +144,10 @@ internal sealed class AuthFlowPersistence(
 
 	private async Task ExecuteAsync(string sql, object parameters, CancellationToken cancellationToken)
 	{
-		if (postgreSqlTransaction.Connection is { } transactionConnection)
+		if (transaction.Connection is { } transactionConnection)
 		{
 			_ = await transactionConnection.ExecuteAsync(
-				new CommandDefinition(sql, parameters, postgreSqlTransaction.Transaction, cancellationToken: cancellationToken));
+				new CommandDefinition(sql, parameters, transaction.Transaction, cancellationToken: cancellationToken));
 			return;
 		}
 
@@ -157,23 +157,23 @@ internal sealed class AuthFlowPersistence(
 
 	private Task StoreCacheAfterCommitAsync(AuthFlowModel model, CancellationToken cancellationToken)
 	{
-		if (postgreSqlTransaction.Transaction is null)
+		if (transaction.Transaction is null)
 		{
 			return StoreCacheAsync(model, cancellationToken);
 		}
 
-		postgreSqlTransaction.RegisterPostCommit(() => StoreCacheAsync(model, CancellationToken.None));
+		transaction.RegisterPostCommit(() => StoreCacheAsync(model, CancellationToken.None));
 		return Task.CompletedTask;
 	}
 
 	private Task RemoveCacheAfterCommitAsync(Guid id, CancellationToken cancellationToken)
 	{
-		if (postgreSqlTransaction.Transaction is null)
+		if (transaction.Transaction is null)
 		{
 			return cache.RemoveByIdAsync(id, cancellationToken);
 		}
 
-		postgreSqlTransaction.RegisterPostCommit(() => cache.RemoveByIdAsync(id, CancellationToken.None));
+		transaction.RegisterPostCommit(() => cache.RemoveByIdAsync(id, CancellationToken.None));
 		return Task.CompletedTask;
 	}
 

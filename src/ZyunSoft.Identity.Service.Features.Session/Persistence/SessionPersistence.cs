@@ -12,7 +12,7 @@ namespace ZyunSoft.Identity.Service.Features.Session.Persistence;
 internal sealed class SessionPersistence(
 	NpgsqlDataSource dataSource,
 	SessionCache sessionCache,
-	PostgreSqlTransaction postgreSqlTransaction) : SessionRepository
+	PostgreSqlTransaction transaction) : SessionRepository
 {
 	private const string SelectByIdSql = """
 		SELECT
@@ -121,10 +121,10 @@ internal sealed class SessionPersistence(
 		object parameters,
 		CancellationToken cancellationToken)
 	{
-		if (postgreSqlTransaction.Connection is { } transactionConnection)
+		if (transaction.Connection is { } transactionConnection)
 		{
 			return await transactionConnection.QuerySingleOrDefaultAsync<SessionModel>(
-				new CommandDefinition(sql, parameters, postgreSqlTransaction.Transaction, cancellationToken: cancellationToken));
+				new CommandDefinition(sql, parameters, transaction.Transaction, cancellationToken: cancellationToken));
 		}
 
 		await using NpgsqlConnection databaseConnection = dataSource.CreateConnection();
@@ -152,10 +152,10 @@ internal sealed class SessionPersistence(
 
 	private async Task ExecuteAsync(string sql, object parameters, CancellationToken cancellationToken)
 	{
-		if (postgreSqlTransaction.Connection is { } transactionConnection)
+		if (transaction.Connection is { } transactionConnection)
 		{
 			_ = await transactionConnection.ExecuteAsync(
-				new CommandDefinition(sql, parameters, postgreSqlTransaction.Transaction, cancellationToken: cancellationToken));
+				new CommandDefinition(sql, parameters, transaction.Transaction, cancellationToken: cancellationToken));
 			return;
 		}
 
@@ -165,23 +165,23 @@ internal sealed class SessionPersistence(
 
 	private Task StoreCacheAfterCommitAsync(SessionModel model, CancellationToken cancellationToken)
 	{
-		if (postgreSqlTransaction.Transaction is null)
+		if (transaction.Transaction is null)
 		{
 			return sessionCache.StoreAsync(model, cancellationToken);
 		}
 
-		postgreSqlTransaction.RegisterPostCommit(() => sessionCache.StoreAsync(model, CancellationToken.None));
+		transaction.RegisterPostCommit(() => sessionCache.StoreAsync(model, CancellationToken.None));
 		return Task.CompletedTask;
 	}
 
 	private Task RemoveCacheAfterCommitAsync(Guid id, CancellationToken cancellationToken)
 	{
-		if (postgreSqlTransaction.Transaction is null)
+		if (transaction.Transaction is null)
 		{
 			return sessionCache.RemoveByIdAsync(id, cancellationToken);
 		}
 
-		postgreSqlTransaction.RegisterPostCommit(() => sessionCache.RemoveByIdAsync(id, CancellationToken.None));
+		transaction.RegisterPostCommit(() => sessionCache.RemoveByIdAsync(id, CancellationToken.None));
 		return Task.CompletedTask;
 	}
 }

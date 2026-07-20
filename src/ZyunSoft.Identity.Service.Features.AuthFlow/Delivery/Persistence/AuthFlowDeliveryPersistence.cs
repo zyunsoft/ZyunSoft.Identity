@@ -8,7 +8,7 @@ namespace ZyunSoft.Identity.Service.Features.AuthFlow.Delivery.Persistence;
 
 internal sealed class AuthFlowDeliveryPersistence(
 	NpgsqlDataSource dataSource,
-	PostgreSqlTransaction postgreSqlTransaction) : AuthFlowDeliveryRepository
+	PostgreSqlTransaction transaction) : AuthFlowDeliveryRepository
 {
 	public override async Task EnqueueAsync(AuthFlowDelivery delivery, CancellationToken cancellationToken = default)
 	{
@@ -94,10 +94,10 @@ internal sealed class AuthFlowDeliveryPersistence(
 
 	private async Task ExecuteAsync(string sql, object parameters, CancellationToken cancellationToken)
 	{
-		if (postgreSqlTransaction.Connection is { } transactionConnection)
+		if (transaction.Connection is { } transactionConnection)
 		{
 			_ = await transactionConnection.ExecuteAsync(
-				new CommandDefinition(sql, parameters, postgreSqlTransaction.Transaction, cancellationToken: cancellationToken));
+				new CommandDefinition(sql, parameters, transaction.Transaction, cancellationToken: cancellationToken));
 			return;
 		}
 

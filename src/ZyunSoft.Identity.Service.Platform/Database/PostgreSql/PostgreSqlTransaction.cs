@@ -9,17 +9,17 @@ public sealed class PostgreSqlTransaction(
 	NpgsqlDataSource dataSource,
 	ILogger<PostgreSqlTransaction> logger)
 {
-	private static readonly AsyncLocal<TransactionState?> CurrentState = new();
+	private readonly AsyncLocal<TransactionState?> currentState = new();
 	private static readonly Action<ILogger, Exception?> PostCommitActionFailed = LoggerMessage.Define(
 		LogLevel.Warning,
 		new EventId(1, nameof(PostCommitActionFailed)),
 		"Не вдалося виконати дію після успішного commit PostgreSQL-транзакції.");
 
 	/// <summary>Поточне з'єднання транзакції або null поза транзакцією.</summary>
-	public NpgsqlConnection? Connection => CurrentState.Value?.Connection;
+	public NpgsqlConnection? Connection => currentState.Value?.Connection;
 
 	/// <summary>Поточна транзакція або null поза транзакцією.</summary>
-	public NpgsqlTransaction? Transaction => CurrentState.Value?.Transaction;
+	public NpgsqlTransaction? Transaction => currentState.Value?.Transaction;
 
 	/// <summary>Виконує операцію та фіксує всі її зміни як одну транзакцію.</summary>
 	/// <param name="operation">Операція, що виконується в транзакції.</param>
@@ -30,7 +30,7 @@ public sealed class PostgreSqlTransaction(
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(operation);
-		if (CurrentState.Value is not null)
+		if (currentState.Value is not null)
 		{
 			return await operation(cancellationToken);
 		}
@@ -38,7 +38,7 @@ public sealed class PostgreSqlTransaction(
 		await using NpgsqlConnection connection = await dataSource.OpenConnectionAsync(cancellationToken);
 		await using NpgsqlTransaction transaction = await connection.BeginTransactionAsync(cancellationToken);
 		TransactionState state = new(connection, transaction);
-		CurrentState.Value = state;
+		currentState.Value = state;
 		TResult result;
 		try
 		{
@@ -52,7 +52,7 @@ public sealed class PostgreSqlTransaction(
 		}
 		finally
 		{
-			CurrentState.Value = null;
+			currentState.Value = null;
 		}
 
 		foreach (Func<Task> action in state.PostCommitActions)
@@ -75,7 +75,7 @@ public sealed class PostgreSqlTransaction(
 	public void RegisterPostCommit(Func<Task> action)
 	{
 		ArgumentNullException.ThrowIfNull(action);
-		TransactionState state = CurrentState.Value
+		TransactionState state = currentState.Value
 			?? throw new InvalidOperationException("Дію після commit можна реєструвати лише в PostgreSQL-транзакції.");
 		state.PostCommitActions.Add(action);
 	}
