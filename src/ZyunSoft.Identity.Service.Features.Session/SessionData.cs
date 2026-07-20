@@ -36,6 +36,11 @@ public sealed class SessionData
 	public DateTimeOffset CreatedAt { get; }
 
 	/// <summary>
+	/// Час останнього продовження сесії.
+	/// </summary>
+	public DateTimeOffset LastRenewedAt { get; internal set; }
+
+	/// <summary>
 	/// Дата, до якої сесія активна.
 	/// </summary>
 	public DateTimeOffset ExpiresAt { get; internal set; }
@@ -46,13 +51,14 @@ public sealed class SessionData
 		Provider provider,
 		SecretHash secretHash,
 		DateTimeOffset createdAt,
+		DateTimeOffset lastRenewedAt,
 		DateTimeOffset expiresAt)
 	{
 		ArgumentNullException.ThrowIfNull(userId);
 		ArgumentNullException.ThrowIfNull(projectId);
 		ArgumentNullException.ThrowIfNull(secretHash);
 
-		if (expiresAt <= createdAt)
+		if (lastRenewedAt < createdAt || expiresAt <= lastRenewedAt)
 		{
 			throw new SessionExpiresAtInvalidException();
 		}
@@ -62,6 +68,7 @@ public sealed class SessionData
 		Provider = provider;
 		SecretHash = secretHash;
 		CreatedAt = createdAt;
+		LastRenewedAt = lastRenewedAt;
 		ExpiresAt = expiresAt;
 	}
 }

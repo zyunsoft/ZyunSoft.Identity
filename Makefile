@@ -22,10 +22,13 @@ SHELL_CMD ?= $(COMPOSE) $(COMPOSE_FILES) exec $(SERVICE) bash
 RUN_CMD ?= $(COMPOSE) $(COMPOSE_FILES) exec $(SERVICE) bash -lc
 endif
 
-.PHONY: up stop down ensure-up shell inspect update db-migrate client-publish service-build-image service-push-image service-remove-image service-publish
+.PHONY: up stop down ensure-up shell inspect watch-kill update db-migrate client-publish service-build-image service-push-image service-remove-image service-publish
 
 watch: $(UP_DEPS)
 	$(RUN_CMD) 'cd src/ZyunSoft.Identity.Service && dotnet watch'
+
+watch-kill: $(UPDATE_DEPS)
+	$(RUN_CMD) 'for group in $$(ps -C dotnet -o pgid=,args= | sed -n -E "s/^[[:space:]]*([0-9]+)[[:space:]]+dotnet watch$$/\\1/p" | sort -u); do kill -KILL -- "-$$group"; done'
 
 up: stop
 ifeq ($(IN_DEVCONTAINER),1)

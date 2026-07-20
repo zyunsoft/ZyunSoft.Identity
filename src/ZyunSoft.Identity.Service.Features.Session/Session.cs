@@ -45,7 +45,7 @@ public sealed class Session
 
 		return new Session(
 			SessionId.NewId(),
-			new SessionData(userId, projectId, provider, secretHash, actualCreatedAt, actualExpiresAt));
+			new SessionData(userId, projectId, provider, secretHash, actualCreatedAt, actualCreatedAt, actualExpiresAt));
 	}
 
 	/// <summary>
@@ -67,16 +67,37 @@ public sealed class Session
 			&& Data.SecretHash.Matches(secretHash);
 	}
 
+	/// <summary>Визначає, чи потрібно продовжити активну сесію.</summary>
+	/// <param name="now">Поточний момент часу.</param>
+	/// <param name="renewBeforeExpiration">Період до завершення, у якому дозволене продовження.</param>
+	/// <param name="minimumRenewInterval">Мінімальна пауза між продовженнями.</param>
+	/// <returns>Чи потрібно продовжити сесію.</returns>
+	public bool ShouldRenew(
+		DateTimeOffset now,
+		TimeSpan renewBeforeExpiration,
+		TimeSpan minimumRenewInterval)
+	{
+		if (renewBeforeExpiration <= TimeSpan.Zero || minimumRenewInterval < TimeSpan.Zero)
+		{
+			throw new ArgumentOutOfRangeException(nameof(renewBeforeExpiration));
+		}
+
+		return IsActive(now)
+			&& Data.ExpiresAt - now <= renewBeforeExpiration
+			&& now - Data.LastRenewedAt >= minimumRenewInterval;
+	}
+
 	/// <summary>
 	/// Оновлює термін дії сесії.
 	/// </summary>
-	public void Renew(DateTimeOffset expiresAt)
+	public void Renew(DateTimeOffset expiresAt, DateTimeOffset renewedAt)
 	{
-		if (expiresAt <= Data.CreatedAt)
+		if (renewedAt < Data.CreatedAt || expiresAt <= renewedAt)
 		{
 			throw new SessionExpiresAtInvalidException();
 		}
 
+		Data.LastRenewedAt = renewedAt;
 		Data.ExpiresAt = expiresAt;
 	}
 
@@ -85,6 +106,7 @@ public sealed class Session
 	/// </summary>
 	public void Renew()
 	{
-		Renew(DateTimeOffset.UtcNow.AddMonths(1));
+		DateTimeOffset now = DateTimeOffset.UtcNow;
+		Renew(now.AddMonths(1), now);
 	}
 }

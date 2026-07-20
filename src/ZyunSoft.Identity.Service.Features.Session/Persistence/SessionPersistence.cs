@@ -22,6 +22,7 @@ internal sealed class SessionPersistence(
 			provider AS Provider,
 			secret_hash AS SecretHash,
 			created_at AS CreatedAt,
+			last_renewed_at AS LastRenewedAt,
 			expires_at AS ExpiresAt
 		FROM sessions
 		WHERE id = @Id;
@@ -35,6 +36,7 @@ internal sealed class SessionPersistence(
 			provider,
 			secret_hash,
 			created_at,
+			last_renewed_at,
 			expires_at
 		)
 		VALUES (
@@ -44,6 +46,7 @@ internal sealed class SessionPersistence(
 			@Provider,
 			@SecretHash,
 			@CreatedAt,
+			@LastRenewedAt,
 			@ExpiresAt
 		)
 		ON CONFLICT (id) DO UPDATE SET
@@ -51,6 +54,7 @@ internal sealed class SessionPersistence(
 			project_id = EXCLUDED.project_id,
 			provider = EXCLUDED.provider,
 			secret_hash = EXCLUDED.secret_hash,
+			last_renewed_at = EXCLUDED.last_renewed_at,
 			expires_at = EXCLUDED.expires_at;
 		""";
 

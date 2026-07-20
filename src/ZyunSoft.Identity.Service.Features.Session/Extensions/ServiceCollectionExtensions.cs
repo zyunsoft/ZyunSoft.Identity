@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using ZyunSoft.Identity.Service.Features.Session.Logout.Extensions;
 using ZyunSoft.Identity.Service.Features.Session.Persistence.Extensions;
+using ZyunSoft.Identity.Service.Features.Session.Renewal.Extensions;
 
 namespace ZyunSoft.Identity.Service.Features.Session.Extensions;
 
@@ -17,6 +18,7 @@ public static class ServiceCollectionExtensions
 
 		return services
 			.AddSessionPersistenceDependencies()
-			.AddSessionLogoutDependencies();
+			.AddSessionLogoutDependencies()
+			.AddSessionRenewalDependencies();
 	}
 }

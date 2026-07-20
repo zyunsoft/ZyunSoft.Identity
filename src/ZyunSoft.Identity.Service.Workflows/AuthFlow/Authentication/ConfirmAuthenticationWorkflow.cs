@@ -9,6 +9,7 @@ using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
+using SessionAggregate = ZyunSoft.Identity.Service.Features.Session.Session;
 
 namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 
@@ -49,7 +50,7 @@ public sealed class ConfirmAuthenticationWorkflow(
 			ProviderIdentity providerIdentity = step.ProviderIdentity;
 
 			var secret = AuthFlowSecret.NewSecret().Value;
-			Session session = Session.Create(
+			SessionAggregate session = SessionAggregate.Create(
 				userId,
 				flow.ProjectId,
 				providerIdentity.Provider,

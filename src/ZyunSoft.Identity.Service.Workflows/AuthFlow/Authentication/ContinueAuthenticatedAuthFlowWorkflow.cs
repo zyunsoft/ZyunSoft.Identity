@@ -8,6 +8,7 @@ using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
+using SessionAggregate = ZyunSoft.Identity.Service.Features.Session.Session;
 
 namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 
@@ -46,7 +47,7 @@ public sealed class ContinueAuthenticatedAuthFlowWorkflow(
 			throw new AuthFlowInvalidTransitionException();
 		}
 
-		Session session = await sessionRepository.GetByIdAsync(sessionId, cancellationToken);
+		SessionAggregate session = await sessionRepository.GetByIdAsync(sessionId, cancellationToken);
 		User user = await userRepository.GetByIdAsync(session.Data.UserId, cancellationToken);
 		ProviderIdentity providerIdentity = user.Data.ExternalAccounts
 			.FirstOrDefault(account => account.ProviderIdentity.Provider == session.Data.Provider)

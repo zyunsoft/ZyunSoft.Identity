@@ -25,6 +25,7 @@ public sealed class CreateSessions : Migration
 			.WithColumn("provider").AsInt64().NotNullable()
 			.WithColumn("secret_hash").AsString(int.MaxValue).NotNullable()
 			.WithColumn("created_at").AsDateTimeOffset().NotNullable()
+			.WithColumn("last_renewed_at").AsDateTimeOffset().NotNullable()
 			.WithColumn("expires_at").AsDateTimeOffset().NotNullable();
 
 		_ = Create.ForeignKey("fk_sessions_users")

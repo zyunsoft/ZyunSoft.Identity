@@ -12,6 +12,7 @@ using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
+using SessionAggregate = ZyunSoft.Identity.Service.Features.Session.Session;
 
 namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 
@@ -63,7 +64,11 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 			if (!hasExistingIdentitySession)
 			{
 				var secret = AuthFlowSecret.NewSecret().Value;
-				Session session = Session.Create(userId, identityProjectId, providerIdentity.Provider, new SecretHash(secretHasher.Hash(secret)));
+				SessionAggregate session = SessionAggregate.Create(
+					userId,
+					identityProjectId,
+					providerIdentity.Provider,
+					new SecretHash(secretHasher.Hash(secret)));
 				_ = await sessionRepository.SaveAsync(session, transactionCancellationToken);
 				createdSession = new IdentitySessionCredentials(session.Id, secret);
 			}

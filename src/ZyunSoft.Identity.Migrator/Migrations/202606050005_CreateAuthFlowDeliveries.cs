@@ -5,7 +5,7 @@ using ZyunSoft.Identity.Migrator.Constants;
 namespace ZyunSoft.Identity.Migrator.Migrations;
 
 /// <summary>Створює outbox доставки підтверджених auth flow.</summary>
-[Migration(202606050004)]
+[Migration(202606050005)]
 public sealed class CreateAuthFlowDeliveries : Migration
 {
 	/// <inheritdoc />
@@ -24,6 +24,10 @@ public sealed class CreateAuthFlowDeliveries : Migration
 			.WithColumn("expires_at").AsDateTimeOffset().NotNullable()
 			.WithColumn("last_error").AsString(int.MaxValue).Nullable();
 
+		_ = Create.ForeignKey("fk_auth_flow_deliveries_auth_flows")
+			.FromTable(DatabaseTableNames.AuthFlowDeliveries).ForeignColumn("flow_id")
+			.ToTable(DatabaseTableNames.AuthFlows).PrimaryColumn("id")
+			.OnDelete(System.Data.Rule.Cascade);
 		_ = Create.ForeignKey("fk_auth_flow_deliveries_projects")
 			.FromTable(DatabaseTableNames.AuthFlowDeliveries).ForeignColumn("project_id")
 			.ToTable(DatabaseTableNames.Projects).PrimaryColumn("id")

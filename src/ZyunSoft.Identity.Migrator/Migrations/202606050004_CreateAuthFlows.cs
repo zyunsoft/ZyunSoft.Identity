@@ -5,7 +5,7 @@ using ZyunSoft.Identity.Migrator.Constants;
 namespace ZyunSoft.Identity.Migrator.Migrations;
 
 /// <summary>Створює надійне сховище auth flow.</summary>
-[Migration(202606050005)]
+[Migration(202606050004)]
 public sealed class CreateAuthFlows : Migration
 {
 	/// <inheritdoc />

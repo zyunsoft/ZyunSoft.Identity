@@ -36,6 +36,11 @@ internal sealed record SessionModel
 	public DateTimeOffset CreatedAt { get; init; }
 
 	/// <summary>
+	/// Час останнього продовження сесії.
+	/// </summary>
+	public DateTimeOffset LastRenewedAt { get; init; }
+
+	/// <summary>
 	/// Дата завершення дії сесії.
 	/// </summary>
 	public DateTimeOffset ExpiresAt { get; init; }

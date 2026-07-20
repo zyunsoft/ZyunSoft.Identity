@@ -17,6 +17,9 @@ internal static class SessionMapper
 	internal static Session ToDomain(SessionModel model)
 	{
 		ArgumentNullException.ThrowIfNull(model);
+		DateTimeOffset lastRenewedAt = model.LastRenewedAt < model.CreatedAt
+			? model.CreatedAt
+			: model.LastRenewedAt;
 
 		return new Session(
 			new SessionId(model.Id),
@@ -26,6 +29,7 @@ internal static class SessionMapper
 				(Provider)model.Provider,
 				new SecretHash(model.SecretHash),
 				model.CreatedAt,
+				lastRenewedAt,
 				model.ExpiresAt));
 	}
 
@@ -47,6 +51,7 @@ internal static class SessionMapper
 			Provider = (long)data.Provider,
 			SecretHash = data.SecretHash.Value,
 			CreatedAt = data.CreatedAt,
+			LastRenewedAt = data.LastRenewedAt,
 			ExpiresAt = data.ExpiresAt
 		};
 	}
