@@ -68,7 +68,7 @@ public sealed class SessionManagementWorkflow(
 			throw new SessionNotFoundException();
 		}
 
-		await sessionRepository.DeleteAsync(sessionId, cancellationToken);
+		await sessionRepository.DeleteAsync(session.Id, cancellationToken);
 	}
 
 	/// <summary>

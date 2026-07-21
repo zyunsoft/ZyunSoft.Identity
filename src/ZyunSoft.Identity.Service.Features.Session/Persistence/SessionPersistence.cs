@@ -2,6 +2,7 @@ using Dapper;
 
 using Npgsql;
 
+using ZyunSoft.Identity.Service.Features.Session.Delivery;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
@@ -13,6 +14,7 @@ namespace ZyunSoft.Identity.Service.Features.Session.Persistence;
 internal sealed class SessionPersistence(
 	NpgsqlDataSource dataSource,
 	SessionCache sessionCache,
+	SessionTerminationDeliveryRepository terminationDeliveryRepository,
 	PostgreSqlTransaction transaction) : SessionRepository
 {
 	private const string SelectByIdSql = """
@@ -121,8 +123,12 @@ internal sealed class SessionPersistence(
 		WHERE id = @Id;
 		""";
 
-	private const string DeleteExpiredSql = """
-		DELETE FROM sessions
+	private const string SelectExpiredSql = """
+		SELECT
+			id AS Id, user_id AS UserId, project_id AS ProjectId, provider AS Provider,
+			ip_address AS IpAddress, secret_hash AS SecretHash, created_at AS CreatedAt,
+			last_renewed_at AS LastRenewedAt, expires_at AS ExpiresAt
+		FROM sessions
 		WHERE expires_at <= @Now;
 		""";
 
@@ -242,14 +248,42 @@ internal sealed class SessionPersistence(
 	{
 		ArgumentNullException.ThrowIfNull(id);
 
-		await ExecuteAsync(DeleteByIdSql, new { Id = id.Value }, cancellationToken);
-		await RemoveCacheAfterCommitAsync(id.Value, cancellationToken);
+		_ = await transaction.ExecuteAsync(async token =>
+		{
+			SessionModel? model = await LoadSessionModelAsync(SelectByIdSql, new { Id = id.Value }, token);
+			if (model is null)
+			{
+				return false;
+			}
+
+			DateTimeOffset now = DateTimeOffset.UtcNow;
+			await terminationDeliveryRepository.EnqueueAsync(
+				new SessionTerminationDelivery(
+					Guid.NewGuid(),
+					id,
+					new ProjectId(model.ProjectId),
+					0,
+					now,
+					now.AddDays(7),
+					null),
+				token);
+			await ExecuteAsync(DeleteByIdSql, new { Id = id.Value }, token);
+			await RemoveCacheAfterCommitAsync(id.Value, token);
+			return true;
+		}, cancellationToken);
 	}
 
 	/// <inheritdoc />
-	public override Task DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
+	public override async Task DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
 	{
-		return ExecuteAsync(DeleteExpiredSql, new { Now = now.UtcDateTime }, cancellationToken);
+		IReadOnlyCollection<SessionModel> models = await LoadSessionModelsAsync(
+			SelectExpiredSql,
+			new { Now = now.UtcDateTime },
+			cancellationToken);
+		foreach (SessionModel model in models)
+		{
+			await DeleteAsync(new SessionId(model.Id), cancellationToken);
+		}
 	}
 
 	private async Task<SessionModel?> LoadSessionModelAsync(

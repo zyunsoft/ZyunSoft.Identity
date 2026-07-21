@@ -100,6 +100,27 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 	}
 
 	/// <summary>
+	/// Завершує активну сесію поточного проєкта.
+	/// Запит вимагає автентифікацію і проєкта, і самої сесії.
+	/// </summary>
+	/// <param name="session">Credentials сесії, яку потрібно завершити.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Завдання завершення сесії.</returns>
+	public async Task LogoutAsync(
+		SessionCredentialsDto session,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(session);
+
+		using HttpRequestMessage request = CreateSessionRequest(
+			HttpMethod.Delete,
+			$"api/sessions/{session.Id:D}",
+			session);
+		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+		_ = response.EnsureSuccessStatusCode();
+	}
+
+	/// <summary>
 	/// Знаходить користувача за ідентифікатором зовнішнього провайдера.
 	/// Результат доступний лише якщо користувач має активну сесію в поточному проєкті.
 	/// </summary>

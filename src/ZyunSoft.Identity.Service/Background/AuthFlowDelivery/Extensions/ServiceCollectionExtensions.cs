@@ -1,5 +1,3 @@
-using ZyunSoft.Identity.Service.Workflows.AuthFlow.Delivery;
-
 namespace ZyunSoft.Identity.Service.Background.AuthFlowDelivery.Extensions;
 
 internal static class ServiceCollectionExtensions
@@ -8,7 +6,6 @@ internal static class ServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		_ = services.AddScoped<ProjectAuthenticationDeliveryDispatcher, HttpRabbitProjectAuthenticationDeliveryDispatcher>();
 		_ = services.AddHostedService<AuthFlowDeliveryBackgroundService>();
 		return services;
 	}

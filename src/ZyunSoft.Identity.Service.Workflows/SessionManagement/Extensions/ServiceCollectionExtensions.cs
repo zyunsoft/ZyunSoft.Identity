@@ -17,6 +17,7 @@ internal static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 
 		_ = services.AddScoped<SessionManagementWorkflow>();
+		_ = services.AddScoped<ProcessSessionTerminationDeliveryWorkflow>();
 		return services;
 	}
 }

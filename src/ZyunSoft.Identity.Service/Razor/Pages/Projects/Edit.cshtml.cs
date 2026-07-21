@@ -18,7 +18,7 @@ using ZyunSoft.Identity.Service.Features.Project.RequiredProviders;
 using ZyunSoft.Identity.Service.Features.Project.Translation;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
-using ZyunSoft.Identity.Service.Platform.Cryptography.Hashing;
+using ZyunSoft.Identity.Service.Platform.Cryptography;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
 using ZyunSoft.Identity.Service.Razor.Mapping;
@@ -44,7 +44,6 @@ public sealed class EditModel(
 	UserTotpAuthentication userTotpAuthentication,
 	IStringLocalizer<ProjectsResource> localizer,
 	IOptions<AuthenticationEnvironmentOptions> authenticationOptions,
-	ISecretHasher secretHasher,
 	StartAuthenticationWorkflow startAuthenticationWorkflow,
 	ClientIpAddressService clientIpAddressService,
 	AuthFlowBrowserContext authFlowBrowserContext,
@@ -305,7 +304,7 @@ public sealed class EditModel(
 			}
 
 			if (string.IsNullOrWhiteSpace(TestProjectSecret)
-				|| !project.Data.SecretHash.Matches(secretHasher.Hash(TestProjectSecret)))
+				|| !project.Data.SecretHash.Matches(SecretHasher.Hash(TestProjectSecret)))
 			{
 				throw new ProjectSecretInvalidException();
 			}

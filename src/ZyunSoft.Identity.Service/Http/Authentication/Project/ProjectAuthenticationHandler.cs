@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 using ZyunSoft.Identity.ApiClient.Contracts.Constants;
 using ZyunSoft.Identity.Service.Features.Project;
-using ZyunSoft.Identity.Service.Platform.Cryptography.Hashing;
+using ZyunSoft.Identity.Service.Platform.Cryptography;
 
 using ProjectAggregate = ZyunSoft.Identity.Service.Features.Project.Project;
 
@@ -18,8 +18,7 @@ internal sealed class ProjectAuthenticationHandler(
 	IOptionsMonitor<AuthenticationSchemeOptions> options,
 	ILoggerFactory logger,
 	UrlEncoder encoder,
-	ProjectRepository projectRepository,
-	ISecretHasher secretHasher) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+	ProjectRepository projectRepository) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
 	/// <inheritdoc />
 	protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -34,7 +33,7 @@ internal sealed class ProjectAuthenticationHandler(
 		ProjectAggregate? project = await projectRepository.FindByExternalIdAsync(
 			new ProjectExternalId(externalId),
 			Context.RequestAborted);
-		if (project is null || !project.Data.SecretHash.Matches(secretHasher.Hash(secret)))
+		if (project is null || !project.Data.SecretHash.Matches(SecretHasher.Hash(secret)))
 		{
 			return AuthenticateResult.Fail("Project authentication failed.");
 		}

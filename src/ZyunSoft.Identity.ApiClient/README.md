@@ -30,10 +30,16 @@ if (await identityClient.IsSessionTwoFactorAuthenticationEnabledAsync(session))
     await identityClient.VerifySessionTwoFactorAuthenticationAsync(session, totpCode);
 }
 
+await identityClient.LogoutAsync(session);
+
 UserDto? user = await identityClient.FindUserByProviderAsync(
     provider: 1, // Discord
     providerId: discordUserId);
 ```
+
+`LogoutAsync` завершує саме передану сесію. Identity перевіряє credentials
+проєкта, належність сесії цьому проєкту та її секрет. Після успішного виклику
+credentials сесії більше не можна використовувати.
 
 Усі ці запити додатково автентифікуються секретом поточного проєкта.
 `FindUserByProviderAsync` повертає `null`, якщо користувач не знайдений або не
@@ -49,23 +55,44 @@ UserDto? user = await identityClient.FindUserByProviderAsync(
 підтвердження сервіс доставляє ідентифікатор flow за налаштованим для проєкта
 webhook або через брокер повідомлень.
 
-## Надійна доставка результату авторизації
+## Надійна доставка подій проєкту
 
-Повідомлення має вигляд `AuthFlowDeliveryDto`: `deliveryId`, `flowId` та
-`attempt`. `deliveryId` не змінюється між повторними спробами, тому отримувач
-має зберігати його та ігнорувати повторну обробку вже отриманої доставки.
+Identity доставляє два типи подій:
+
+- `auth-flow.confirmed` з тілом `AuthFlowDeliveryDto`;
+- `session.terminated` з тілом `SessionTerminatedDeliveryDto`.
+
+Тип webhook-події передається в `X-Zyun-Event-Type`, а для RabbitMQ — у
+`BasicProperties.Type`. `deliveryId` не змінюється між повторними спробами,
+тому отримувач має зберігати його та ігнорувати повторну обробку вже отриманої
+доставки. Для `session.terminated` потрібно завершити локальний доступ,
+пов'язаний із переданим `sessionId`.
 
 Для webhook сервіс надсилає JSON-тіло й заголовки
-`X-Zyun-Delivery-Id`, `X-Zyun-Delivery-Attempt` та
+`X-Zyun-Event-Type`, `X-Zyun-Delivery-Id`, `X-Zyun-Delivery-Attempt` та
 `X-Zyun-Signature`. Останній має формат `sha256=<hex>` і є HMAC-SHA-256 від
 незмінених байтів HTTP-тіла. Для перевірки використовуйте
-`AuthFlowDeliveryWebhookSignature.Verify(signature, projectSecret, body)` з
+`ProjectDeliveryWebhookSignature.Verify(signature, projectSecret, body)` з
 пакета ApiClient; вона обчислює ключ із секрету проєкта та порівнює підпис у
 сталому часі. Лише після успішної перевірки обробляйте повідомлення. Відповідь `2xx`
-підтверджує доставку; усі інші відповіді повторюються до завершення строку дії
-auth flow.
+підтверджує доставку; усі інші відповіді повторюються, доки outbox-подія чинна.
 
-Повідомлення RabbitMQ публікується як persistent, містить той самий JSON та
-має `MessageId = deliveryId`. Канал використовує publisher confirms і
+Приклад маршрутизації webhook після перевірки підпису:
+
+```csharp
+switch (eventType)
+{
+    case ProjectDeliveryEventTypes.AuthFlowConfirmed:
+        AuthFlowDeliveryDto authFlow = JsonSerializer.Deserialize<AuthFlowDeliveryDto>(body)!;
+        break;
+    case ProjectDeliveryEventTypes.SessionTerminated:
+        SessionTerminatedDeliveryDto terminated = JsonSerializer.Deserialize<SessionTerminatedDeliveryDto>(body)!;
+        await localSessionStore.TerminateAsync(terminated.SessionId);
+        break;
+}
+```
+
+Повідомлення RabbitMQ публікується як persistent, містить той самий JSON,
+`MessageId = deliveryId` і тип події. Канал використовує publisher confirms і
 `mandatory`, тому відсутність маршруту або негативне підтвердження брокера
 вважаються помилкою доставки та будуть повторені.

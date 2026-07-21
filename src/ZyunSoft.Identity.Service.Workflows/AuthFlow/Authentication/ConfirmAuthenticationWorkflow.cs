@@ -2,7 +2,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.Session;
-using ZyunSoft.Identity.Service.Platform.Cryptography.Hashing;
+using ZyunSoft.Identity.Service.Platform.Cryptography;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
@@ -17,7 +17,6 @@ namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 public sealed class ConfirmAuthenticationWorkflow(
 	AuthFlowRepository authFlowRepository,
 	SessionRepository sessionRepository,
-	ISecretHasher secretHasher,
 	PostgreSqlTransaction postgreSqlTransaction)
 {
 	/// <summary>Виконує одноразове підтвердження flow від імені цільового проєкта.</summary>
@@ -55,7 +54,7 @@ public sealed class ConfirmAuthenticationWorkflow(
 				flow.ProjectId,
 				providerIdentity.Provider,
 				flow.IpAddress,
-				new SecretHash(secretHasher.Hash(secret)));
+				new SecretHash(SecretHasher.Hash(secret)));
 
 			_ = await sessionRepository.SaveAsync(session, transactionCancellationToken);
 			flow.CompleteProjectConfirmation();

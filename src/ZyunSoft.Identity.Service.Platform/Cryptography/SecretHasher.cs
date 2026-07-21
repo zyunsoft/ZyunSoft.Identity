@@ -1,19 +1,19 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace ZyunSoft.Identity.Service.Platform.Cryptography.Hashing.Infrastructure;
+namespace ZyunSoft.Identity.Service.Platform.Cryptography;
 
 /// <summary>
-/// Сервіс створення хешу секрету.
+/// Створює SHA-256 хеші для секретів.
 /// </summary>
-public sealed class SecretHasher : ISecretHasher
+public static class SecretHasher
 {
 	/// <summary>
 	/// Створює хеш секрету зі значення секрету.
 	/// </summary>
 	/// <param name="value">Секрет для створення хешу.</param>
 	/// <returns>Хеш у форматі hex-рядка.</returns>
-	public string Hash(string value)
+	public static string Hash(string value)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(value);
 

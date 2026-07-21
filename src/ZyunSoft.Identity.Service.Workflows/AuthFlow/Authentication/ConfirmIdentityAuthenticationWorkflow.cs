@@ -5,7 +5,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Enums;
 using ZyunSoft.Identity.Service.Features.Session;
-using ZyunSoft.Identity.Service.Platform.Cryptography.Hashing;
+using ZyunSoft.Identity.Service.Platform.Cryptography;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
@@ -22,7 +22,6 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 	AuthFlowDeliveryRepository authFlowDeliveryRepository,
 	ProjectRepository projectRepository,
 	SessionRepository sessionRepository,
-	ISecretHasher secretHasher,
 	PostgreSqlTransaction postgreSqlTransaction)
 {
 	/// <summary>Виконує сценарій workflow.</summary>
@@ -73,7 +72,7 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 					identityProjectId,
 					providerIdentity.Provider,
 					flow.IpAddress,
-					new SecretHash(secretHasher.Hash(secret)));
+					new SecretHash(SecretHasher.Hash(secret)));
 				_ = await sessionRepository.SaveAsync(session, transactionCancellationToken);
 				createdSession = new IdentitySessionCredentials(session.Id, secret);
 			}

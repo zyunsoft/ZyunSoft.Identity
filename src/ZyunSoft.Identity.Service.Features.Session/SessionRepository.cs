@@ -104,6 +104,10 @@ public abstract class SessionRepository
 	/// <param name="id">Ідентифікатор сесії.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Завдання видалення.</returns>
+	/// <remarks>
+	/// Реалізація одночасно із видаленням створює outbox-подію завершення сесії.
+	/// Тому всі сценарії відкликання сесій мають використовувати саме цей метод.
+	/// </remarks>
 	public abstract Task DeleteAsync(SessionId id, CancellationToken cancellationToken = default);
 
 	/// <summary>Видаляє всі прострочені сесії.</summary>

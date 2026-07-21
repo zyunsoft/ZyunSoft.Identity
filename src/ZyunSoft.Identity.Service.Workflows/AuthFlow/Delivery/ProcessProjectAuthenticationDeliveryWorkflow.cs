@@ -1,8 +1,10 @@
+using ZyunSoft.Identity.ApiClient.Contracts.Constants;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.Project;
+using ZyunSoft.Identity.Service.Workflows.ProjectDelivery;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
 
@@ -13,7 +15,7 @@ public sealed class ProcessProjectAuthenticationDeliveryWorkflow(
 	AuthFlowRepository authFlowRepository,
 	AuthFlowDeliveryRepository authFlowDeliveryRepository,
 	ProjectRepository projectRepository,
-	ProjectAuthenticationDeliveryDispatcher dispatcher)
+	ProjectDeliveryDispatcher dispatcher)
 {
 	/// <summary>Виконує доставку, видаляє завершений запис або планує повторну спробу.</summary>
 	/// <param name="delivery">Захоплений запис outbox.</param>
@@ -35,37 +37,30 @@ public sealed class ProcessProjectAuthenticationDeliveryWorkflow(
 			}
 
 			Project project = await projectRepository.GetByIdAsync(delivery.ProjectId, cancellationToken);
+			AuthFlowDeliveryDto message = new(delivery.Id, delivery.FlowId.Value, delivery.AttemptCount);
 			await dispatcher.DispatchAsync(
 				project,
-				new AuthFlowDeliveryDto(delivery.Id, delivery.FlowId.Value, delivery.AttemptCount),
+				ProjectDeliveryEventTypes.AuthFlowConfirmed,
+				delivery.Id,
+				delivery.AttemptCount,
+				message,
 				cancellationToken);
 			await authFlowDeliveryRepository.DeleteAsync(delivery.FlowId, cancellationToken);
 			return ProjectAuthenticationDeliveryProcessingResult.Completed;
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
-			DateTimeOffset nextAttemptAt = DateTimeOffset.UtcNow.Add(GetRetryDelay(delivery.AttemptCount));
+			DateTimeOffset nextAttemptAt = DateTimeOffset.UtcNow.Add(ProjectDeliveryRetryPolicy.GetDelay(delivery.AttemptCount));
 			await authFlowDeliveryRepository.ScheduleRetryAsync(
 				delivery.FlowId,
 				delivery.AttemptCount,
 				nextAttemptAt,
-				TruncateError(exception),
+				ProjectDeliveryRetryPolicy.FormatError(exception),
 				cancellationToken);
 			return new ProjectAuthenticationDeliveryProcessingResult(exception);
 		}
 	}
 
-	private static TimeSpan GetRetryDelay(int attemptCount)
-	{
-		var seconds = Math.Min(300, Math.Pow(2, Math.Min(attemptCount, 8)));
-		return TimeSpan.FromSeconds(seconds);
-	}
-
-	private static string TruncateError(Exception exception)
-	{
-		var error = exception.ToString();
-		return error[..Math.Min(error.Length, 4000)];
-	}
 }
 
 /// <summary>Результат обробки одного outbox-запису.</summary>

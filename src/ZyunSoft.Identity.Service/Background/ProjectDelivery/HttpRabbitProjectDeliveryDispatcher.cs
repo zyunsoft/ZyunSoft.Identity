@@ -4,36 +4,38 @@ using System.Text.Json;
 
 using RabbitMQ.Client;
 
-using ZyunSoft.Identity.ApiClient.Contracts.AuthFlow;
 using ZyunSoft.Identity.ApiClient.Contracts.Constants;
-using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
+using ZyunSoft.Identity.ApiClient.Contracts.Delivery;
 using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Broker;
 using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Enums;
-using ZyunSoft.Identity.Service.Workflows.AuthFlow.Delivery;
+using ZyunSoft.Identity.Service.Workflows.ProjectDelivery;
 
 using ProjectAggregate = ZyunSoft.Identity.Service.Features.Project.Project;
 
-namespace ZyunSoft.Identity.Service.Background.AuthFlowDelivery;
+namespace ZyunSoft.Identity.Service.Background.ProjectDelivery;
 
-/// <summary>Доставляє підтверджений auth flow через HTTP webhook або RabbitMQ.</summary>
-internal sealed class HttpRabbitProjectAuthenticationDeliveryDispatcher(
+/// <summary>Доставляє інтеграційні події проєкту через HTTP webhook або RabbitMQ.</summary>
+internal sealed class HttpRabbitProjectDeliveryDispatcher(
 	IHttpClientFactory httpClientFactory,
 	IConnection rabbitMqConnection,
-	JsonSerializerOptions jsonSerializerOptions) : ProjectAuthenticationDeliveryDispatcher
+	JsonSerializerOptions jsonSerializerOptions) : ProjectDeliveryDispatcher
 {
 	/// <inheritdoc />
 	public override async Task DispatchAsync(
 		ProjectAggregate project,
-		AuthFlowDeliveryDto message,
+		string eventType,
+		Guid deliveryId,
+		int attempt,
+		object message,
 		CancellationToken cancellationToken = default)
 	{
 		switch (project.Data.AuthDelivery.Type)
 		{
 			case ProjectAuthDeliveryType.Webhook:
-				await DispatchWebhookAsync(project, message, cancellationToken);
+				await DispatchWebhookAsync(project, eventType, deliveryId, attempt, message, cancellationToken);
 				return;
 			case ProjectAuthDeliveryType.MessageBroker:
-				await DispatchMessageAsync(project, message, cancellationToken);
+				await DispatchMessageAsync(project, eventType, deliveryId, attempt, message, cancellationToken);
 				return;
 			case ProjectAuthDeliveryType.Disabled:
 				break;
@@ -44,7 +46,10 @@ internal sealed class HttpRabbitProjectAuthenticationDeliveryDispatcher(
 
 	private async Task DispatchWebhookAsync(
 		ProjectAggregate project,
-		AuthFlowDeliveryDto message,
+		string eventType,
+		Guid deliveryId,
+		int attempt,
+		object message,
 		CancellationToken cancellationToken)
 	{
 		Uri webhookUrl = project.Data.AuthDelivery.Webhook?.Url
@@ -56,16 +61,20 @@ internal sealed class HttpRabbitProjectAuthenticationDeliveryDispatcher(
 			Content = new ByteArrayContent(body)
 		};
 		request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-		request.Headers.Add(AuthFlowDeliveryHeaderNames.DeliveryId, message.DeliveryId.ToString("D"));
-		request.Headers.Add(AuthFlowDeliveryHeaderNames.Attempt, message.Attempt.ToString(CultureInfo.InvariantCulture));
-		request.Headers.Add(AuthFlowDeliveryHeaderNames.Signature, $"sha256={signature}");
+		request.Headers.Add(ProjectDeliveryHeaderNames.EventType, eventType);
+		request.Headers.Add(ProjectDeliveryHeaderNames.DeliveryId, deliveryId.ToString("D"));
+		request.Headers.Add(ProjectDeliveryHeaderNames.Attempt, attempt.ToString(CultureInfo.InvariantCulture));
+		request.Headers.Add(ProjectDeliveryHeaderNames.Signature, signature);
 		using HttpResponseMessage response = await httpClientFactory.CreateClient().SendAsync(request, cancellationToken);
 		_ = response.EnsureSuccessStatusCode();
 	}
 
 	private async Task DispatchMessageAsync(
 		ProjectAggregate project,
-		AuthFlowDeliveryDto message,
+		string eventType,
+		Guid deliveryId,
+		int attempt,
+		object message,
 		CancellationToken cancellationToken)
 	{
 		ProjectAuthDeliveryBroker broker = project.Data.AuthDelivery.Broker
@@ -80,7 +89,14 @@ internal sealed class HttpRabbitProjectAuthenticationDeliveryDispatcher(
 		{
 			ContentType = "application/json",
 			DeliveryMode = DeliveryModes.Persistent,
-			MessageId = message.DeliveryId.ToString("D")
+			MessageId = deliveryId.ToString("D"),
+			Type = eventType,
+			Headers = new Dictionary<string, object?>
+			{
+				[ProjectDeliveryHeaderNames.EventType] = eventType,
+				[ProjectDeliveryHeaderNames.DeliveryId] = deliveryId.ToString("D"),
+				[ProjectDeliveryHeaderNames.Attempt] = attempt
+			}
 		};
 		await channel.BasicPublishAsync(
 			broker.ExchangeName,
@@ -93,6 +109,6 @@ internal sealed class HttpRabbitProjectAuthenticationDeliveryDispatcher(
 
 	private static string CreateWebhookSignature(ProjectAggregate project, ReadOnlySpan<byte> body)
 	{
-		return AuthFlowDeliveryWebhookSignature.CreateFromSecretHash(project.Data.SecretHash.Value, body);
+		return ProjectDeliveryWebhookSignature.CreateFromSecretHash(project.Data.SecretHash.Value, body);
 	}
 }

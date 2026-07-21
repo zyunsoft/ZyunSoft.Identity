@@ -10,7 +10,7 @@ using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.Session.Renewal;
 using ZyunSoft.Identity.Service.Features.User;
-using ZyunSoft.Identity.Service.Platform.Cryptography.Hashing;
+using ZyunSoft.Identity.Service.Platform.Cryptography;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
 
@@ -27,7 +27,6 @@ internal sealed class AuthenticationHandler(
 	SessionRepository sessionRepository,
 	UserRepository userRepository,
 	RenewSession renewSession,
-	ISecretHasher secretHasher,
 	IOptions<AuthenticationEnvironmentOptions> authenticationEnvironmentOptions)
 	: AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
@@ -49,7 +48,7 @@ internal sealed class AuthenticationHandler(
 			return AuthenticateResult.Fail("Session authentication failed.");
 		}
 
-		var secretHash = secretHasher.Hash(sessionCredentials.Secret);
+		var secretHash = SecretHasher.Hash(sessionCredentials.Secret);
 		SessionId sessionId = new(sessionCredentials.Id);
 		Session? session = await sessionRepository.FindByIdAsync(
 			sessionId,

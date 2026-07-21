@@ -7,7 +7,7 @@ using ZyunSoft.Identity.Service.Features.Project.RequiredProviders;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
-using ZyunSoft.Identity.Service.Platform.Cryptography.Hashing;
+using ZyunSoft.Identity.Service.Platform.Cryptography;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash;
@@ -21,8 +21,7 @@ public sealed class ProjectManagementWorkflow(
 	UserRepository userRepository,
 	ProjectRepository projectRepository,
 	SessionRepository sessionRepository,
-	UserTotpAuthentication userTotpAuthentication,
-	ISecretHasher secretHasher)
+	UserTotpAuthentication userTotpAuthentication)
 {
 	/// <summary>
 	/// Повертає всі проєкти, що належать користувачу.
@@ -96,7 +95,7 @@ public sealed class ProjectManagementWorkflow(
 			name,
 			description,
 			userId,
-			new SecretHash(secretHasher.Hash(secret.Value)),
+			new SecretHash(SecretHasher.Hash(secret.Value)),
 			new ProjectRequiredProviders());
 		ProjectId id = await projectRepository.SaveAsync(project, cancellationToken);
 
@@ -181,7 +180,7 @@ public sealed class ProjectManagementWorkflow(
 		Project project = await GetOwnAsync(userId, projectId, cancellationToken);
 		await userTotpAuthentication.VerifyForAuthenticationAsync(userId, totpCode, cancellationToken);
 		ProjectSecret secret = ProjectSecret.NewSecret();
-		project.Data.UpdateSecretHash(new SecretHash(secretHasher.Hash(secret.Value)));
+		project.Data.UpdateSecretHash(new SecretHash(SecretHasher.Hash(secret.Value)));
 		_ = await projectRepository.SaveAsync(project, cancellationToken);
 		return secret;
 	}

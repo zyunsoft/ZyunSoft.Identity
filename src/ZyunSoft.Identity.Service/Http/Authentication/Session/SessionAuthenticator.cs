@@ -1,5 +1,5 @@
 using ZyunSoft.Identity.Service.Features.Session;
-using ZyunSoft.Identity.Service.Platform.Cryptography.Hashing;
+using ZyunSoft.Identity.Service.Platform.Cryptography;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 using SessionAggregate = ZyunSoft.Identity.Service.Features.Session.Session;
@@ -8,9 +8,7 @@ namespace ZyunSoft.Identity.Service.Http.Authentication.Session;
 /// <summary>
 /// Автентифікує сесію для API-запитів цільового проєкта.
 /// </summary>
-public sealed class SessionAuthenticator(
-	SessionRepository sessionRepository,
-	ISecretHasher secretHasher)
+public sealed class SessionAuthenticator(SessionRepository sessionRepository)
 {
 	/// <summary>
 	/// Повертає активну сесію, якщо вона належить проєкту та має чинний секрет.
@@ -38,6 +36,6 @@ public sealed class SessionAuthenticator(
 			return null;
 		}
 
-		return session.CanAuthenticateFor(projectId, secretHasher.Hash(secret)) ? session : null;
+		return session.CanAuthenticateFor(projectId, SecretHasher.Hash(secret)) ? session : null;
 	}
 }
