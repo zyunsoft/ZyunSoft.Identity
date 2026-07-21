@@ -7,7 +7,7 @@
   <data name="TelegramQrTitle" xml:space="preserve"><value>Підтвердити через Telegram</value></data>
   <data name="TelegramQrDescription" xml:space="preserve"><value>Відскануйте QR-код у Telegram</value></data>
   <data name="TelegramQrModalDescription" xml:space="preserve"><value>Відкрийте бот Zyun ID, натисніть «Сканувати QR» та підтвердьте вхід на телефоні</value></data>
-  <data name="TelegramQrOpenBot" xml:space="preserve"><value>Перейти до бота</value></data>
+  <data name="TelegramQrOpenBot" xml:space="preserve"><value>Zyun ID Bot</value></data>
   <data name="Close" xml:space="preserve"><value>Закрити</value></data>
   <data name="CreateAccount" xml:space="preserve"><value>Створити обліковий запис</value></data>
   <data name="CreateAccountDescription" xml:space="preserve"><value>Оберіть ім’я користувача й почніть реєстрацію</value></data>

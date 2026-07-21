@@ -4,9 +4,42 @@
 @using ZyunSoft.Identity.Service.Razor.Pages.Auth.Resources
 @inject IStringLocalizer<AuthResource> Localizer
 
-<div class="ui-hero">
-	<h1 class="ui-hero-title">@Localizer["ChooseAuthenticationMethodTitle"]</h1>
-	<p class="ui-context-text">@Localizer["ChooseAuthenticationMethodDescription"]</p>
+<div class="flex items-start justify-between gap-4">
+	<div class="ui-hero min-w-0">
+		<h1 class="ui-hero-title">@Localizer["ChooseAuthenticationMethodTitle"]</h1>
+		<p class="ui-context-text">@Localizer["ChooseAuthenticationMethodDescription"]</p>
+	</div>
+
+	@if (Model.CanUseTelegramQr && !string.IsNullOrWhiteSpace(Model.TelegramQrCodeValue))
+	{
+		<div class="shrink-0" x-data="{ telegramQrOpen: false }">
+			<button class="ui-button ui-icon-button border-cyan-300/35 bg-cyan-300/10 text-cyan-100 hover:border-cyan-200/60 hover:bg-cyan-300/20" type="button" x-on:click="telegramQrOpen = true"
+				aria-haspopup="dialog" aria-label="@Localizer["TelegramQrTitle"]" title="@Localizer["TelegramQrTitle"]">
+				<iconify-icon icon="solar:qr-code-bold"></iconify-icon>
+			</button>
+
+			<template x-teleport="body">
+				<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+					x-show="telegramQrOpen" x-on:keydown.escape.window="telegramQrOpen = false"
+					x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+					x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+					<div class="ui-card ui-stack ui-stack--compact w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
+						aria-label="@Localizer["TelegramQrTitle"]" x-on:click.outside="telegramQrOpen = false">
+						<div class="ui-hero">
+							<h2 class="ui-value">@Localizer["TelegramQrTitle"]</h2>
+							<p class="ui-context-text">@Localizer["TelegramQrModalDescription"]</p>
+						</div>
+						<div class="mx-auto rounded-2xl bg-white p-3">
+							<canvas data-qr-code-uri="@Model.TelegramQrCodeValue" aria-label="@Localizer["TelegramQrTitle"]"></canvas>
+						</div>
+						<div class="flex flex-wrap gap-3">
+							<button class="ui-button" type="button" x-on:click="telegramQrOpen = false">@Localizer["Close"]</button>
+						</div>
+					</div>
+				</div>
+			</template>
+		</div>
+	}
 </div>
 
 @if (!string.IsNullOrWhiteSpace(Model.ExternalAuthenticationError))
@@ -54,52 +87,6 @@
 		</button>
 	</form>
 </div>
-
-@if (Model.CanUseTelegramQr && !string.IsNullOrWhiteSpace(Model.TelegramQrCodeValue))
-{
-	<div class="border-t border-white/10 pt-5" x-data="{ telegramQrOpen: false }">
-		<button class="ui-choice-card" type="button" x-on:click="telegramQrOpen = true" aria-haspopup="dialog">
-			<span class="ui-choice-main">
-				<span class="ui-choice-icon ui-choice-icon--telegram">
-					<iconify-icon class="ui-choice-icon-mark" icon="solar:qr-code-bold"></iconify-icon>
-				</span>
-				<span class="ui-choice-copy">
-					<span class="ui-choice-title">@Localizer["TelegramQrTitle"]</span>
-					<span class="ui-choice-description">@Localizer["TelegramQrDescription"]</span>
-				</span>
-			</span>
-			<iconify-icon class="text-xl text-cyan-100" icon="solar:arrow-right-linear"></iconify-icon>
-		</button>
-
-		<template x-teleport="body">
-			<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
-				x-show="telegramQrOpen" x-on:keydown.escape.window="telegramQrOpen = false"
-				x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-				x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
-				<div class="ui-card ui-stack ui-stack--compact w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
-					aria-label="@Localizer["TelegramQrTitle"]" x-on:click.outside="telegramQrOpen = false">
-					<div class="ui-hero">
-						<h2 class="ui-value">@Localizer["TelegramQrTitle"]</h2>
-						<p class="ui-context-text">@Localizer["TelegramQrModalDescription"]</p>
-					</div>
-					<div class="mx-auto rounded-2xl bg-white p-3">
-						<canvas data-qr-code-uri="@Model.TelegramQrCodeValue" aria-label="@Localizer["TelegramQrTitle"]"></canvas>
-					</div>
-					<div class="flex flex-wrap gap-3">
-						@if (Model.TelegramBotUri is not null)
-						{
-							<a class="ui-button ui-button--primary inline-flex items-center gap-2" href="@Model.TelegramBotUri" target="_blank" rel="noreferrer">
-								<iconify-icon icon="simple-icons:telegram"></iconify-icon>
-								@Localizer["TelegramQrOpenBot"]
-							</a>
-						}
-						<button class="ui-button" type="button" x-on:click="telegramQrOpen = false">@Localizer["Close"]</button>
-					</div>
-				</div>
-			</div>
-		</template>
-	</div>
-}
 
 	<div class="border-t border-white/10 pt-5" x-data="{ registrationOpen: @(ViewData.ModelState.IsValid ? "false" : "true") }">
 		<button class="ui-choice-card" type="button" aria-controls="registration-form" aria-haspopup="dialog"
