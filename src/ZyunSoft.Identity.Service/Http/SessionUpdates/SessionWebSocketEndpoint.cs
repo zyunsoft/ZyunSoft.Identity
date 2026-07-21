@@ -8,6 +8,12 @@ namespace ZyunSoft.Identity.Service.Http.SessionUpdates;
 /// <summary>Надає WebSocket-канал поточній браузерній сесії Identity.</summary>
 internal static class SessionWebSocketEndpoint
 {
+	/// <summary>Підтверджує, що поточна браузерна сесія все ще автентифікована.</summary>
+	internal static IResult GetStatus()
+	{
+		return Results.NoContent();
+	}
+
 	/// <summary>Приймає WebSocket лише для автентифікованої сервісної сесії.</summary>
 	internal static async Task HandleAsync(
 		HttpContext context,

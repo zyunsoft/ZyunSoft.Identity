@@ -2,15 +2,31 @@ using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 
+using ZyunSoft.Identity.Service.Platform.Messaging.Redis;
+
 namespace ZyunSoft.Identity.Service.Http.AuthFlow;
 
 /// <summary>
 /// Повідомляє відкриті сторінки auth flow про зміну його стану.
 /// </summary>
-public sealed class AuthFlowWebSocketNotifier
+public sealed class AuthFlowWebSocketNotifier(RedisPubSub redisPubSub) : IHostedService
 {
+	private const string RedisChannel = "identity:auth-flow:updated";
 	private static readonly byte[] UpdateMessage = Encoding.UTF8.GetBytes(/*lang=json,strict*/ "{\"type\":\"updated\"}");
 	private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<Guid, WebSocket>> connections = new();
+	private readonly Guid instanceId = Guid.NewGuid();
+
+	/// <inheritdoc />
+	public Task StartAsync(CancellationToken cancellationToken)
+	{
+		return redisPubSub.SubscribeAsync(RedisChannel, HandleRedisMessage, cancellationToken);
+	}
+
+	/// <inheritdoc />
+	public Task StopAsync(CancellationToken cancellationToken)
+	{
+		return redisPubSub.UnsubscribeAsync(RedisChannel, cancellationToken);
+	}
 
 	/// <summary>
 	/// Тримає WebSocket-з'єднання відкритим, доки його не закриє клієнт.
@@ -75,6 +91,12 @@ public sealed class AuthFlowWebSocketNotifier
 	/// <returns>Завдання надсилання повідомлення.</returns>
 	internal async Task NotifyUpdatedAsync(Guid flowId, CancellationToken cancellationToken = default)
 	{
+		await NotifyLocalAsync(flowId, cancellationToken);
+		await redisPubSub.PublishAsync(RedisChannel, $"{instanceId:D}:{flowId:D}", cancellationToken);
+	}
+
+	private async Task NotifyLocalAsync(Guid flowId, CancellationToken cancellationToken)
+	{
 		if (!connections.TryGetValue(flowId, out ConcurrentDictionary<Guid, WebSocket>? flowConnections))
 		{
 			return;
@@ -97,6 +119,20 @@ public sealed class AuthFlowWebSocketNotifier
 				Remove(flowId, connectionId);
 			}
 		}
+	}
+
+	private void HandleRedisMessage(string message)
+	{
+		var parts = message.Split(':', 2);
+		if (parts.Length != 2
+			|| !Guid.TryParse(parts[0], out Guid originId)
+			|| originId == instanceId
+			|| !Guid.TryParse(parts[1], out Guid flowId))
+		{
+			return;
+		}
+
+		_ = NotifyLocalAsync(flowId, CancellationToken.None);
 	}
 
 	private static Task SendUpdatedAsync(WebSocket socket, CancellationToken cancellationToken)

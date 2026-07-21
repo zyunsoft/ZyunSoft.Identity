@@ -2,13 +2,29 @@ using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 
+using ZyunSoft.Identity.Service.Platform.Messaging.Redis;
+
 namespace ZyunSoft.Identity.Service.Http.SessionUpdates;
 
 /// <summary>Повідомляє браузер, що його поточну сервісну сесію завершено.</summary>
-public sealed class SessionWebSocketNotifier
+public sealed class SessionWebSocketNotifier(RedisPubSub redisPubSub) : IHostedService
 {
+	private const string RedisChannel = "identity:session:terminated";
 	private static readonly byte[] TerminatedMessage = Encoding.UTF8.GetBytes(/*lang=json,strict*/ "{\"type\":\"terminated\"}");
 	private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<Guid, WebSocket>> connections = new();
+	private readonly Guid instanceId = Guid.NewGuid();
+
+	/// <inheritdoc />
+	public Task StartAsync(CancellationToken cancellationToken)
+	{
+		return redisPubSub.SubscribeAsync(RedisChannel, HandleRedisMessage, cancellationToken);
+	}
+
+	/// <inheritdoc />
+	public Task StopAsync(CancellationToken cancellationToken)
+	{
+		return redisPubSub.UnsubscribeAsync(RedisChannel, cancellationToken);
+	}
 
 	/// <summary>Реєструє WebSocket-з'єднання поточної браузерної сесії.</summary>
 	internal async Task SubscribeAsync(
@@ -61,6 +77,12 @@ public sealed class SessionWebSocketNotifier
 	/// <summary>Повідомляє всі вкладки, авторизовані зазначеною сервісною сесією.</summary>
 	public async Task NotifyTerminatedAsync(Guid sessionId, CancellationToken cancellationToken = default)
 	{
+		await NotifyLocalAsync(sessionId, cancellationToken);
+		await redisPubSub.PublishAsync(RedisChannel, $"{instanceId:D}:{sessionId:D}", cancellationToken);
+	}
+
+	private async Task NotifyLocalAsync(Guid sessionId, CancellationToken cancellationToken)
+	{
 		if (!connections.TryGetValue(sessionId, out ConcurrentDictionary<Guid, WebSocket>? sessionConnections))
 		{
 			return;
@@ -83,6 +105,20 @@ public sealed class SessionWebSocketNotifier
 				Remove(sessionId, connectionId);
 			}
 		}
+	}
+
+	private void HandleRedisMessage(string message)
+	{
+		var parts = message.Split(':', 2);
+		if (parts.Length != 2
+			|| !Guid.TryParse(parts[0], out Guid originId)
+			|| originId == instanceId
+			|| !Guid.TryParse(parts[1], out Guid sessionId))
+		{
+			return;
+		}
+
+		_ = NotifyLocalAsync(sessionId, CancellationToken.None);
 	}
 
 	private static Task SendTerminatedAsync(WebSocket socket, CancellationToken cancellationToken)

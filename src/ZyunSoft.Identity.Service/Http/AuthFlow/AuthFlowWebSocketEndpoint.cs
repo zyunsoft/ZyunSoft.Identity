@@ -18,6 +18,32 @@ namespace ZyunSoft.Identity.Service.Http.AuthFlow;
 /// </summary>
 internal static class AuthFlowWebSocketEndpoint
 {
+	/// <summary>Повертає актуальний стан flow для резервної перевірки після розриву WebSocket.</summary>
+	internal static async Task<IResult> GetStatusAsync(
+		Guid flowId,
+		AuthFlowRepository authFlowRepository,
+		ProjectRepository projectRepository,
+		IOptions<AuthenticationEnvironmentOptions> authenticationOptions,
+		AuthFlowBrowserContext authFlowBrowserContext,
+		CancellationToken cancellationToken)
+	{
+		AuthFlowAggregate? flow = await authFlowRepository.FindByIdAsync(new AuthFlowId(flowId), cancellationToken);
+		if (flow is null)
+		{
+			return Results.Ok(new { updated = true });
+		}
+
+		Project identityProject = await projectRepository.GetByExternalIdAsync(
+			new ProjectExternalId(authenticationOptions.Value.ProjectExternalId),
+			cancellationToken);
+		if (flow.ProjectId != identityProject.Id || !authFlowBrowserContext.HasAccess(flow))
+		{
+			return Results.NotFound();
+		}
+
+		return Results.Ok(new { updated = flow.Step is not AuthenticationStep });
+	}
+
 	/// <summary>
 	/// Приймає WebSocket браузера після перевірки доступу до auth flow.
 	/// </summary>

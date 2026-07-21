@@ -6,6 +6,7 @@ internal static class ServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 		_ = services.AddSingleton<SessionWebSocketNotifier>();
+		_ = services.AddHostedService(provider => provider.GetRequiredService<SessionWebSocketNotifier>());
 		return services;
 	}
 }

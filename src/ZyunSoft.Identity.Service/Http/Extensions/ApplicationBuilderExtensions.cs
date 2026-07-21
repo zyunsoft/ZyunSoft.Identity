@@ -31,6 +31,7 @@ internal static class ApplicationBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(app);
 		_ = app.MapGet("/auth/{flowId:guid}/updates", AuthFlowWebSocketEndpoint.HandleAsync);
+		_ = app.MapGet("/auth/{flowId:guid}/status", AuthFlowWebSocketEndpoint.GetStatusAsync);
 		return app;
 	}
 
@@ -39,6 +40,7 @@ internal static class ApplicationBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(app);
 		_ = app.MapGet("/session/updates", SessionWebSocketEndpoint.HandleAsync).RequireAuthorization();
+		_ = app.MapGet("/session/status", SessionWebSocketEndpoint.GetStatus).RequireAuthorization();
 		return app;
 	}
 }

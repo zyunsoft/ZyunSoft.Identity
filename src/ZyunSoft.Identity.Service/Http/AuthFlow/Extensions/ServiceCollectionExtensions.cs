@@ -6,6 +6,7 @@ internal static class ServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 		_ = services.AddSingleton<AuthFlowWebSocketNotifier>();
+		_ = services.AddHostedService(provider => provider.GetRequiredService<AuthFlowWebSocketNotifier>());
 		return services;
 	}
 }
