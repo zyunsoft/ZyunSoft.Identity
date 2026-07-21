@@ -1,4 +1,5 @@
 using ZyunSoft.Identity.Service.Http.AuthFlow;
+using ZyunSoft.Identity.Service.Http.SessionUpdates;
 
 namespace ZyunSoft.Identity.Service.Http.Extensions;
 
@@ -30,6 +31,14 @@ internal static class ApplicationBuilderExtensions
 	{
 		ArgumentNullException.ThrowIfNull(app);
 		_ = app.MapGet("/auth/{flowId:guid}/updates", AuthFlowWebSocketEndpoint.HandleAsync);
+		return app;
+	}
+
+	/// <summary>Підключає WebSocket-канал стану поточної сервісної сесії.</summary>
+	internal static WebApplication MapSessionWebSocketEndpoint(this WebApplication app)
+	{
+		ArgumentNullException.ThrowIfNull(app);
+		_ = app.MapGet("/session/updates", SessionWebSocketEndpoint.HandleAsync).RequireAuthorization();
 		return app;
 	}
 }

@@ -1,3 +1,5 @@
+using ZyunSoft.Identity.Service.Http.Telegram.Notifications.Extensions;
+
 namespace ZyunSoft.Identity.Service.Http.Telegram.Extensions;
 
 /// <summary>Реєстрація Telegram Bot API та Mini App.</summary>
@@ -36,6 +38,6 @@ internal static class ServiceCollectionExtensions
 		_ = services.AddSingleton<TelegramBotClient>();
 		_ = services.AddSingleton<TelegramWebAppAuthenticator>();
 		_ = services.AddHostedService<TelegramWebhookRegistrationService>();
-		return services;
+		return services.AddTelegramUserNotificationDependencies();
 	}
 }

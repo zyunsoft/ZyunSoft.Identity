@@ -41,4 +41,11 @@
   <data name="ProviderNotLinked" xml:space="preserve"><value>Цей спосіб входу вже не підключено</value></data>
   <data name="ProviderRemoved" xml:space="preserve"><value>Спосіб входу відв’язано</value></data>
   <data name="ProviderRemovedSessionsTerminated" xml:space="preserve"><value>Спосіб входу відв’язано. Завершено активних входів: {0}</value></data>
+  <data name="NotificationsTitle" xml:space="preserve"><value>Сповіщення</value></data>
+  <data name="NotificationsDescription" xml:space="preserve"><value>Оберіть події, про які Ви хочете отримувати повідомлення</value></data>
+  <data name="TelegramNotificationsDescription" xml:space="preserve"><value>Отримуйте повідомлення у прив’язаний обліковий запис Telegram</value></data>
+  <data name="NotifySessionCreated" xml:space="preserve"><value>Повідомляти про нові входи</value></data>
+  <data name="TelegramNotificationsUnavailable" xml:space="preserve"><value>Спочатку додайте Telegram як спосіб входу</value></data>
+  <data name="SaveNotifications" xml:space="preserve"><value>Зберегти сповіщення</value></data>
+  <data name="NotificationsSaved" xml:space="preserve"><value>Налаштування сповіщень збережено</value></data>
 </root>

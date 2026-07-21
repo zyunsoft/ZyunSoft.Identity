@@ -2,21 +2,19 @@ using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.Session;
-using ZyunSoft.Identity.Service.Platform.Cryptography;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash;
+using ZyunSoft.Identity.Service.Workflows.SessionManagement;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
-using SessionAggregate = ZyunSoft.Identity.Service.Features.Session.Session;
 
 namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 
 /// <summary>Створює сесію цільового проєкта та підтверджує auth flow.</summary>
 public sealed class ConfirmAuthenticationWorkflow(
 	AuthFlowRepository authFlowRepository,
-	SessionRepository sessionRepository,
+	CreateSessionWorkflow createSessionWorkflow,
 	PostgreSqlTransaction postgreSqlTransaction)
 {
 	/// <summary>Виконує одноразове підтвердження flow від імені цільового проєкта.</summary>
@@ -48,18 +46,15 @@ public sealed class ConfirmAuthenticationWorkflow(
 			UserId userId = step.UserId;
 			ProviderIdentity providerIdentity = step.ProviderIdentity;
 
-			var secret = AuthFlowSecret.NewSecret().Value;
-			SessionAggregate session = SessionAggregate.Create(
+			CreateSessionResult createdSession = await createSessionWorkflow.ExecuteAsync(
 				userId,
 				flow.ProjectId,
 				providerIdentity.Provider,
 				flow.IpAddress,
-				new SecretHash(SecretHasher.Hash(secret)));
-
-			_ = await sessionRepository.SaveAsync(session, transactionCancellationToken);
+				transactionCancellationToken);
 			flow.CompleteProjectConfirmation();
 			await authFlowRepository.SaveAsync(flow, transactionCancellationToken);
-			return new ConfirmAuthenticationResult(session.Id, secret);
+			return new ConfirmAuthenticationResult(createdSession.Session.Id, createdSession.Secret);
 		}, cancellationToken);
 	}
 }

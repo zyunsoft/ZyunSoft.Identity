@@ -50,6 +50,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapAuthFlowWebSocketEndpoint();
+app.MapSessionWebSocketEndpoint();
 app.MapRazorPages();
 
 app.Run();

@@ -8,6 +8,8 @@ internal static class DatabaseTableNames
 	internal const string ProjectTranslations = "project_translations";
 	internal const string Sessions = "sessions";
 	internal const string SessionTerminationDeliveries = "session_termination_deliveries";
+	internal const string UserNotificationSubscriptions = "user_notification_subscriptions";
+	internal const string UserNotificationDeliveries = "user_notification_deliveries";
 	internal const string AuthFlows = "auth_flows";
 	internal const string AuthFlowDeliveries = "auth_flow_deliveries";
 }

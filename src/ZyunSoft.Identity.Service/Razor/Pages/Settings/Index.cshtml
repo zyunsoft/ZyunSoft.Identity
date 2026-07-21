@@ -153,6 +153,36 @@
 		}
 	</section>
 
+	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="notifications-title">
+		<div>
+			<h2 id="notifications-title" class="ui-value">@Localizer["NotificationsTitle"]</h2>
+			<p class="ui-context-text">@Localizer["NotificationsDescription"]</p>
+		</div>
+		<form class="ui-form ui-form--roomy border-t border-white/10 pt-4" method="post" asp-page-handler="SaveNotifications">
+			<div class="ui-stack ui-stack--compact">
+				<div class="flex items-center gap-3">
+					<span class="ui-choice-icon ui-choice-icon--telegram">
+						<iconify-icon class="ui-choice-icon-mark" icon="simple-icons:telegram"></iconify-icon>
+					</span>
+					<div>
+						<p class="ui-value">Telegram</p>
+						<p class="ui-context-text">@Localizer["TelegramNotificationsDescription"]</p>
+					</div>
+				</div>
+				<label class="ui-checkbox self-start" aria-disabled="@(!Model.TelegramNotificationsAvailable)">
+					<input asp-for="TelegramSessionCreatedNotifications" disabled="@(!Model.TelegramNotificationsAvailable)" />
+					<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
+					@Localizer["NotifySessionCreated"]
+				</label>
+				@if (!Model.TelegramNotificationsAvailable)
+				{
+					<p class="ui-context-text">@Localizer["TelegramNotificationsUnavailable"]</p>
+				}
+			</div>
+			<button class="ui-button ui-button--primary self-start" type="submit">@Localizer["SaveNotifications"]</button>
+		</form>
+	</section>
+
 	<section class="ui-note ui-stack ui-stack--compact border-rose-400/30" aria-labelledby="delete-account-title"
 		x-data="{ deleteAccountOpen: @(isDeleteAccountOpen ? "true" : "false") }">
 		<div>

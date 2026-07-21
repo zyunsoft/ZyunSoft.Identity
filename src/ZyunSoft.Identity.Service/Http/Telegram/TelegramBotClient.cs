@@ -1,3 +1,5 @@
+using ZyunSoft.Identity.Service.Features.User.Notifications.Payloads;
+
 namespace ZyunSoft.Identity.Service.Http.Telegram;
 
 /// <summary>Мінімальний клієнт Telegram Bot API.</summary>
@@ -6,7 +8,7 @@ public sealed class TelegramBotClient(
 	TelegramBotOptions options)
 {
 	private const string HttpClientName = "TelegramBot";
-	private static readonly string[] AllowedUpdates = ["message"];
+	private static readonly string[] AllowedUpdates = ["message", "callback_query"];
 
 	/// <summary>Налаштовує webhook для поточного бота.</summary>
 	public async Task SetWebhookAsync(CancellationToken cancellationToken = default)
@@ -56,6 +58,142 @@ public sealed class TelegramBotClient(
 				reply_markup = new { remove_keyboard = true }
 			},
 			cancellationToken);
+	}
+
+	/// <summary>Надсилає сповіщення про створення нової сесії.</summary>
+	public async Task SendSessionCreatedNotificationAsync(
+		long chatId,
+		SessionCreatedNotificationPayload payload,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(payload);
+		if (!options.IsConfigured)
+		{
+			return;
+		}
+
+		var text = $"""
+			Новий вхід до облікового запису
+
+			Проєкт: {payload.ProjectName}
+			Спосіб входу: {payload.Provider}
+			IP-адреса: {payload.IpAddress}
+			Час: {payload.CreatedAt.UtcDateTime:dd.MM.yyyy HH:mm} UTC
+
+			Якщо це були не Ви, завершіть цю сесію.
+			""";
+		await SendAsync(
+			"sendMessage",
+			new
+			{
+				chat_id = chatId,
+				text,
+				reply_markup = new
+				{
+					inline_keyboard = new[]
+					{
+						new[]
+						{
+							new
+							{
+								text = "Завершити сесію",
+								callback_data = $"session_logout_request:{payload.SessionId:D}"
+							}
+						}
+					}
+				}
+			},
+			cancellationToken);
+	}
+
+	/// <summary>Замінює кнопку завершення сесії кнопками підтвердження.</summary>
+	public Task EditSessionLogoutConfirmationAsync(
+		long chatId,
+		long messageId,
+		Guid sessionId,
+		CancellationToken cancellationToken = default)
+	{
+		return SendAsync(
+			"editMessageReplyMarkup",
+			new
+			{
+				chat_id = chatId,
+				message_id = messageId,
+				reply_markup = new
+				{
+					inline_keyboard = new[]
+					{
+						new[]
+						{
+							new { text = "Так, завершити", callback_data = $"session_logout_confirm:{sessionId:D}" },
+							new { text = "Скасувати", callback_data = $"session_logout_cancel:{sessionId:D}" }
+						}
+					}
+				}
+			},
+			cancellationToken);
+	}
+
+	/// <summary>Повертає початкову кнопку завершення сесії.</summary>
+	public Task EditSessionLogoutCancellationAsync(
+		long chatId,
+		long messageId,
+		Guid sessionId,
+		CancellationToken cancellationToken = default)
+	{
+		return SendAsync(
+			"editMessageReplyMarkup",
+			new
+			{
+				chat_id = chatId,
+				message_id = messageId,
+				reply_markup = new
+				{
+					inline_keyboard = new[]
+					{
+						new[]
+						{
+							new
+							{
+								text = "Завершити сесію",
+								callback_data = $"session_logout_request:{sessionId:D}"
+							}
+						}
+					}
+				}
+			},
+			cancellationToken);
+	}
+
+	/// <summary>Позначає сесію неактивною та прибирає кнопки завершення.</summary>
+	public Task MarkSessionInactiveAsync(
+		long chatId,
+		long messageId,
+		string? currentText,
+		CancellationToken cancellationToken = default)
+	{
+		var text = string.IsNullOrWhiteSpace(currentText)
+			? "Сесія не активна."
+			: $"{currentText.TrimEnd()}\n\nСесія не активна.";
+		return SendAsync(
+			"editMessageText",
+			new
+			{
+				chat_id = chatId,
+				message_id = messageId,
+				text,
+				reply_markup = new { inline_keyboard = Array.Empty<object[]>() }
+			},
+			cancellationToken);
+	}
+
+	/// <summary>Завершує обробку натискання inline-кнопки.</summary>
+	public Task AnswerCallbackQueryAsync(
+		string callbackQueryId,
+		string? text = null,
+		CancellationToken cancellationToken = default)
+	{
+		return SendAsync("answerCallbackQuery", new { callback_query_id = callbackQueryId, text }, cancellationToken);
 	}
 
 	private async Task SendAsync(string method, object body, CancellationToken cancellationToken)

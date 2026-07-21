@@ -4,6 +4,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.Project;
+using ZyunSoft.Identity.Service.Workflows.Delivery;
 using ZyunSoft.Identity.Service.Workflows.ProjectDelivery;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
@@ -50,12 +51,12 @@ public sealed class ProcessProjectAuthenticationDeliveryWorkflow(
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
-			DateTimeOffset nextAttemptAt = DateTimeOffset.UtcNow.Add(ProjectDeliveryRetryPolicy.GetDelay(delivery.AttemptCount));
+			DateTimeOffset nextAttemptAt = DateTimeOffset.UtcNow.Add(DeliveryRetryPolicy.GetDelay(delivery.AttemptCount));
 			await authFlowDeliveryRepository.ScheduleRetryAsync(
 				delivery.FlowId,
 				delivery.AttemptCount,
 				nextAttemptAt,
-				ProjectDeliveryRetryPolicy.FormatError(exception),
+				DeliveryRetryPolicy.FormatError(exception),
 				cancellationToken);
 			return new ProjectAuthenticationDeliveryProcessingResult(exception);
 		}

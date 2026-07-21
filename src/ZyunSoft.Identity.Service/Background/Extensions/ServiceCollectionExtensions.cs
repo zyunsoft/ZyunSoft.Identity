@@ -3,6 +3,7 @@ using ZyunSoft.Identity.Service.Background.AuthFlowDelivery.Extensions;
 using ZyunSoft.Identity.Service.Background.ProjectDelivery.Extensions;
 using ZyunSoft.Identity.Service.Background.SessionCleanup.Extensions;
 using ZyunSoft.Identity.Service.Background.SessionTerminationDelivery.Extensions;
+using ZyunSoft.Identity.Service.Background.UserNotificationDelivery.Extensions;
 
 namespace ZyunSoft.Identity.Service.Background.Extensions;
 
@@ -17,6 +18,7 @@ internal static class ServiceCollectionExtensions
 			.AddAuthFlowCleanupBackgroundService()
 			.AddAuthFlowDeliveryBackgroundService()
 			.AddSessionCleanupBackgroundService()
-			.AddSessionTerminationDeliveryBackgroundService();
+			.AddSessionTerminationDeliveryBackgroundService()
+			.AddUserNotificationDeliveryBackgroundService();
 	}
 }

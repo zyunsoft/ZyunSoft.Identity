@@ -5,14 +5,12 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Enums;
 using ZyunSoft.Identity.Service.Features.Session;
-using ZyunSoft.Identity.Service.Platform.Cryptography;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash;
+using ZyunSoft.Identity.Service.Workflows.SessionManagement;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
-using SessionAggregate = ZyunSoft.Identity.Service.Features.Session.Session;
 
 namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 
@@ -21,7 +19,7 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 	AuthFlowRepository authFlowRepository,
 	AuthFlowDeliveryRepository authFlowDeliveryRepository,
 	ProjectRepository projectRepository,
-	SessionRepository sessionRepository,
+	CreateSessionWorkflow createSessionWorkflow,
 	PostgreSqlTransaction postgreSqlTransaction)
 {
 	/// <summary>Виконує сценарій workflow.</summary>
@@ -66,15 +64,13 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 			IdentitySessionCredentials? createdSession = null;
 			if (!hasExistingIdentitySession)
 			{
-				var secret = AuthFlowSecret.NewSecret().Value;
-				SessionAggregate session = SessionAggregate.Create(
+				CreateSessionResult sessionResult = await createSessionWorkflow.ExecuteAsync(
 					userId,
 					identityProjectId,
 					providerIdentity.Provider,
 					flow.IpAddress,
-					new SecretHash(SecretHasher.Hash(secret)));
-				_ = await sessionRepository.SaveAsync(session, transactionCancellationToken);
-				createdSession = new IdentitySessionCredentials(session.Id, secret);
+					transactionCancellationToken);
+				createdSession = new IdentitySessionCredentials(sessionResult.Session.Id, sessionResult.Secret);
 			}
 
 			var requiresProjectConfirmation = flow.ProjectId != identityProjectId;

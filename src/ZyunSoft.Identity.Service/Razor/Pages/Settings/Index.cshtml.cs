@@ -9,6 +9,8 @@ using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.AccountDeletion.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount;
+using ZyunSoft.Identity.Service.Features.User.Notifications;
+using ZyunSoft.Identity.Service.Features.User.Notifications.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
@@ -21,6 +23,7 @@ using ZyunSoft.Identity.Service.Razor.Services.ClientIpAddress;
 using ZyunSoft.Identity.Service.Razor.Services.ExternalAuthentication;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Provider;
 using ZyunSoft.Identity.Service.Workflows.UserAccountManagement;
 using ZyunSoft.Identity.Service.Workflows.UserProviderManagement;
@@ -43,6 +46,7 @@ public sealed class IndexModel(
 	ClientIpAddressService clientIpAddressService,
 	AuthFlowBrowserContext authFlowBrowserContext,
 	ExternalAuthenticationProviders externalAuthenticationProviders,
+	UserNotificationSubscriptionManager notificationSubscriptionManager,
 	DeleteUserAccountWorkflow deleteUserAccountWorkflow,
 	IStringLocalizer<SettingsResource> localizer) : PageModel
 {
@@ -65,6 +69,13 @@ public sealed class IndexModel(
 	/// Чи є хоча б один доступний, але ще не підключений спосіб входу.
 	/// </summary>
 	public bool CanAddProvider { get; private set; }
+
+	/// <summary>Чи можна надсилати сповіщення через прив'язаний Telegram.</summary>
+	public bool TelegramNotificationsAvailable { get; private set; }
+
+	/// <summary>Чи ввімкнені Telegram-сповіщення про нові сесії.</summary>
+	[BindProperty]
+	public bool TelegramSessionCreatedNotifications { get; set; }
 
 	/// <summary>
 	/// Тимчасовий ключ TOTP до моменту підтвердження.
@@ -249,6 +260,30 @@ public sealed class IndexModel(
 		return Page();
 	}
 
+	/// <summary>Зберігає налаштування користувацьких сповіщень.</summary>
+	public async Task<IActionResult> OnPostSaveNotificationsAsync(CancellationToken cancellationToken)
+	{
+		UserId userId = User.GetRequiredUserId();
+		try
+		{
+			IReadOnlyCollection<UserNotificationSubscription> subscriptions = TelegramSessionCreatedNotifications
+				? [new UserNotificationSubscription(
+					userId,
+					UserNotificationChannel.Telegram,
+					UserNotificationType.SessionCreated)]
+				: [];
+			await notificationSubscriptionManager.UpdateAsync(userId, subscriptions, cancellationToken);
+			SuccessMessage = localizer["NotificationsSaved"].Value;
+			return RedirectToPage();
+		}
+		catch (UserNotificationChannelUnavailableException)
+		{
+			ModelState.AddModelError(string.Empty, localizer["TelegramNotificationsUnavailable"].Value);
+		}
+		await LoadAsync(cancellationToken);
+		return Page();
+	}
+
 	/// <summary>
 	/// Видаляє поточний обліковий запис після підтвердження іменем та, за потреби, TOTP-кодом.
 	/// </summary>
@@ -295,6 +330,12 @@ public sealed class IndexModel(
 		HasTotp = user.Data.HasTotp;
 		Nickname = user.Data.Nickname.Value;
 		ExternalAccounts = user.Data.ExternalAccounts;
+		TelegramNotificationsAvailable = user.Data.HasProvider(Provider.Telegram);
+		IReadOnlyCollection<UserNotificationSubscription> subscriptions =
+			await notificationSubscriptionManager.GetAsync(user.Id, cancellationToken);
+		TelegramSessionCreatedNotifications = subscriptions.Any(subscription =>
+			subscription.Channel == UserNotificationChannel.Telegram
+			&& subscription.Type == UserNotificationType.SessionCreated);
 		Provider connectedProviders = user.Data.ToProviderMask();
 		CanAddProvider = GetSupportedProviders().Any(provider =>
 			externalAuthenticationProviders.IsConfigured(provider)

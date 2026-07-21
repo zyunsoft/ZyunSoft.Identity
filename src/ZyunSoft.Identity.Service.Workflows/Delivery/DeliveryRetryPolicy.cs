@@ -1,6 +1,6 @@
-namespace ZyunSoft.Identity.Service.Workflows.ProjectDelivery;
+namespace ZyunSoft.Identity.Service.Workflows.Delivery;
 
-internal static class ProjectDeliveryRetryPolicy
+internal static class DeliveryRetryPolicy
 {
 	internal static TimeSpan GetDelay(int attemptCount)
 	{

@@ -3,6 +3,7 @@ using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Enums;
 using ZyunSoft.Identity.Service.Features.Session.Delivery;
+using ZyunSoft.Identity.Service.Workflows.Delivery;
 using ZyunSoft.Identity.Service.Workflows.ProjectDelivery;
 
 namespace ZyunSoft.Identity.Service.Workflows.SessionManagement;
@@ -45,12 +46,12 @@ public sealed class ProcessSessionTerminationDeliveryWorkflow(
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
-			DateTimeOffset nextAttemptAt = DateTimeOffset.UtcNow.Add(ProjectDeliveryRetryPolicy.GetDelay(delivery.AttemptCount));
+			DateTimeOffset nextAttemptAt = DateTimeOffset.UtcNow.Add(DeliveryRetryPolicy.GetDelay(delivery.AttemptCount));
 			await deliveryRepository.ScheduleRetryAsync(
 				delivery.SessionId,
 				delivery.AttemptCount,
 				nextAttemptAt,
-				ProjectDeliveryRetryPolicy.FormatError(exception),
+				DeliveryRetryPolicy.FormatError(exception),
 				cancellationToken);
 			return new SessionTerminationDeliveryProcessingResult(exception);
 		}

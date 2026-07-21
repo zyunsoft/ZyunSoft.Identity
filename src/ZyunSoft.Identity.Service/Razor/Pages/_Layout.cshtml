@@ -22,7 +22,8 @@
 	<link rel="stylesheet" vite-href="~/src/frontend/main.ts" />
 	@RenderSection("PageStyles", required: false)
 </head>
-<body class="flex min-h-full flex-col font-sans antialiased text-slate-100">
+<body class="flex min-h-full flex-col font-sans antialiased text-slate-100"
+	data-session-updates-url="@(User.Identity?.IsAuthenticated == true ? "/session/updates" : null)">
 	<header class="ui-topbar" x-data="{ menuOpen: false }">
 		<div class="ui-topbar-inner">
 			<div class="ui-brand">

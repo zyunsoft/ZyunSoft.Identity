@@ -2,6 +2,7 @@ using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
+using ZyunSoft.Identity.Service.Features.User.Notifications;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
@@ -15,6 +16,7 @@ public sealed class UserProviderManagementWorkflow(
 	UserRepository userRepository,
 	ProjectRepository projectRepository,
 	SessionRepository sessionRepository,
+	UserNotificationSubscriptionRepository notificationSubscriptionRepository,
 	PostgreSqlTransaction postgreSqlTransaction)
 {
 	/// <summary>
@@ -57,6 +59,16 @@ public sealed class UserProviderManagementWorkflow(
 				projects[session.Data.ProjectId].Data.RequiredProviders.HasAnyMissing(connectedProviders))];
 
 			_ = await userRepository.SaveAsync(user, transactionCancellationToken);
+			if (provider == Provider.Telegram)
+			{
+				IReadOnlyCollection<UserNotificationSubscription> subscriptions =
+					await notificationSubscriptionRepository.FindByUserIdAsync(userId, transactionCancellationToken);
+				await notificationSubscriptionRepository.ReplaceAsync(
+					userId,
+					[.. subscriptions.Where(subscription => subscription.Channel != UserNotificationChannel.Telegram)],
+					transactionCancellationToken);
+			}
+
 			foreach (Session session in sessionsToTerminate)
 			{
 				await sessionRepository.DeleteAsync(session.Id, transactionCancellationToken);
