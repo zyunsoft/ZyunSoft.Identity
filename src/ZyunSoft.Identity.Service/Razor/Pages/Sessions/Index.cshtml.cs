@@ -94,6 +94,57 @@ public sealed class IndexModel(
 	}
 
 	/// <summary>
+	/// Завершує всі інші активні сесії користувача.
+	/// </summary>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Результат запиту.</returns>
+	public async Task<IActionResult> OnPostDeleteOthersAsync(CancellationToken cancellationToken)
+	{
+		var deletedCount = await sessionManagementWorkflow.DeleteOthersAsync(
+			User.GetRequiredUserId(),
+			CurrentSessionId,
+			cancellationToken: cancellationToken);
+		SuccessMessage = deletedCount > 0
+			? localizer["OtherSessionsDeleted"].Value
+			: localizer["NoOtherSessions"].Value;
+		return RedirectToPage(new { ProjectId });
+	}
+
+	/// <summary>
+	/// Завершує всі інші активні сесії користувача у вказаному проєкті.
+	/// </summary>
+	/// <param name="projectId">Ідентифікатор проєкта.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Результат запиту.</returns>
+	public async Task<IActionResult> OnPostDeleteProjectOthersAsync(long projectId, CancellationToken cancellationToken)
+	{
+		var deletedCount = await sessionManagementWorkflow.DeleteOthersAsync(
+			User.GetRequiredUserId(),
+			CurrentSessionId,
+			new ProjectId(projectId),
+			cancellationToken);
+		SuccessMessage = deletedCount > 0
+			? localizer["ProjectOtherSessionsDeleted"].Value
+			: localizer["NoOtherSessions"].Value;
+		return RedirectToPage(new { ProjectId });
+	}
+
+	/// <summary>Чи існує принаймні одна інша активна сесія.</summary>
+	public bool HasOtherSessions => FilterProjects
+		.SelectMany(group => group.Sessions)
+		.Any(session => session.Id != CurrentSessionId);
+
+	/// <summary>Чи існує принаймні одна інша активна сесія у вказаній групі.</summary>
+	/// <param name="group">Група сесій проєкта.</param>
+	/// <returns><see langword="true"/>, якщо так.</returns>
+	public bool HasOtherSessionsInGroup(UserSessionProjectGroup group)
+	{
+		ArgumentNullException.ThrowIfNull(group);
+
+		return group.Sessions.Any(session => session.Id != CurrentSessionId);
+	}
+
+	/// <summary>
 	/// Повертає локалізовану назву провайдера сесії.
 	/// </summary>
 	/// <param name="provider">Провайдер сесії.</param>

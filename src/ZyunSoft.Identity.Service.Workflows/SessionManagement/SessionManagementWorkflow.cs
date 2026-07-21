@@ -71,6 +71,36 @@ public sealed class SessionManagementWorkflow(
 		await sessionRepository.DeleteAsync(sessionId, cancellationToken);
 	}
 
+	/// <summary>
+	/// Завершує всі інші активні сесії користувача, за потреби лише в одному проєкті.
+	/// </summary>
+	/// <param name="userId">Ідентифікатор користувача.</param>
+	/// <param name="currentSessionId">Ідентифікатор поточної сесії, яку не можна завершувати.</param>
+	/// <param name="projectId">Необов'язкове обмеження одним проєктом.</param>
+	/// <param name="cancellationToken">Токен скасування операції.</param>
+	/// <returns>Кількість завершених сесій.</returns>
+	public async Task<int> DeleteOthersAsync(
+		UserId userId,
+		SessionId currentSessionId,
+		ProjectId? projectId = null,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(userId);
+		ArgumentNullException.ThrowIfNull(currentSessionId);
+
+		IReadOnlyCollection<Session> sessions = await sessionRepository.FindActiveByUserIdAsync(userId, cancellationToken);
+		Session[] sessionsToDelete = [.. sessions.Where(session =>
+			session.Id != currentSessionId &&
+			(projectId is null || session.Data.ProjectId == projectId))];
+
+		foreach (Session session in sessionsToDelete)
+		{
+			await sessionRepository.DeleteAsync(session.Id, cancellationToken);
+		}
+
+		return sessionsToDelete.Length;
+	}
+
 	private async Task<UserSessionProjectGroup?> CreateGroupAsync(
 		IGrouping<ProjectId, Session> group,
 		CancellationToken cancellationToken)

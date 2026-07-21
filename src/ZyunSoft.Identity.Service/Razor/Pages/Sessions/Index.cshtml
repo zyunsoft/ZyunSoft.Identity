@@ -39,12 +39,38 @@
 	{
 		<div asp-validation-summary="ModelOnly" class="ui-error" role="alert"></div>
 	}
+	@if (Model.HasOtherSessions)
+	{
+		<div class="flex justify-end" x-data="{ deleteOthersOpen: false }">
+			<button class="ui-button ui-button--danger-subtle" type="button" x-on:click="deleteOthersOpen = true">
+				@Localizer["EndOtherSessions"]
+			</button>
+
+			<template x-teleport="body">
+				<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+					x-show="deleteOthersOpen" x-on:keydown.escape.window="deleteOthersOpen = false"
+					x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+					x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+					<div class="ui-card ui-stack ui-stack--compact w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
+						aria-labelledby="delete-other-sessions-title" x-on:click.outside="deleteOthersOpen = false">
+						<h2 id="delete-other-sessions-title" class="ui-value">@Localizer["ConfirmOtherSessionsTitle"]</h2>
+						<p class="ui-context-text">@Localizer["ConfirmOtherSessionsDescription"]</p>
+						<form class="ui-actions" method="post" asp-page-handler="DeleteOthers">
+							<input type="hidden" name="ProjectId" value="@Model.ProjectId" />
+							<button class="ui-button" type="button" x-on:click="deleteOthersOpen = false">@Localizer["Cancel"]</button>
+							<button class="ui-button ui-button--danger" type="submit">@Localizer["ConfirmDeletion"]</button>
+						</form>
+					</div>
+				</div>
+			</template>
+		</div>
+	}
 
 	<div class="ui-stack ui-stack--roomy">
 		@foreach (var group in Model.SessionGroups)
 		{
 			<section class="ui-stack gap-4" aria-labelledby="project-@group.Project.Id.Value">
-				<div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+				<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
 					<div>
 						<h2 id="project-@group.Project.Id.Value" class="ui-value">@group.Project.Data.GetName(Model.Language)</h2>
 					@if (!group.Project.Data.GetDescription(Model.Language).IsEmpty)
@@ -52,7 +78,36 @@
 						<p class="ui-context-text">@group.Project.Data.GetDescription(Model.Language)</p>
 					}
 					</div>
-					<p class="ui-label">@group.Sessions.Count @Localizer["SessionsCount"]</p>
+					<div class="flex flex-wrap items-center gap-3">
+						<p class="ui-label">@group.Sessions.Count @Localizer["SessionsCount"]</p>
+						@if (Model.HasOtherSessionsInGroup(group))
+						{
+							<div x-data="{ deleteProjectOthersOpen: false }">
+								<button class="ui-button ui-button--danger-subtle" type="button" x-on:click="deleteProjectOthersOpen = true">
+									@Localizer["EndProjectOtherSessions"]
+								</button>
+
+								<template x-teleport="body">
+									<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+										x-show="deleteProjectOthersOpen" x-on:keydown.escape.window="deleteProjectOthersOpen = false"
+										x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+										x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+										<div class="ui-card ui-stack ui-stack--compact w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
+											aria-labelledby="delete-project-other-sessions-title-@group.Project.Id.Value" x-on:click.outside="deleteProjectOthersOpen = false">
+											<h2 id="delete-project-other-sessions-title-@group.Project.Id.Value" class="ui-value">@Localizer["ConfirmProjectOtherSessionsTitle"]</h2>
+											<p class="ui-context-text">@Localizer["ConfirmProjectOtherSessionsDescription"]</p>
+											<form class="ui-actions" method="post" asp-page-handler="DeleteProjectOthers">
+												<input type="hidden" name="projectId" value="@group.Project.Id.Value" />
+												<input type="hidden" name="ProjectId" value="@Model.ProjectId" />
+												<button class="ui-button" type="button" x-on:click="deleteProjectOthersOpen = false">@Localizer["Cancel"]</button>
+												<button class="ui-button ui-button--danger" type="submit">@Localizer["ConfirmDeletion"]</button>
+											</form>
+										</div>
+									</div>
+								</template>
+							</div>
+						}
+					</div>
 				</div>
 				<div class="grid gap-4">
 					@foreach (var session in group.Sessions)

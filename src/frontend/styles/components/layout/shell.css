@@ -20,7 +20,7 @@
 	}
 
 	.ui-topbar-navigation {
-		@apply absolute inset-x-0 top-full flex flex-col gap-1 border-b border-white/10 bg-slate-950/95 p-4 shadow-2xl shadow-black/30 backdrop-blur-xl md:static md:!flex md:flex-row md:items-center md:gap-1 md:border-0 md:bg-transparent md:p-0 md:shadow-none;
+		@apply absolute inset-x-0 top-full flex flex-col gap-1 border-b border-white/10 bg-slate-950/95 p-4 shadow-2xl shadow-black/30 backdrop-blur-xl md:static md:!flex md:flex-row md:items-center md:gap-1 md:rounded-2xl md:border md:border-white/10 md:bg-white/5 md:p-1 md:shadow-none;
 	}
 
 	.ui-navigation-link,
