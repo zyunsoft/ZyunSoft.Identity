@@ -58,6 +58,11 @@ public sealed class IndexModel(
 	public string? SuccessMessage { get; set; }
 
 	/// <summary>
+	/// Ідентифікатор сесії, модалку завершення якої потрібно повторно відкрити після помилки.
+	/// </summary>
+	public Guid? SessionPendingDeletionId { get; private set; }
+
+	/// <summary>
 	/// Обробляє відображення сесій.
 	/// </summary>
 	/// <param name="cancellationToken">Токен скасування.</param>
@@ -87,6 +92,7 @@ public sealed class IndexModel(
 		}
 		catch (DomainException exception)
 		{
+			SessionPendingDeletionId = sessionId;
 			ModelState.AddModelError(string.Empty, SessionErrorMessageMapper.Map(exception, localizer));
 			await LoadSessionsAsync(cancellationToken);
 			return Page();

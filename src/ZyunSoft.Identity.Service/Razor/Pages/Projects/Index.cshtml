@@ -9,18 +9,16 @@
 
 <section class="ui-card ui-stack ui-stack--spacious mx-auto w-full max-w-6xl"
 	x-data="{ createOpen: @(Model.IsCreateOpen ? "true" : "false") }">
-	<div class="ui-hero">
-		<div class="flex items-center justify-between gap-4">
-			<div>
-				<h1 class="ui-hero-title">@Localizer["Heading"]</h1>
-				<p class="ui-context-text">@Localizer["Description"]</p>
-			</div>
-			<button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="createOpen = true"
-				x-bind:aria-expanded="createOpen" aria-controls="create-project-form" aria-label="@Localizer["CreateProject"]"
-				title="@Localizer["CreateProject"]">
-				<iconify-icon icon="solar:add-circle-bold"></iconify-icon>
-			</button>
+	<div class="flex items-center justify-between gap-4">
+		<div class="ui-hero">
+			<h1 class="ui-hero-title">@Localizer["Heading"]</h1>
+			<p class="ui-context-text">@Localizer["Description"]</p>
 		</div>
+		<button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="createOpen = true"
+			x-bind:aria-expanded="createOpen" aria-controls="create-project-form" aria-label="@Localizer["CreateProject"]"
+			title="@Localizer["CreateProject"]">
+			<iconify-icon icon="solar:add-circle-bold"></iconify-icon>
+		</button>
 	</div>
 	@if (Model.SuccessMessage is not null)
 	{

@@ -77,6 +77,16 @@ public sealed class IndexModel(
 	[BindProperty]
 	public bool TelegramSessionCreatedNotifications { get; set; }
 
+	/// <summary>Провайдер, відв'язування якого зараз підтверджується.</summary>
+	public Provider? ProviderPendingRemoval { get; private set; }
+
+	/// <summary>Ідентифікатор зовнішнього акаунта, відв'язування якого підтверджується.</summary>
+	public string? ProviderIdPendingRemoval { get; private set; }
+
+	/// <summary>Код TOTP для підтвердження відв'язування способу входу.</summary>
+	[BindProperty]
+	public string? RemoveProviderTotpCode { get; set; }
+
 	/// <summary>
 	/// Тимчасовий ключ TOTP до моменту підтвердження.
 	/// </summary>
@@ -235,8 +245,14 @@ public sealed class IndexModel(
 		string providerId,
 		CancellationToken cancellationToken)
 	{
+		ProviderPendingRemoval = provider;
+		ProviderIdPendingRemoval = providerId;
 		try
 		{
+			await userTotpAuthentication.VerifyForAuthenticationAsync(
+				User.GetRequiredUserId(),
+				RemoveProviderTotpCode,
+				cancellationToken);
 			var terminatedSessions = await userProviderManagementWorkflow.UnlinkAsync(
 				User.GetRequiredUserId(),
 				provider,
@@ -254,6 +270,12 @@ public sealed class IndexModel(
 		catch (UserProviderNotLinkedException exception)
 		{
 			ModelState.AddModelError(string.Empty, UserProviderErrorMessageMapper.Map(exception, localizer));
+		}
+		catch (TotpCodeInvalidException exception)
+		{
+			ModelState.AddModelError(
+				nameof(RemoveProviderTotpCode),
+				TotpErrorMessageMapper.Map(exception, localizer));
 		}
 
 		await LoadAsync(cancellationToken);

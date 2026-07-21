@@ -108,7 +108,17 @@
 				var iconMarkClass = provider == ZyunSoft.Identity.Service.SharedKernel.Enums.Provider.Discord
 					? "ui-choice-icon-mark ui-choice-icon-mark--discord"
 					: "ui-choice-icon-mark";
-				<div class="ui-choice-card ui-choice-card--provider" x-data="{ removeOpen: false }">
+				var removeOpen = !ViewData.ModelState.IsValid
+					&& Model.ProviderPendingRemoval == provider
+					&& string.Equals(Model.ProviderIdPendingRemoval, providerId, StringComparison.Ordinal);
+				var removeProviderTotpInputId = $"remove-provider-totp-{provider}";
+				var removeProviderTotpError = removeOpen
+					? ViewData.ModelState[nameof(Model.RemoveProviderTotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
+					: null;
+				var removeProviderError = removeOpen
+					? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
+					: null;
+				<div class="ui-choice-card ui-choice-card--provider" x-data="{ removeOpen: @(removeOpen ? "true" : "false") }">
 					<div class="ui-choice-main">
 						<span class="ui-choice-icon @iconClass">
 							<iconify-icon class="@iconMarkClass" icon="@icon"></iconify-icon>
@@ -132,11 +142,30 @@
 								aria-label="@Localizer["RemoveProviderTitle"]" x-on:click.outside="removeOpen = false">
 								<h2 class="ui-value">@Localizer["RemoveProviderTitle"]</h2>
 								<p class="ui-context-text">@Localizer["RemoveProviderConfirmation"]</p>
-								<form class="ui-actions" method="post" asp-page-handler="RemoveProvider">
+								@if (!string.IsNullOrWhiteSpace(removeProviderError))
+								{
+									<div class="ui-error" role="alert">@removeProviderError</div>
+								}
+								<form class="ui-form ui-form--roomy" method="post" asp-page-handler="RemoveProvider">
 									<input name="provider" type="hidden" value="@provider" />
 									<input name="providerId" type="hidden" value="@providerId" />
-									<button class="ui-button" type="button" x-on:click="removeOpen = false">@Localizer["Cancel"]</button>
-									<button class="ui-button ui-button--danger" type="submit">@Localizer["RemoveProvider"]</button>
+					@if (Model.HasTotp)
+					{
+						<div class="ui-field">
+							<label class="ui-label" for="@removeProviderTotpInputId">@Localizer["TotpCode"]</label>
+							<input class="ui-input" id="@removeProviderTotpInputId" name="RemoveProviderTotpCode"
+								value="@Model.RemoveProviderTotpCode" inputmode="numeric" autocomplete="one-time-code"
+								maxlength="6" placeholder="123456" required />
+							@if (!string.IsNullOrWhiteSpace(removeProviderTotpError))
+							{
+								<span class="text-sm text-rose-200">@removeProviderTotpError</span>
+							}
+										</div>
+									}
+									<div class="ui-actions">
+										<button class="ui-button" type="button" x-on:click="removeOpen = false">@Localizer["Cancel"]</button>
+										<button class="ui-button ui-button--danger" type="submit">@Localizer["RemoveProvider"]</button>
+									</div>
 								</form>
 							</div>
 						</div>

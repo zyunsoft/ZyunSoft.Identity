@@ -8,10 +8,21 @@
 }
 
 <section class="ui-card ui-stack ui-stack--spacious mx-auto w-full max-w-6xl">
-	<div class="ui-hero">
-		<a class="ui-button" asp-page="Index">@Localizer["BackToProjects"]</a>
-		<h1 class="ui-hero-title">@Localizer["Settings"]</h1>
-		<p class="ui-context-text">@Model.Project?.Data.ExternalId.Value</p>
+	<div class="flex items-start gap-4">
+		<a class="ui-button ui-icon-button shrink-0" asp-page="Index" aria-label="@Localizer["BackToProjects"]"
+			title="@Localizer["BackToProjects"]">
+			<iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+		</a>
+		<div class="ui-hero min-w-0">
+			<div class="flex flex-wrap items-center gap-3">
+				<h1 class="ui-hero-title">@Localizer["Settings"]</h1>
+				@if (Model.IsServiceProject)
+				{
+					<span class="ui-badge border-cyan-300/30 bg-cyan-300/10 text-cyan-100">@Localizer["ServiceProject"]</span>
+				}
+			</div>
+			<p class="ui-context-text break-all">@Model.Project?.Data.ExternalId.Value</p>
+		</div>
 	</div>
 
 	@if (!Model.IsServiceProject && Model.NewSecret is not null)
@@ -73,53 +84,56 @@
 
 		<div class="ui-stack ui-stack--roomy border-t border-white/10 pt-5">
 			<h2 class="ui-value">@Localizer["AuthenticationConfiguration"]</h2>
-		<div class="ui-field">
-			<p class="ui-label">@Localizer["RequiredProviders"]</p>
-			<div class="flex flex-wrap gap-3">
-				<label class="ui-checkbox">
-					<input asp-for="DiscordRequired" />
-					<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
-					<span class="ui-choice-icon ui-choice-icon--discord"><iconify-icon class="ui-choice-icon-mark ui-choice-icon-mark--discord" icon="simple-icons:discord"></iconify-icon></span>
-					Discord
-				</label>
-				<label class="ui-checkbox">
-					<input asp-for="TelegramRequired" />
-					<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
-					<span class="ui-choice-icon ui-choice-icon--telegram"><iconify-icon class="ui-choice-icon-mark" icon="simple-icons:telegram"></iconify-icon></span>
-					Telegram
-				</label>
-				<label class="ui-checkbox">
-					<input asp-for="GoogleRequired" />
-					<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
-					<span class="ui-choice-icon ui-choice-icon--google"><iconify-icon class="ui-choice-icon-mark" icon="simple-icons:google"></iconify-icon></span>
-					Google
-				</label>
-			</div>
-		</div>
 		@if (!Model.IsServiceProject)
 		{
-		<div class="ui-field">
-			<label class="ui-label" asp-for="AuthDeliveryType">@Localizer["Delivery"]</label>
-			<select class="ui-input" asp-for="AuthDeliveryType" x-model="delivery">
-				<option value="Disabled">@Localizer["Disabled"]</option>
-				<option value="Webhook">@Localizer["Webhook"]</option>
-				<option value="MessageBroker">@Localizer["MessageBroker"]</option>
-			</select>
-		</div>
-		<div class="ui-field" x-cloak x-show="delivery === 'Webhook'">
-			<label class="ui-label" asp-for="WebhookUrl">@Localizer["WebhookUrl"]</label>
-			<input class="ui-input" asp-for="WebhookUrl" type="url" placeholder="https://example.com/authentication" />
-		</div>
-		<div class="ui-stack ui-stack--compact" x-cloak x-show="delivery === 'MessageBroker'">
 			<div class="ui-field">
-				<label class="ui-label" asp-for="BrokerExchangeName">@Localizer["ExchangeName"]</label>
-				<input class="ui-input" asp-for="BrokerExchangeName" />
+				<p class="ui-label">@Localizer["RequiredProviders"]</p>
+				<div class="flex flex-wrap gap-3">
+					<label class="ui-checkbox">
+						<input asp-for="DiscordRequired" />
+						<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
+						<span class="ui-choice-icon ui-choice-icon--discord"><iconify-icon class="ui-choice-icon-mark ui-choice-icon-mark--discord" icon="simple-icons:discord"></iconify-icon></span>
+						Discord
+					</label>
+					<label class="ui-checkbox">
+						<input asp-for="TelegramRequired" />
+						<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
+						<span class="ui-choice-icon ui-choice-icon--telegram"><iconify-icon class="ui-choice-icon-mark" icon="simple-icons:telegram"></iconify-icon></span>
+						Telegram
+					</label>
+					<label class="ui-checkbox">
+						<input asp-for="GoogleRequired" />
+						<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
+						<span class="ui-choice-icon ui-choice-icon--google"><iconify-icon class="ui-choice-icon-mark" icon="simple-icons:google"></iconify-icon></span>
+						Google
+					</label>
+				</div>
 			</div>
+		}
+		@if (!Model.IsServiceProject)
+		{
 			<div class="ui-field">
-				<label class="ui-label" asp-for="BrokerRoutingKey">@Localizer["RoutingKey"]</label>
-				<input class="ui-input" asp-for="BrokerRoutingKey" />
+				<label class="ui-label" asp-for="AuthDeliveryType">@Localizer["Delivery"]</label>
+				<select class="ui-input" asp-for="AuthDeliveryType" x-model="delivery">
+					<option value="Disabled">@Localizer["Disabled"]</option>
+					<option value="Webhook">@Localizer["Webhook"]</option>
+					<option value="MessageBroker">@Localizer["MessageBroker"]</option>
+				</select>
 			</div>
-		</div>
+			<div class="ui-field" x-cloak x-show="delivery === 'Webhook'">
+				<label class="ui-label" asp-for="WebhookUrl">@Localizer["WebhookUrl"]</label>
+				<input class="ui-input" asp-for="WebhookUrl" type="url" placeholder="https://example.com/authentication" />
+			</div>
+			<div class="ui-stack ui-stack--compact" x-cloak x-show="delivery === 'MessageBroker'">
+				<div class="ui-field">
+					<label class="ui-label" asp-for="BrokerExchangeName">@Localizer["ExchangeName"]</label>
+					<input class="ui-input" asp-for="BrokerExchangeName" />
+				</div>
+				<div class="ui-field">
+					<label class="ui-label" asp-for="BrokerRoutingKey">@Localizer["RoutingKey"]</label>
+					<input class="ui-input" asp-for="BrokerRoutingKey" />
+				</div>
+			</div>
 		}
 		</div>
 		@if (Model.HasTotp)

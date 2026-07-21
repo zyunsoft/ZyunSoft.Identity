@@ -113,7 +113,11 @@
 					@foreach (var session in group.Sessions)
 					{
 						var isCurrent = session.Id == Model.CurrentSessionId;
-						<article class="ui-note" x-data="{ deleteOpen: false }">
+						var deleteOpen = Model.SessionPendingDeletionId == session.Id.Value;
+						var deleteError = deleteOpen
+							? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
+							: null;
+						<article class="ui-note" x-data="{ deleteOpen: @(deleteOpen ? "true" : "false") }">
 							<div class="flex items-start justify-between gap-3">
 								<div class="flex min-w-0 items-center gap-2">
 									<p class="ui-value">@Model.GetProviderName(session.Data.Provider)</p>
@@ -147,6 +151,10 @@
 										aria-labelledby="delete-session-title" x-on:click.outside="deleteOpen = false">
 										<h2 id="delete-session-title" class="ui-value">@Localizer["ConfirmDeletionTitle"]</h2>
 										<p class="ui-context-text">@Localizer["ConfirmDeletionDescription"]</p>
+										@if (!string.IsNullOrWhiteSpace(deleteError))
+										{
+											<div class="ui-error" role="alert">@deleteError</div>
+										}
 										<form class="ui-actions" method="post" asp-page-handler="Delete">
 											<input type="hidden" name="sessionId" value="@session.Id.Value" />
 											<input type="hidden" name="ProjectId" value="@Model.ProjectId" />

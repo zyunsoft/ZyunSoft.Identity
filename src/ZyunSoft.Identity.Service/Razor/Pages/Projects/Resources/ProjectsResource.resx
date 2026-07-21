@@ -21,6 +21,7 @@
   <data name="Save" xml:space="preserve"><value>Зберегти зміни</value></data>
   <data name="BackToProjects" xml:space="preserve"><value>До проєктів</value></data>
   <data name="Settings" xml:space="preserve"><value>Налаштування проєкта</value></data>
+  <data name="ServiceProject" xml:space="preserve"><value>Сервісний проєкт</value></data>
   <data name="Secret" xml:space="preserve"><value>Секрет</value></data>
   <data name="RotateSecret" xml:space="preserve"><value>Оновити секрет</value></data>
   <data name="RotateSecretDescription" xml:space="preserve"><value>Після оновлення попередній секрет перестане працювати</value></data>

@@ -222,7 +222,7 @@ public sealed class EditModel(
 				new ProjectId(id),
 				translations,
 				languagesToRemove,
-				CreateRequiredProviders(),
+				IsServiceProject ? currentProject.Data.RequiredProviders : CreateRequiredProviders(),
 				IsServiceProject ? currentProject.Data.AuthDelivery : CreateAuthDelivery(),
 				SaveTotpCode,
 				cancellationToken);
