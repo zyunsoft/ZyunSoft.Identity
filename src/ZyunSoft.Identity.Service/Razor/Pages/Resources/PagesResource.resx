@@ -27,6 +27,7 @@
   <data name="Projects" xml:space="preserve"><value>Проєкти</value></data>
   <data name="Sessions" xml:space="preserve"><value>Сесії</value></data>
   <data name="AuthorizationRequests" xml:space="preserve"><value>Запити</value></data>
+  <data name="AuthorizationRequestReceived" xml:space="preserve"><value>Отримано новий запит на авторизацію.</value></data>
   <data name="OpenNavigation" xml:space="preserve"><value>Відкрити навігацію</value></data>
   <data name="Settings" xml:space="preserve"><value>Налаштування</value></data>
   <data name="PrivacyPolicy" xml:space="preserve"><value>Політика конфіденційності</value></data>

@@ -1,5 +1,6 @@
 using ZyunSoft.Identity.Service.Http.AuthFlow;
 using ZyunSoft.Identity.Service.Http.SessionUpdates;
+using ZyunSoft.Identity.Service.Http.UserAuthorizationRequests;
 
 namespace ZyunSoft.Identity.Service.Http.Extensions;
 
@@ -41,6 +42,14 @@ internal static class ApplicationBuilderExtensions
 		ArgumentNullException.ThrowIfNull(app);
 		_ = app.MapGet("/session/updates", SessionWebSocketEndpoint.HandleAsync).RequireAuthorization();
 		_ = app.MapGet("/session/status", SessionWebSocketEndpoint.GetStatus).RequireAuthorization();
+		return app;
+	}
+
+	/// <summary>Підключає WebSocket-канал адресних запитів поточного користувача.</summary>
+	internal static WebApplication MapUserAuthorizationRequestWebSocketEndpoint(this WebApplication app)
+	{
+		ArgumentNullException.ThrowIfNull(app);
+		_ = app.MapGet("/authorization-requests/updates", UserAuthorizationRequestWebSocketEndpoint.HandleAsync).RequireAuthorization();
 		return app;
 	}
 }

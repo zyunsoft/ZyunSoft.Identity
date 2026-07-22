@@ -9,6 +9,7 @@ import { renderQrCodes } from "./qrcode";
 import { initializeSessionUpdates } from "./session-updates";
 import { initializeTelegramWebApp } from "./telegram-webapp";
 import { initializeTelegramAuthorizationRequest } from "./telegram-authorization-request";
+import { initializeUserAuthorizationRequestUpdates } from "./user-authorization-request-updates";
 
 import Alpine from "alpinejs";
 
@@ -20,6 +21,7 @@ initializeAuthFlowUpdates();
 initializeSessionUpdates();
 initializeTelegramWebApp();
 initializeTelegramAuthorizationRequest();
+initializeUserAuthorizationRequestUpdates();
 
 document.addEventListener("htmx:beforeSwap", (event) => {
 	const target = (event as CustomEvent<{ target: Element }>).detail.target;

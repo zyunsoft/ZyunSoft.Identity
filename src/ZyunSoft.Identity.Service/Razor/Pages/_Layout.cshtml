@@ -18,7 +18,9 @@
 	@RenderSection("PageStyles", required: false)
 </head>
 <body class="flex min-h-full flex-col font-sans antialiased text-slate-100"
-	data-session-updates-url="@(User.Identity?.IsAuthenticated == true ? "/session/updates" : null)">
+	data-session-updates-url="@(User.Identity?.IsAuthenticated == true ? "/session/updates" : null)"
+	data-user-authorization-request-updates-url="@(User.Identity?.IsAuthenticated == true ? "/authorization-requests/updates" : null)"
+	data-user-authorization-request-received-message="@Localizer["AuthorizationRequestReceived"]">
 	<header class="ui-topbar" x-data="{ menuOpen: false }">
 		<div class="ui-topbar-inner">
 			@await Html.PartialAsync("Shared/_Brand")
@@ -38,6 +40,7 @@
 		@RenderBody()
 	</main>
 	@await Html.PartialAsync("Shared/_Footer")
+	<div id="application-toasts" class="pointer-events-none fixed right-4 top-4 z-70 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-3" aria-live="polite"></div>
 
 	<script type="module" vite-src="~/src/frontend/main.ts"></script>
 	@if (TurnstileOptions.Enabled)
