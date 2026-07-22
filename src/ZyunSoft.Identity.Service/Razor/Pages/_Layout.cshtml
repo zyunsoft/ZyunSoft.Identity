@@ -21,15 +21,15 @@
 	data-session-updates-url="@(User.Identity?.IsAuthenticated == true ? "/session/updates" : null)"
 	data-user-authorization-request-updates-url="@(User.Identity?.IsAuthenticated == true ? "/authorization-requests/updates" : null)"
 	data-user-authorization-request-received-message="@Localizer["AuthorizationRequestReceived"]">
-	<header class="ui-topbar" x-data="{ menuOpen: false }">
+	<header class="ui-topbar">
 		<div class="ui-topbar-inner">
 			@await Html.PartialAsync("Shared/_Brand")
 			@if (User.Identity?.IsAuthenticated == true)
 			{
-				<button class="ui-topbar-toggle" type="button" x-on:click="menuOpen = !menuOpen"
-					x-bind:aria-expanded="menuOpen" aria-controls="main-navigation" aria-label="@Localizer["OpenNavigation"]">
+				<input id="main-navigation-toggle" class="peer sr-only" type="checkbox" />
+				<label class="ui-topbar-toggle" for="main-navigation-toggle" aria-controls="main-navigation" aria-label="@Localizer["OpenNavigation"]">
 					<iconify-icon icon="solar:hamburger-menu-linear"></iconify-icon>
-				</button>
+				</label>
 				@await Html.PartialAsync("Shared/_MainNavigation")
 			}
 		</div>

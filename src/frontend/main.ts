@@ -23,6 +23,33 @@ initializeTelegramWebApp();
 initializeTelegramAuthorizationRequest();
 initializeUserAuthorizationRequestUpdates();
 
+document.addEventListener("click", (event) => {
+	if (!(event.target instanceof Element)) {
+		return;
+	}
+
+	const toggle = document.querySelector<HTMLInputElement>("#main-navigation-toggle");
+	if (toggle === null) {
+		return;
+	}
+
+	if (event.target.closest("#main-navigation a[href]") !== null
+		|| event.target.closest(".ui-topbar-inner") === null) {
+		toggle.checked = false;
+	}
+});
+
+document.addEventListener("keydown", (event) => {
+	if (event.key !== "Escape") {
+		return;
+	}
+
+	const toggle = document.querySelector<HTMLInputElement>("#main-navigation-toggle");
+	if (toggle !== null) {
+		toggle.checked = false;
+	}
+});
+
 document.addEventListener("htmx:beforeSwap", (event) => {
 	const target = (event as CustomEvent<{ target: Element }>).detail.target;
 	if (target instanceof HTMLElement) {
@@ -38,6 +65,13 @@ document.addEventListener("htmx:afterSwap", (event) => {
 
 	Alpine.initTree(target);
 	renderQrCodes(target);
+});
+
+document.addEventListener("htmx:oobAfterSwap", (event) => {
+	const element = (event as CustomEvent<{ elt: Element }>).detail.elt;
+	if (element instanceof HTMLElement) {
+		Alpine.initTree(element);
+	}
 });
 
 document.addEventListener("htmx:historyRestore", () => {

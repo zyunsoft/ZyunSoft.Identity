@@ -11,10 +11,9 @@
 	var isAuthPage = currentPage?.StartsWith("/Auth", StringComparison.OrdinalIgnoreCase) == true;
 	var isHtmxRequest = string.Equals(Context.Request.Headers["HX-Request"].ToString(), "true", StringComparison.OrdinalIgnoreCase);
 }
-<nav id="main-navigation" class="ui-topbar-navigation" x-cloak x-show="menuOpen"
+<nav id="main-navigation" class="ui-topbar-navigation"
 	hx-boost="@(!isAuthPage ? "true" : "false")" hx-target="#page-content" hx-select="#page-content-response > *" hx-swap="innerHTML show:window:top" hx-push-url="true"
-	hx-swap-oob="@(isHtmxRequest ? "true" : null)"
-	x-on:click.outside="menuOpen = false" x-on:keydown.escape.window="menuOpen = false" x-on:click="menuOpen = false">
+	hx-swap-oob="@(isHtmxRequest ? "true" : null)">
 	@if (isSettingsPage)
 	{
 		<span class="ui-navigation-current" aria-current="page">@Localizer["Settings"]</span>
