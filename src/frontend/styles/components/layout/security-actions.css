@@ -1,0 +1,5 @@
+@layer components {
+	.ui-security-actions {
+		@apply grid gap-6 lg:grid-cols-2;
+	}
+}

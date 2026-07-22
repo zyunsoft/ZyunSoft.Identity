@@ -8,7 +8,6 @@ using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.AccountDeletion.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
-using ZyunSoft.Identity.Service.Features.User.ExternalAccount;
 using ZyunSoft.Identity.Service.Features.User.Notifications;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
@@ -45,6 +44,7 @@ public sealed class IndexModel(
 	UserProviderManagementWorkflow userProviderManagementWorkflow,
 	ClientIpAddressService clientIpAddressService,
 	AuthFlowBrowserContext authFlowBrowserContext,
+	ExternalAuthenticationStateService externalAuthenticationStateService,
 	ExternalAuthenticationProviders externalAuthenticationProviders,
 	UserNotificationSubscriptionManager notificationSubscriptionManager,
 	DeleteUserAccountWorkflow deleteUserAccountWorkflow,
@@ -61,14 +61,9 @@ public sealed class IndexModel(
 	public string Nickname { get; private set; } = string.Empty;
 
 	/// <summary>
-	/// Підключені способи входу користувача.
+	/// Доступні способи входу та їхній стан для поточного користувача.
 	/// </summary>
-	public IReadOnlyCollection<UserExternalAccount> ExternalAccounts { get; private set; } = [];
-
-	/// <summary>
-	/// Чи є хоча б один доступний, але ще не підключений спосіб входу.
-	/// </summary>
-	public bool CanAddProvider { get; private set; }
+	public IReadOnlyCollection<ProviderSettingsStatus> Providers { get; private set; } = [];
 
 	/// <summary>Чи можна надсилати сповіщення через прив'язаний Telegram.</summary>
 	public bool TelegramNotificationsAvailable { get; private set; }
@@ -77,15 +72,26 @@ public sealed class IndexModel(
 	[BindProperty]
 	public bool TelegramSessionCreatedNotifications { get; set; }
 
+	/// <summary>Чи ввімкнені Telegram-сповіщення про зміну способів входу.</summary>
+	[BindProperty]
+	public bool TelegramProviderChangedNotifications { get; set; }
+
 	/// <summary>Провайдер, відв'язування якого зараз підтверджується.</summary>
 	public Provider? ProviderPendingRemoval { get; private set; }
 
 	/// <summary>Ідентифікатор зовнішнього акаунта, відв'язування якого підтверджується.</summary>
 	public string? ProviderIdPendingRemoval { get; private set; }
 
+	/// <summary>Провайдер, підключення якого зараз підтверджується.</summary>
+	public Provider? ProviderPendingAddition { get; private set; }
+
 	/// <summary>Код TOTP для підтвердження відв'язування способу входу.</summary>
 	[BindProperty]
 	public string? RemoveProviderTotpCode { get; set; }
+
+	/// <summary>Код TOTP для підтвердження додавання способу входу.</summary>
+	[BindProperty]
+	public string? AddProviderTotpCode { get; set; }
 
 	/// <summary>
 	/// Тимчасовий ключ TOTP до моменту підтвердження.
@@ -121,6 +127,12 @@ public sealed class IndexModel(
 	/// </summary>
 	[TempData]
 	public string? SuccessMessage { get; set; }
+
+	/// <summary>
+	/// Одноразове повідомлення про невдалу дію.
+	/// </summary>
+	[TempData]
+	public string? ErrorMessage { get; set; }
 
 	/// <summary>
 	/// Завантажує налаштування безпеки.
@@ -208,29 +220,49 @@ public sealed class IndexModel(
 	/// Починає підключення ще одного способу входу.
 	/// </summary>
 	/// <param name="cancellationToken">Токен скасування операції.</param>
-	/// <returns>Перенаправлення до flow вибору провайдера.</returns>
-	public async Task<IActionResult> OnPostStartProviderAsync(CancellationToken cancellationToken)
+	/// <param name="provider">Провайдер, який потрібно підключити.</param>
+	/// <returns>Перенаправлення безпосередньо до OAuth-провайдера.</returns>
+	public async Task<IActionResult> OnPostStartProviderAsync(Provider provider, CancellationToken cancellationToken)
 	{
+		ProviderPendingAddition = provider;
 		await LoadAsync(cancellationToken);
-		if (!CanAddProvider)
+		ProviderSettingsStatus? providerStatus = Providers.SingleOrDefault(status => status.Provider == provider);
+		if (providerStatus is null || !providerStatus.IsConfigured || providerStatus.IsLinked)
 		{
-			return RedirectToPage();
+			return BadRequest();
 		}
 
-		Project identityProject = await projectRepository.GetByExternalIdAsync(
-			new ProjectExternalId(authenticationOptions.Value.ProjectExternalId),
-			cancellationToken);
-		_ = authFlowBrowserContext.TryGetCredentials(out Guid browserFlowId, out var browserFlowSecret);
-		AuthFlowAggregate flow = await startAddProviderWorkflow.ExecuteAsync(
-			identityProject.Id,
-			User.GetRequiredUserId(),
-			clientIpAddressService.GetCurrentIpAddress(),
-			browserFlowId == Guid.Empty ? null : browserFlowId,
-			browserFlowSecret,
-			cancellationToken);
-		authFlowBrowserContext.Set(flow);
+		try
+		{
+			await userTotpAuthentication.VerifyForAuthenticationAsync(
+				User.GetRequiredUserId(),
+				AddProviderTotpCode,
+				cancellationToken);
+			Project identityProject = await projectRepository.GetByExternalIdAsync(
+				new ProjectExternalId(authenticationOptions.Value.ProjectExternalId),
+				cancellationToken);
+			_ = authFlowBrowserContext.TryGetCredentials(out Guid browserFlowId, out var browserFlowSecret);
+			AuthFlowAggregate flow = await startAddProviderWorkflow.ExecuteAsync(
+				identityProject.Id,
+				User.GetRequiredUserId(),
+				clientIpAddressService.GetCurrentIpAddress(),
+				browserFlowId == Guid.Empty ? null : browserFlowId,
+				browserFlowSecret,
+				cancellationToken);
+			authFlowBrowserContext.Set(flow);
 
-		return RedirectToPage("/Auth/Flow/Index", new { flowId = flow.Id.Value });
+			ExternalAuthenticationProvider externalProvider = externalAuthenticationProviders.Get(provider);
+			ExternalAuthenticationRequest request = await externalAuthenticationStateService.CreateAsync(
+				flow.Id.Value,
+				provider,
+				cancellationToken);
+			return Redirect(externalProvider.CreateAuthorizationUri(request, GetCallbackUri(provider)).AbsoluteUri);
+		}
+		catch (TotpCodeInvalidException exception)
+		{
+			ModelState.AddModelError(nameof(AddProviderTotpCode), TotpErrorMessageMapper.Map(exception, localizer));
+			return Page();
+		}
 	}
 
 	/// <summary>
@@ -288,12 +320,25 @@ public sealed class IndexModel(
 		UserId userId = User.GetRequiredUserId();
 		try
 		{
-			IReadOnlyCollection<UserNotificationSubscription> subscriptions = TelegramSessionCreatedNotifications
-				? [new UserNotificationSubscription(
+			List<UserNotificationSubscription> subscriptions = [];
+			if (TelegramSessionCreatedNotifications)
+			{
+				subscriptions.Add(new UserNotificationSubscription(
 					userId,
 					UserNotificationChannel.Telegram,
-					UserNotificationType.SessionCreated)]
-				: [];
+					UserNotificationType.SessionCreated));
+			}
+			if (TelegramProviderChangedNotifications)
+			{
+				subscriptions.Add(new UserNotificationSubscription(
+					userId,
+					UserNotificationChannel.Telegram,
+					UserNotificationType.ProviderLinked));
+				subscriptions.Add(new UserNotificationSubscription(
+					userId,
+					UserNotificationChannel.Telegram,
+					UserNotificationType.ProviderUnlinked));
+			}
 			await notificationSubscriptionManager.UpdateAsync(userId, subscriptions, cancellationToken);
 			SuccessMessage = localizer["NotificationsSaved"].Value;
 			return RedirectToPage();
@@ -351,17 +396,33 @@ public sealed class IndexModel(
 		User user = await userRepository.GetByIdAsync(User.GetRequiredUserId(), cancellationToken);
 		HasTotp = user.Data.HasTotp;
 		Nickname = user.Data.Nickname.Value;
-		ExternalAccounts = user.Data.ExternalAccounts;
+		Providers = [.. GetSupportedProviders()
+			.Select(provider => new ProviderSettingsStatus(
+				provider,
+				user.Data.ExternalAccounts.FirstOrDefault(account => account.ProviderIdentity.Provider == provider)?.ProviderIdentity.ProviderId,
+				externalAuthenticationProviders.IsConfigured(provider)))];
 		TelegramNotificationsAvailable = user.Data.HasProvider(Provider.Telegram);
 		IReadOnlyCollection<UserNotificationSubscription> subscriptions =
 			await notificationSubscriptionManager.GetAsync(user.Id, cancellationToken);
 		TelegramSessionCreatedNotifications = subscriptions.Any(subscription =>
 			subscription.Channel == UserNotificationChannel.Telegram
 			&& subscription.Type == UserNotificationType.SessionCreated);
-		Provider connectedProviders = user.Data.ToProviderMask();
-		CanAddProvider = GetSupportedProviders().Any(provider =>
-			externalAuthenticationProviders.IsConfigured(provider)
-			&& !connectedProviders.HasFlag(provider));
+		TelegramProviderChangedNotifications = subscriptions.Any(subscription =>
+			subscription.Channel == UserNotificationChannel.Telegram
+			&& subscription.Type == UserNotificationType.ProviderLinked);
+	}
+
+	private Uri GetCallbackUri(Provider provider)
+	{
+		var callbackUrl = Url.Page(
+			"/Auth/Callback/Index",
+			pageHandler: null,
+			values: new { providerName = provider.ToString().ToLowerInvariant() },
+			protocol: Request.Scheme,
+			host: Request.Host.Value,
+			fragment: null);
+
+		return new Uri(callbackUrl ?? throw new InvalidOperationException("OAuth callback URL cannot be generated."));
 	}
 
 	private async Task RestorePendingTotpUriAsync(CancellationToken cancellationToken)
@@ -402,4 +463,11 @@ public sealed class IndexModel(
 
 		Response.Cookies.Delete(AuthenticationCookieNames.Session, options);
 	}
+}
+
+/// <summary>Стан одного способу входу в налаштуваннях користувача.</summary>
+public sealed record ProviderSettingsStatus(Provider Provider, string? ProviderId, bool IsConfigured)
+{
+	/// <summary>Чи прив'язано спосіб входу до облікового запису.</summary>
+	public bool IsLinked => !string.IsNullOrWhiteSpace(ProviderId);
 }

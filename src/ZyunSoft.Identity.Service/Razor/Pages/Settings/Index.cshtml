@@ -7,6 +7,16 @@
 	ViewData["Title"] = Localizer["Title"];
 	var isDeleteAccountOpen = ViewData.ModelState.ContainsKey(nameof(Model.DeleteAccountNickname))
 		|| ViewData.ModelState.ContainsKey(nameof(Model.DeleteAccountTotpCode));
+	var deleteAccountError = isDeleteAccountOpen
+		? ViewData.ModelState[nameof(Model.DeleteAccountNickname)]?.Errors.FirstOrDefault()?.ErrorMessage
+			?? ViewData.ModelState[nameof(Model.DeleteAccountTotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
+			?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
+		: null;
+	var isTotpOpen = Model.HasTotp && ViewData.ModelState.ContainsKey(nameof(Model.TotpCode));
+	var totpError = isTotpOpen
+		? ViewData.ModelState[nameof(Model.TotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
+			?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
+		: null;
 }
 
 <section class="ui-card ui-stack ui-stack--roomy mx-auto w-full max-w-6xl">
@@ -19,78 +29,29 @@
 	{
 		<div class="ui-success" role="status">@Model.SuccessMessage</div>
 	}
+	@if (Model.ErrorMessage is not null)
+	{
+		<div class="ui-error" role="alert">@Model.ErrorMessage</div>
+	}
 	@if (!ViewContext.ViewData.ModelState.IsValid)
 	{
 		<div asp-validation-summary="ModelOnly" class="ui-error" role="alert"></div>
 	}
 
-	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="totp-title">
-		<div>
-			<h2 id="totp-title" class="ui-value">@Localizer["TotpTitle"]</h2>
-			<p class="ui-context-text">@(Model.HasTotp ? Localizer["TotpEnabledDescription"] : Localizer["TotpDisabledDescription"])</p>
-		</div>
-
-		@if (!Model.HasTotp && string.IsNullOrWhiteSpace(Model.PendingTotpSecret))
-		{
-			<form method="post" asp-page-handler="StartTotp">
-				<button class="ui-button ui-button--primary" type="submit">@Localizer["EnableTotp"]</button>
-			</form>
-		}
-		else if (!Model.HasTotp)
-		{
-			<div class="ui-stack ui-stack--compact border-t border-white/10 pt-4">
-				<div>
-					<p class="ui-value">@Localizer["TotpSetupTitle"]</p>
-					<p class="ui-context-text">@Localizer["TotpSetupDescription"]</p>
-				</div>
-				<div>
-					<p class="ui-label">@Localizer["TotpSecret"]</p>
-					<code class="ui-value break-all">@Model.PendingTotpSecret</code>
-				</div>
-				@if (Model.PendingTotpUri is not null)
-				{
-					<div class="self-start rounded-2xl bg-white p-3">
-						<canvas data-qr-code-uri="@Model.PendingTotpUri.AbsoluteUri" aria-label="@Localizer["TotpQrCode"]"></canvas>
-					</div>
-					<a class="ui-button self-start" href="@Model.PendingTotpUri.AbsoluteUri">@Localizer["OpenAuthenticator"]</a>
-				}
-				<form class="ui-form ui-form--roomy" method="post" asp-page-handler="EnableTotp">
-					<input type="hidden" asp-for="PendingTotpSecret" />
-					<div class="ui-field">
-						<label class="ui-label" asp-for="TotpCode">@Localizer["TotpCode"]</label>
-						<input class="ui-input max-w-xs" asp-for="TotpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required />
-					</div>
-					<div class="ui-actions">
-						<button class="ui-button ui-button--primary" type="submit">@Localizer["ConfirmTotp"]</button>
-						<a class="ui-button" asp-page="Index">@Localizer["Cancel"]</a>
-					</div>
-				</form>
-			</div>
-		}
-		else
-		{
-			<form class="ui-form ui-form--roomy border-t border-white/10 pt-4" method="post" asp-page-handler="DisableTotp">
-				<p class="ui-context-text">@Localizer["DisableTotpDescription"]</p>
-				<div class="ui-field">
-					<label class="ui-label" asp-for="TotpCode">@Localizer["TotpCode"]</label>
-					<input class="ui-input max-w-xs" asp-for="TotpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required />
-				</div>
-				<button class="ui-button ui-button--danger self-start" type="submit">@Localizer["DisableTotp"]</button>
-			</form>
-		}
-	</section>
 
 	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="providers-title">
-		<div>
-			<h2 id="providers-title" class="ui-value">@Localizer["ProvidersTitle"]</h2>
-			<p class="ui-context-text">@Localizer["ProvidersDescription"]</p>
+		<div class="flex items-start justify-between gap-4">
+			<div>
+				<h2 id="providers-title" class="ui-value">@Localizer["ProvidersTitle"]</h2>
+				<p class="ui-context-text">@Localizer["ProvidersDescription"]</p>
+			</div>
 		</div>
 
 		<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-			@foreach (var externalAccount in Model.ExternalAccounts)
+			@foreach (var providerStatus in Model.Providers)
 			{
-				var provider = externalAccount.ProviderIdentity.Provider;
-				var providerId = externalAccount.ProviderIdentity.ProviderId;
+				var provider = providerStatus.Provider;
+				var providerId = providerStatus.ProviderId;
 				var icon = provider switch
 				{
 					ZyunSoft.Identity.Service.SharedKernel.Enums.Provider.Discord => "simple-icons:discord",
@@ -111,37 +72,53 @@
 				var removeOpen = !ViewData.ModelState.IsValid
 					&& Model.ProviderPendingRemoval == provider
 					&& string.Equals(Model.ProviderIdPendingRemoval, providerId, StringComparison.Ordinal);
+				var addOpen = !ViewData.ModelState.IsValid && Model.ProviderPendingAddition == provider;
 				var removeProviderTotpInputId = $"remove-provider-totp-{provider}";
-				var removeProviderTotpError = removeOpen
-					? ViewData.ModelState[nameof(Model.RemoveProviderTotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
-					: null;
+				var addProviderTotpInputId = $"add-provider-totp-{provider}";
 				var removeProviderError = removeOpen
-					? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
+					? ViewData.ModelState[nameof(Model.RemoveProviderTotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
+						?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
 					: null;
-				<div class="ui-choice-card ui-choice-card--provider" x-data="{ removeOpen: @(removeOpen ? "true" : "false") }">
-					<div class="ui-choice-main">
-						<span class="ui-choice-icon @iconClass">
-							<iconify-icon class="@iconMarkClass" icon="@icon"></iconify-icon>
-						</span>
-						<span class="ui-choice-copy">
-							<span class="ui-choice-title">@provider</span>
-						</span>
-					</div>
-					<div class="ui-choice-card-provider-actions">
-						<button class="ui-button ui-button--danger-subtle w-full" type="button" x-on:click="removeOpen = true">
-							@Localizer["RemoveProvider"]
-						</button>
+				var addProviderError = addOpen
+					? ViewData.ModelState[nameof(Model.AddProviderTotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
+						?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
+					: null;
+				<div class="ui-choice-card ui-choice-card--provider" x-data="{ addOpen: @(addOpen ? "true" : "false"), removeOpen: @(removeOpen ? "true" : "false") }">
+					<div class="flex items-start justify-between gap-3">
+						<div class="ui-choice-main">
+							<span class="ui-choice-icon @iconClass">
+								<iconify-icon class="@iconMarkClass" icon="@icon"></iconify-icon>
+							</span>
+							<span class="ui-choice-copy">
+								<span class="ui-choice-title">@provider</span>
+								@if (!providerStatus.IsConfigured)
+								{
+									<span class="ui-context-text">@Localizer["ProviderUnavailable"]</span>
+								}
+							</span>
+						</div>
+						@if (providerStatus.IsConfigured)
+						{
+							<button class="ui-button ui-icon-button shrink-0 @(providerStatus.IsLinked ? "ui-button--danger" : string.Empty)" type="button"
+								x-on:click="@(providerStatus.IsLinked ? "removeOpen = true" : "addOpen = true")"
+								aria-label="@(providerStatus.IsLinked ? Localizer["RemoveProvider"] : Localizer["AddProvider"])"
+								title="@(providerStatus.IsLinked ? Localizer["RemoveProvider"] : Localizer["AddProvider"])">
+								<iconify-icon icon="@(providerStatus.IsLinked ? "solar:trash-bin-trash-bold" : "solar:link-round-bold")"></iconify-icon>
+							</button>
+						}
 					</div>
 
-					<template x-teleport="body">
+					@if (providerStatus.IsLinked)
+					{
+						<template x-teleport="body">
 						<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
 							x-show="removeOpen" x-on:keydown.escape.window="removeOpen = false"
 							x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
 							x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
 							<div class="ui-card ui-stack ui-stack--compact w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
 								aria-label="@Localizer["RemoveProviderTitle"]" x-on:click.outside="removeOpen = false">
-								<h2 class="ui-value">@Localizer["RemoveProviderTitle"]</h2>
-								<p class="ui-context-text">@Localizer["RemoveProviderConfirmation"]</p>
+									<h2 class="ui-value">@Localizer["RemoveProviderTitle", provider]</h2>
+									<p class="ui-context-text">@Localizer["RemoveProviderConfirmation", provider]</p>
 								@if (!string.IsNullOrWhiteSpace(removeProviderError))
 								{
 									<div class="ui-error" role="alert">@removeProviderError</div>
@@ -156,11 +133,7 @@
 							<input class="ui-input" id="@removeProviderTotpInputId" name="RemoveProviderTotpCode"
 								value="@Model.RemoveProviderTotpCode" inputmode="numeric" autocomplete="one-time-code"
 								maxlength="6" placeholder="123456" required />
-							@if (!string.IsNullOrWhiteSpace(removeProviderTotpError))
-							{
-								<span class="text-sm text-rose-200">@removeProviderTotpError</span>
-							}
-										</div>
+						</div>
 									}
 									<div class="ui-actions">
 										<button class="ui-button" type="button" x-on:click="removeOpen = false">@Localizer["Cancel"]</button>
@@ -169,17 +142,45 @@
 								</form>
 							</div>
 						</div>
-					</template>
+						</template>
+					}
+
+					@if (!providerStatus.IsLinked && providerStatus.IsConfigured)
+					{
+						<template x-teleport="body">
+							<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+								x-show="addOpen" x-on:keydown.escape.window="addOpen = false"
+								x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+								x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+								<form class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" method="post" asp-page-handler="StartProvider"
+									role="dialog" aria-modal="true" aria-labelledby="add-provider-@provider" x-on:click.outside="addOpen = false">
+									<input name="provider" type="hidden" value="@provider" />
+									<h2 id="add-provider-@provider" class="ui-value">@Localizer["AddProviderTitle", provider]</h2>
+									<p class="ui-context-text">@Localizer["AddProviderConfirmation", provider]</p>
+									@if (!string.IsNullOrWhiteSpace(addProviderError))
+									{
+										<div class="ui-error" role="alert">@addProviderError</div>
+									}
+									@if (Model.HasTotp)
+									{
+										<div class="ui-field">
+											<label class="ui-label" for="@addProviderTotpInputId">@Localizer["TotpCode"]</label>
+											<input class="ui-input" id="@addProviderTotpInputId" name="AddProviderTotpCode"
+												value="@Model.AddProviderTotpCode" inputmode="numeric" autocomplete="one-time-code"
+												maxlength="6" placeholder="123456" required />
+										</div>
+									}
+									<div class="ui-actions">
+										<button class="ui-button" type="button" x-on:click="addOpen = false">@Localizer["Cancel"]</button>
+										<button class="ui-button ui-button--primary" type="submit">@Localizer["AddProvider"]</button>
+									</div>
+								</form>
+							</div>
+						</template>
+					}
 				</div>
 			}
 		</div>
-
-		@if (Model.CanAddProvider)
-		{
-			<form method="post" asp-page-handler="StartProvider">
-				<button class="ui-button self-start" type="submit">@Localizer["AddProvider"]</button>
-			</form>
-		}
 	</section>
 
 	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="notifications-title">
@@ -203,6 +204,11 @@
 					<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
 					@Localizer["NotifySessionCreated"]
 				</label>
+				<label class="ui-checkbox self-start" aria-disabled="@(!Model.TelegramNotificationsAvailable)">
+					<input asp-for="TelegramProviderChangedNotifications" disabled="@(!Model.TelegramNotificationsAvailable)" />
+					<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
+					@Localizer["NotifyProviderChanged"]
+				</label>
 				@if (!Model.TelegramNotificationsAvailable)
 				{
 					<p class="ui-context-text">@Localizer["TelegramNotificationsUnavailable"]</p>
@@ -212,15 +218,71 @@
 		</form>
 	</section>
 
-	<section class="ui-note ui-stack ui-stack--compact border-rose-400/30" aria-labelledby="delete-account-title"
-		x-data="{ deleteAccountOpen: @(isDeleteAccountOpen ? "true" : "false") }">
-		<div>
-			<h2 id="delete-account-title" class="ui-value">@Localizer["DeleteAccountTitle"]</h2>
-			<p class="ui-context-text">@Localizer["DeleteAccountDescription"]</p>
+	<div class="ui-security-actions">
+	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="totp-title"
+		x-data="{ totpOpen: @(isTotpOpen ? "true" : "false") }">
+		<div class="flex items-start justify-between gap-4">
+			<div>
+				<h2 id="totp-title" class="ui-value">@Localizer["TotpTitle"]</h2>
+				<p class="ui-context-text">@(Model.HasTotp ? Localizer["TotpEnabledDescription"] : Localizer["TotpDisabledDescription"])</p>
+			</div>
+			@if (Model.HasTotp)
+			{
+				<button class="ui-button ui-button--danger ui-icon-button shrink-0" type="button" x-on:click="totpOpen = true"
+					aria-label="@Localizer["DisableTotp"]" title="@Localizer["DisableTotp"]">
+					<iconify-icon icon="solar:trash-bin-trash-bold"></iconify-icon>
+				</button>
+			}
+			else
+			{
+				<a class="ui-button ui-icon-button shrink-0" asp-page="/Settings/Totp/Index"
+					aria-label="@Localizer["EnableTotp"]" title="@Localizer["EnableTotp"]">
+					<iconify-icon icon="solar:shield-keyhole-bold"></iconify-icon>
+				</a>
+			}
 		</div>
-		<button class="ui-button ui-button--danger self-start" type="button" x-on:click="deleteAccountOpen = true">
-			@Localizer["DeleteAccountButton"]
-		</button>
+
+		<template x-teleport="body">
+			<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+				x-show="totpOpen" x-on:keydown.escape.window="totpOpen = false"
+				x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+				x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+				@if (Model.HasTotp)
+				{
+					<form class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" method="post" asp-page-handler="DisableTotp"
+						role="dialog" aria-modal="true" aria-labelledby="disable-totp-title" x-on:click.outside="totpOpen = false">
+						<h2 id="disable-totp-title" class="ui-value">@Localizer["DisableTotp"]</h2>
+						<p class="ui-context-text">@Localizer["DisableTotpDescription"]</p>
+						@if (!string.IsNullOrWhiteSpace(totpError))
+						{
+							<div class="ui-error" role="alert">@totpError</div>
+						}
+						<div class="ui-field">
+							<label class="ui-label" asp-for="TotpCode">@Localizer["TotpCode"]</label>
+							<input class="ui-input" asp-for="TotpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required />
+						</div>
+						<div class="ui-actions">
+							<button class="ui-button" type="button" x-on:click="totpOpen = false">@Localizer["Cancel"]</button>
+							<button class="ui-button ui-button--danger" type="submit">@Localizer["DisableTotp"]</button>
+						</div>
+					</form>
+				}
+			</div>
+		</template>
+	</section>
+
+	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="delete-account-title"
+		x-data="{ deleteAccountOpen: @(isDeleteAccountOpen ? "true" : "false") }">
+		<div class="flex items-start justify-between gap-4">
+			<div>
+				<h2 id="delete-account-title" class="ui-value">@Localizer["DeleteAccountTitle"]</h2>
+				<p class="ui-context-text">@Localizer["DeleteAccountDescription"]</p>
+			</div>
+			<button class="ui-button ui-button--danger ui-icon-button shrink-0" type="button" x-on:click="deleteAccountOpen = true"
+				aria-label="@Localizer["DeleteAccountButton"]" title="@Localizer["DeleteAccountButton"]">
+				<iconify-icon icon="solar:trash-bin-trash-bold"></iconify-icon>
+			</button>
+		</div>
 
 		<template x-teleport="body">
 			<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
@@ -233,19 +295,21 @@
 						<h2 id="delete-account-modal-title" class="ui-hero-title">@Localizer["DeleteAccountModalTitle"]</h2>
 						<p class="ui-context-text">@Localizer["DeleteAccountWarning"]</p>
 					</div>
+					@if (!string.IsNullOrWhiteSpace(deleteAccountError))
+					{
+						<div class="ui-error" role="alert">@deleteAccountError</div>
+					}
 					<div class="ui-field">
 						<label class="ui-label" asp-for="DeleteAccountNickname">@Localizer["DeleteAccountNickname"]</label>
-						<p class="ui-context-text">@Localizer["DeleteAccountNicknameDescription", Model.Nickname]</p>
 						<input class="ui-input" asp-for="DeleteAccountNickname" autocomplete="username" placeholder="@Model.Nickname" required />
-						<span class="text-sm text-rose-200" asp-validation-for="DeleteAccountNickname"></span>
+						<p class="ui-context-text">@Localizer["DeleteAccountNicknameDescription", Model.Nickname]</p>
 					</div>
 					@if (Model.HasTotp)
 					{
 						<div class="ui-field">
 							<label class="ui-label" asp-for="DeleteAccountTotpCode">@Localizer["TotpCode"]</label>
-							<input class="ui-input max-w-xs" asp-for="DeleteAccountTotpCode" inputmode="numeric" autocomplete="one-time-code"
+							<input class="ui-input" asp-for="DeleteAccountTotpCode" inputmode="numeric" autocomplete="one-time-code"
 								maxlength="6" placeholder="123456" required />
-							<span class="text-sm text-rose-200" asp-validation-for="DeleteAccountTotpCode"></span>
 						</div>
 					}
 					<div class="ui-actions">
@@ -254,6 +318,7 @@
 					</div>
 				</form>
 			</div>
-		</template>
-	</section>
+			</template>
+		</section>
+	</div>
 </section>

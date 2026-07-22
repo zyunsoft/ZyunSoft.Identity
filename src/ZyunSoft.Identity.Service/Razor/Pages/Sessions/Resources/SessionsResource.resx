@@ -8,6 +8,7 @@
   <data name="ApplyFilter" xml:space="preserve"><value>Застосувати</value></data>
   <data name="NoSessions" xml:space="preserve"><value>У Вас немає активних сесій</value></data>
   <data name="SessionsCount" xml:space="preserve"><value>сесій</value></data>
+  <data name="ToggleProjectSessions" xml:space="preserve"><value>Розгорнути або згорнути сесії проєкта</value></data>
   <data name="CurrentSession" xml:space="preserve"><value>Поточна сесія</value></data>
   <data name="CreatedAt" xml:space="preserve"><value>Створено</value></data>
   <data name="LastRenewedAt" xml:space="preserve"><value>Останнє продовження</value></data>
@@ -19,15 +20,15 @@
   <data name="Cancel" xml:space="preserve"><value>Скасувати</value></data>
   <data name="ConfirmDeletion" xml:space="preserve"><value>Так, завершити</value></data>
   <data name="SessionDeleted" xml:space="preserve"><value>Сесію завершено</value></data>
-  <data name="OtherSessionsDeleted" xml:space="preserve"><value>Усі інші сесії завершено</value></data>
-  <data name="ProjectOtherSessionsDeleted" xml:space="preserve"><value>Інші сесії цього проєкта завершено</value></data>
-  <data name="NoOtherSessions" xml:space="preserve"><value>Інших активних сесій немає</value></data>
-  <data name="EndOtherSessions" xml:space="preserve"><value>Завершити інші сесії</value></data>
-  <data name="EndProjectOtherSessions" xml:space="preserve"><value>Завершити інші сесії проєкта</value></data>
-  <data name="ConfirmOtherSessionsTitle" xml:space="preserve"><value>Завершити інші сесії?</value></data>
-  <data name="ConfirmOtherSessionsDescription" xml:space="preserve"><value>Усі інші активні входи буде завершено. Поточна сесія залишиться активною</value></data>
-  <data name="ConfirmProjectOtherSessionsTitle" xml:space="preserve"><value>Завершити інші сесії проєкта?</value></data>
-  <data name="ConfirmProjectOtherSessionsDescription" xml:space="preserve"><value>Усі інші активні входи в цей проєкт буде завершено. Поточна сесія, якщо вона належить цьому проєкту, залишиться активною</value></data>
+  <data name="OtherSessionsDeleted" xml:space="preserve"><value>Усі доступні сесії завершено</value></data>
+  <data name="ProjectOtherSessionsDeleted" xml:space="preserve"><value>Усі доступні сесії проєкта завершено</value></data>
+  <data name="NoOtherSessions" xml:space="preserve"><value>Немає сесій для завершення</value></data>
+  <data name="EndOtherSessions" xml:space="preserve"><value>Завершити всі сесії</value></data>
+  <data name="EndProjectOtherSessions" xml:space="preserve"><value>Завершити всі сесії проєкта</value></data>
+  <data name="ConfirmOtherSessionsTitle" xml:space="preserve"><value>Завершити всі сесії?</value></data>
+  <data name="ConfirmOtherSessionsDescription" xml:space="preserve"><value>Усі активні входи, крім поточної сесії, буде завершено</value></data>
+  <data name="ConfirmProjectOtherSessionsTitle" xml:space="preserve"><value>Завершити всі сесії проєкта?</value></data>
+  <data name="ConfirmProjectOtherSessionsDescription" xml:space="preserve"><value>Усі активні входи в цей проєкт, крім поточної сесії, буде завершено</value></data>
   <data name="CurrentSessionDeletionNotAllowed" xml:space="preserve"><value>Поточну сесію не можна завершити. Скористайтеся кнопкою «Вийти»</value></data>
   <data name="SessionNotFound" xml:space="preserve"><value>Сесія вже не активна або недоступна</value></data>
   <data name="ProviderDiscord" xml:space="preserve"><value>Discord</value></data>

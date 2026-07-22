@@ -20,12 +20,12 @@
 	}
 
 	.ui-topbar-navigation {
-		@apply absolute inset-x-0 top-full flex flex-col gap-1 border-b border-white/10 bg-slate-950/95 p-4 shadow-2xl shadow-black/30 backdrop-blur-xl md:static md:!flex md:flex-row md:items-center md:gap-1 md:rounded-3xl md:border md:border-white/10 md:bg-white/5 md:p-1 md:shadow-none;
+		@apply absolute inset-x-0 top-full flex flex-col gap-1 border-b border-white/10 bg-slate-950/95 p-4 shadow-2xl shadow-black/30 backdrop-blur-xl md:static md:!flex md:flex-row md:items-center md:gap-1 md:rounded-2xl md:border md:border-white/10 md:bg-white/5 md:px-1.5 md:py-1 md:shadow-none;
 	}
 
 	.ui-navigation-link,
 	.ui-navigation-current {
-		@apply inline-flex min-h-11 items-center rounded-2xl px-4 py-3 text-sm font-semibold transition md:min-h-0 md:px-3 md:py-2;
+		@apply inline-flex min-h-11 items-center rounded-2xl px-4 py-3 text-sm font-semibold transition md:min-h-0 md:rounded-xl md:px-3 md:py-2;
 	}
 
 	.ui-navigation-link {
@@ -37,11 +37,11 @@
 	}
 
 	.ui-navigation-signout {
-		@apply mt-2 border-t border-white/10 pt-3 md:mt-0 md:border-0 md:pt-0;
+		@apply relative mt-2 border-t border-white/10 pt-3 md:mt-0 md:ml-1 md:flex md:self-stretch md:items-center md:border-0 md:pl-2 md:pt-0 md:before:absolute md:before:-inset-y-1 md:before:left-0 md:before:w-px md:before:bg-white/10 md:before:content-[''];
 	}
 
 	.ui-navigation-signout .ui-button {
-		@apply w-full md:w-auto;
+		@apply w-full md:min-h-0 md:w-auto md:px-4 md:py-2;
 	}
 
 	.ui-main {

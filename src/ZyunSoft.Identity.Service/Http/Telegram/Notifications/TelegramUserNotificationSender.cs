@@ -25,13 +25,6 @@ internal sealed class TelegramUserNotificationSender(
 	{
 		ArgumentNullException.ThrowIfNull(user);
 		ArgumentNullException.ThrowIfNull(delivery);
-		UserExternalAccount account = user.Data.ExternalAccounts.Single(externalAccount =>
-			externalAccount.ProviderIdentity.Provider == Provider.Telegram);
-		if (!long.TryParse(account.ProviderIdentity.ProviderId, NumberStyles.None, CultureInfo.InvariantCulture, out var chatId))
-		{
-			throw new InvalidOperationException("Telegram provider ID користувача не є числом.");
-		}
-
 		switch (delivery.Type)
 		{
 			case UserNotificationType.SessionCreated:
@@ -39,10 +32,32 @@ internal sealed class TelegramUserNotificationSender(
 					delivery.Payload,
 					jsonSerializerOptions)
 					?? throw new JsonException("Payload сповіщення про сесію порожній.");
-				await telegramBotClient.SendSessionCreatedNotificationAsync(chatId, payload, cancellationToken);
+				await telegramBotClient.SendSessionCreatedNotificationAsync(
+					GetTelegramChatId(user),
+					payload,
+					cancellationToken);
+				return;
+			case UserNotificationType.ProviderLinked:
+			case UserNotificationType.ProviderUnlinked:
+				ProviderChangedNotificationPayload providerChangedPayload =
+					JsonSerializer.Deserialize<ProviderChangedNotificationPayload>(delivery.Payload, jsonSerializerOptions)
+					?? throw new JsonException("Payload сповіщення про спосіб входу порожній.");
+				await telegramBotClient.SendProviderChangedNotificationAsync(
+					providerChangedPayload.TelegramChatId,
+					providerChangedPayload,
+					cancellationToken);
 				return;
 			default:
 				throw new InvalidOperationException($"Тип сповіщення {delivery.Type} не підтримується Telegram.");
 		}
+	}
+
+	private static long GetTelegramChatId(User user)
+	{
+		UserExternalAccount account = user.Data.ExternalAccounts.Single(externalAccount =>
+			externalAccount.ProviderIdentity.Provider == Provider.Telegram);
+		return long.TryParse(account.ProviderIdentity.ProviderId, NumberStyles.None, CultureInfo.InvariantCulture, out var chatId)
+			? chatId
+			: throw new InvalidOperationException("Telegram provider ID користувача не є числом.");
 	}
 }

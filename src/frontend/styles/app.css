@@ -8,6 +8,7 @@
 @import "./components/layout/footer.css";
 @import "./components/layout/badge.css";
 @import "./components/layout/hero.css";
+@import "./components/layout/security-actions.css";
 @import "./components/controls/button.css";
 @import "./components/controls/icon-button.css";
 @import "./components/controls/checkbox.css";

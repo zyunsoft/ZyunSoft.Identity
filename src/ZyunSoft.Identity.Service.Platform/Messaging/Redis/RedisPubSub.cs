@@ -1,6 +1,6 @@
-using StackExchange.Redis;
-
 using Microsoft.Extensions.Logging;
+
+using StackExchange.Redis;
 
 namespace ZyunSoft.Identity.Service.Platform.Messaging.Redis;
 

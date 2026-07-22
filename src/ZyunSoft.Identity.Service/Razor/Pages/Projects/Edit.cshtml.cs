@@ -154,6 +154,10 @@ public sealed class EditModel(
 	public bool IsAuthenticationTestOpen => ModelState.TryGetValue(nameof(TestProjectSecret), out ModelStateEntry? entry)
 		&& entry.Errors.Count > 0;
 
+	/// <summary>Чи потрібно після відповіді сервера повторно відкрити форму оновлення секрету.</summary>
+	public bool IsSecretRotationOpen => ModelState.TryGetValue(nameof(RotateSecretTotpCode), out ModelStateEntry? entry)
+		&& entry.Errors.Count > 0;
+
 	/// <summary>
 	/// Відображає налаштування проєкта.
 	/// </summary>

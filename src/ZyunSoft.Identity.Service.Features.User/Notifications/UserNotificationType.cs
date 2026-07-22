@@ -4,5 +4,11 @@ namespace ZyunSoft.Identity.Service.Features.User.Notifications;
 public enum UserNotificationType : long
 {
 	/// <summary>Створено нову сесію.</summary>
-	SessionCreated = 1
+	SessionCreated = 1,
+
+	/// <summary>До облікового запису прив'язано спосіб входу.</summary>
+	ProviderLinked = 2,
+
+	/// <summary>Від облікового запису відв'язано спосіб входу.</summary>
+	ProviderUnlinked = 3
 }

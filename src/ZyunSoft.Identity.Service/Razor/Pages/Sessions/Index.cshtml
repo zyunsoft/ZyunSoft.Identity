@@ -7,7 +7,7 @@
 	ViewData["Title"] = Localizer["Title"];
 }
 
-<section class="ui-card ui-stack ui-stack--roomy mx-auto w-full max-w-6xl">
+<section class="ui-card ui-stack ui-stack--roomy mx-auto w-full max-w-6xl" x-data="{ deleteOthersOpen: false }">
 	<div class="flex flex-col gap-5 border-b border-white/10 pb-5 lg:flex-row lg:items-end lg:justify-between">
 		<div class="ui-hero max-w-2xl">
 			<h1 class="ui-hero-title">@Localizer["Heading"]</h1>
@@ -26,8 +26,19 @@
 						}
 					</select>
 				</div>
-				<button class="ui-button w-full shrink-0 sm:w-auto" type="submit">@Localizer["ApplyFilter"]</button>
+				<button class="ui-button ui-icon-button w-full shrink-0 sm:w-10" type="submit"
+					aria-label="@Localizer["ApplyFilter"]" title="@Localizer["ApplyFilter"]">
+					<span class="sm:hidden">@Localizer["ApplyFilter"]</span>
+					<iconify-icon class="hidden sm:block" icon="solar:filter-bold"></iconify-icon>
+				</button>
 			</form>
+			@if (Model.HasOtherSessions)
+			{
+				<button class="ui-button ui-button--danger ui-icon-button shrink-0" type="button" x-on:click="deleteOthersOpen = true"
+					aria-label="@Localizer["EndOtherSessions"]" title="@Localizer["EndOtherSessions"]">
+					<iconify-icon icon="solar:logout-2-bold"></iconify-icon>
+				</button>
+			}
 		}
 	</div>
 
@@ -41,11 +52,7 @@
 	}
 	@if (Model.HasOtherSessions)
 	{
-		<div class="flex justify-end" x-data="{ deleteOthersOpen: false }">
-			<button class="ui-button ui-button--danger-subtle" type="button" x-on:click="deleteOthersOpen = true">
-				@Localizer["EndOtherSessions"]
-			</button>
-
+		<div>
 			<template x-teleport="body">
 				<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
 					x-show="deleteOthersOpen" x-on:keydown.escape.window="deleteOthersOpen = false"
@@ -66,25 +73,30 @@
 		</div>
 	}
 
-	<div class="ui-stack ui-stack--roomy">
+	@{
+		var initialOpenProjectId = Model.SessionGroups.FirstOrDefault()?.Project.Id.Value.ToString() ?? string.Empty;
+	}
+	<div class="ui-stack ui-stack--roomy" x-data="{ openProjectId: '@initialOpenProjectId' }">
 		@foreach (var group in Model.SessionGroups)
 		{
-			<section class="ui-stack gap-4" aria-labelledby="project-@group.Project.Id.Value">
+			var groupId = group.Project.Id.Value.ToString();
+			<section class="ui-note ui-stack relative gap-4" aria-labelledby="project-@group.Project.Id.Value">
 				<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-					<div>
+					<button class="min-w-0 pr-24 text-left" type="button" x-on:click="openProjectId = openProjectId === '@groupId' ? null : '@groupId'"
+						x-bind:aria-expanded="openProjectId === '@groupId'" aria-controls="sessions-project-@group.Project.Id.Value">
 						<h2 id="project-@group.Project.Id.Value" class="ui-value">@group.Project.Data.GetName(Model.Language)</h2>
 					@if (!group.Project.Data.GetDescription(Model.Language).IsEmpty)
 					{
 						<p class="ui-context-text">@group.Project.Data.GetDescription(Model.Language)</p>
 					}
-					</div>
+					</button>
 					<div class="flex flex-wrap items-center gap-3">
-						<p class="ui-label">@group.Sessions.Count @Localizer["SessionsCount"]</p>
 						@if (Model.HasOtherSessionsInGroup(group))
 						{
-							<div x-data="{ deleteProjectOthersOpen: false }">
-								<button class="ui-button ui-button--danger-subtle" type="button" x-on:click="deleteProjectOthersOpen = true">
-									@Localizer["EndProjectOtherSessions"]
+							<div class="absolute top-5 right-18" x-data="{ deleteProjectOthersOpen: false }">
+								<button class="ui-button ui-button--danger ui-icon-button" type="button" x-on:click="deleteProjectOthersOpen = true"
+									aria-label="@Localizer["EndProjectOtherSessions"]" title="@Localizer["EndProjectOtherSessions"]">
+									<iconify-icon icon="solar:logout-2-bold"></iconify-icon>
 								</button>
 
 								<template x-teleport="body">
@@ -109,7 +121,16 @@
 						}
 					</div>
 				</div>
-				<div class="grid gap-4">
+				<div class="absolute top-5 right-5 flex flex-col items-end gap-1">
+					<button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="openProjectId = openProjectId === '@groupId' ? null : '@groupId'"
+						aria-label="@Localizer["ToggleProjectSessions"]" title="@Localizer["ToggleProjectSessions"]">
+						<iconify-icon icon="solar:alt-arrow-down-bold" x-bind:class="openProjectId === '@groupId' ? 'rotate-180' : ''"></iconify-icon>
+					</button>
+					<p class="ui-label whitespace-nowrap">@group.Sessions.Count @Localizer["SessionsCount"]</p>
+				</div>
+				<div id="sessions-project-@group.Project.Id.Value" class="grid gap-4" x-cloak x-show="openProjectId === '@groupId'"
+					x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+					x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
 					@foreach (var session in group.Sessions)
 					{
 						var isCurrent = session.Id == Model.CurrentSessionId;
@@ -128,8 +149,9 @@
 								}
 								@if (!isCurrent)
 								{
-									<button class="ui-button ui-button--danger shrink-0" type="button" x-on:click="deleteOpen = true">
-										@Localizer["Revoke"]
+									<button class="ui-button ui-button--danger ui-icon-button shrink-0" type="button" x-on:click="deleteOpen = true"
+										aria-label="@Localizer["Revoke"]" title="@Localizer["Revoke"]">
+										<iconify-icon icon="solar:logout-2-bold"></iconify-icon>
 									</button>
 								}
 							</div>

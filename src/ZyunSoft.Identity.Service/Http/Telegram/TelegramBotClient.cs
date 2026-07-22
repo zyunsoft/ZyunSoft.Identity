@@ -1,4 +1,6 @@
+using ZyunSoft.Identity.Service.Features.User.Notifications;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Payloads;
+using ZyunSoft.Identity.Service.SharedKernel.Enums;
 
 namespace ZyunSoft.Identity.Service.Http.Telegram;
 
@@ -106,6 +108,29 @@ public sealed class TelegramBotClient(
 			cancellationToken);
 	}
 
+	/// <summary>Надсилає сповіщення про зміну способу входу.</summary>
+	public async Task SendProviderChangedNotificationAsync(
+		long chatId,
+		ProviderChangedNotificationPayload payload,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(payload);
+		if (!options.IsConfigured)
+		{
+			return;
+		}
+
+		var action = payload.Type switch
+		{
+			UserNotificationType.ProviderLinked => "підключено",
+			UserNotificationType.ProviderUnlinked => "відв’язано",
+			UserNotificationType.SessionCreated => throw new NotImplementedException(),
+			_ => throw new ArgumentOutOfRangeException(nameof(payload))
+		};
+		var text = $"Спосіб входу {GetProviderName(payload.Provider)} {action}.\n\nЧас: {payload.OccurredAt.UtcDateTime:dd.MM.yyyy HH:mm} UTC";
+		await SendAsync("sendMessage", new { chat_id = chatId, text }, cancellationToken);
+	}
+
 	/// <summary>Замінює кнопку завершення сесії кнопками підтвердження.</summary>
 	public Task EditSessionLogoutConfirmationAsync(
 		long chatId,
@@ -205,5 +230,17 @@ public sealed class TelegramBotClient(
 			body,
 			cancellationToken);
 		_ = response.EnsureSuccessStatusCode();
+	}
+
+	private static string GetProviderName(Provider provider)
+	{
+		return provider switch
+		{
+			Provider.Discord => "Discord",
+			Provider.Telegram => "Telegram",
+			Provider.Google => "Google",
+			Provider.None => throw new NotImplementedException(),
+			_ => provider.ToString()
+		};
 	}
 }

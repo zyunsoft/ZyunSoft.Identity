@@ -171,8 +171,17 @@ public sealed class IndexModel(
 	{
 		UserId userId = User.GetRequiredUserId();
 		FilterProjects = await sessionManagementWorkflow.GetAsync(userId, cancellationToken: cancellationToken);
-		SessionGroups = ProjectId is { } projectId
-			? [.. FilterProjects.Where(group => group.Project.Id.Value == projectId)]
-			: FilterProjects;
+		if (ProjectId is { } projectId)
+		{
+			SessionGroups = [.. FilterProjects.Where(group => group.Project.Id.Value == projectId)];
+			if (SessionGroups.Count == 0)
+			{
+				ProjectId = null;
+				SessionGroups = FilterProjects;
+			}
+			return;
+		}
+
+		SessionGroups = FilterProjects;
 	}
 }

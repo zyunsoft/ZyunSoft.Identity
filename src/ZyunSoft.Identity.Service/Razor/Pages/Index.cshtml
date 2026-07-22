@@ -14,40 +14,38 @@
 	</div>
 
 	<div class="grid gap-4 lg:grid-cols-3">
-		<section class="ui-note ui-stack ui-stack--compact">
-			<div class="flex items-start justify-between gap-4">
-				<div>
-					<p class="ui-label">@Localizer["Security"]</p>
-					<p class="ui-value">@Localizer["TwoFactorAuthentication"]</p>
-				</div>
-				<iconify-icon class="text-2xl text-cyan-200" icon="solar:shield-check-bold"></iconify-icon>
+		<section class="ui-note ui-stack ui-stack--compact relative">
+			<div class="pr-14">
+				<p class="ui-label">@Localizer["TwoFactorAuthentication"]</p>
+				<p class="ui-value">@(Model.HasTotp ? Localizer["TwoFactorEnabled"] : Localizer["TwoFactorDisabled"])</p>
 			</div>
-			<p class="ui-context-text">@(Model.HasTotp ? Localizer["TwoFactorEnabled"] : Localizer["TwoFactorDisabled"])</p>
-			<a class="ui-button self-start" asp-page="/Settings/Index">@Localizer["ConfigureSecurity"]</a>
+			<a class="ui-button ui-icon-button absolute top-5 right-5" asp-page="/Settings/Index"
+				aria-label="@Localizer["ConfigureSecurity"]" title="@Localizer["ConfigureSecurity"]">
+				<iconify-icon icon="solar:shield-check-bold"></iconify-icon>
+			</a>
 		</section>
 
-		<section class="ui-note ui-stack ui-stack--compact">
-			<div class="flex items-start justify-between gap-4">
-				<div>
-					<p class="ui-label">@Localizer["LoginMethods"]</p>
-					<p class="ui-value">@Model.ExternalAccountCount</p>
-				</div>
-				<iconify-icon class="text-2xl text-cyan-200" icon="solar:key-square-bold"></iconify-icon>
+		<section class="ui-note ui-stack ui-stack--compact relative">
+			<div class="pr-14">
+				<p class="ui-label">@Localizer["LoginMethods"]</p>
+				<p class="ui-value">@Model.ExternalAccountCount</p>
+				<p class="ui-context-text">@Localizer["ConnectedLoginMethods"]</p>
 			</div>
-			<p class="ui-context-text">@Localizer["LoginMethodsDescription"]</p>
-			<a class="ui-button self-start" asp-page="/Settings/Index">@Localizer["ConfigureSecurity"]</a>
+			<a class="ui-button ui-icon-button absolute top-5 right-5" asp-page="/Settings/Index"
+				aria-label="@Localizer["LoginMethods"]" title="@Localizer["LoginMethods"]">
+				<iconify-icon icon="solar:key-square-bold"></iconify-icon>
+			</a>
 		</section>
 
-		<section class="ui-note ui-stack ui-stack--compact">
-			<div class="flex items-start justify-between gap-4">
-				<div>
-					<p class="ui-label">@Localizer["ActiveSessions"]</p>
-					<p class="ui-value">@Model.ActiveSessionCount</p>
-				</div>
-				<iconify-icon class="text-2xl text-cyan-200" icon="solar:devices-bold"></iconify-icon>
+		<section class="ui-note ui-stack ui-stack--compact relative">
+			<div class="pr-14">
+				<p class="ui-label">@Localizer["ActiveSessions"]</p>
+				<p class="ui-value mt-3">@Localizer["ActiveSessionsSummary", Model.ActiveSessionCount]</p>
 			</div>
-			<p class="ui-context-text">@Localizer["ActiveSessionsDescription"]</p>
-			<a class="ui-button self-start" asp-page="/Sessions/Index">@Localizer["ManageSessions"]</a>
+			<a class="ui-button ui-icon-button absolute top-5 right-5" asp-page="/Sessions/Index"
+				aria-label="@Localizer["ManageSessions"]" title="@Localizer["ManageSessions"]">
+				<iconify-icon icon="solar:devices-bold"></iconify-icon>
+			</a>
 		</section>
 	</div>
 

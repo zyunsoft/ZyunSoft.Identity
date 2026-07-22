@@ -4,7 +4,10 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
+using ZyunSoft.Identity.Service.Features.User.Notifications;
+using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
+using ZyunSoft.Identity.Service.Workflows.UserNotifications;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
 
@@ -16,7 +19,9 @@ namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Provider;
 public sealed class CompleteAddProviderWorkflow(
 	AuthFlowRepository authFlowRepository,
 	ProjectRepository projectRepository,
-	UserRepository userRepository)
+	UserRepository userRepository,
+	EnqueueProviderChangedNotificationWorkflow enqueueProviderChangedNotificationWorkflow,
+	PostgreSqlTransaction postgreSqlTransaction)
 {
 	/// <summary>Виконує сценарій workflow.</summary>
 	public async Task<AuthFlowAggregate> ExecuteAsync(
@@ -27,33 +32,41 @@ public sealed class CompleteAddProviderWorkflow(
 		ArgumentNullException.ThrowIfNull(flowId);
 		ArgumentNullException.ThrowIfNull(providerIdentity);
 
-		AuthFlowAggregate flow = await authFlowRepository.GetByIdAsync(flowId, cancellationToken);
-		if (flow.Step is not AddProviderStep addProviderStep)
+		return await postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
 		{
-			throw new AuthFlowInvalidTransitionException();
-		}
+			AuthFlowAggregate flow = await authFlowRepository.GetByIdAsync(flowId, transactionCancellationToken);
+			if (flow.Step is not AddProviderStep addProviderStep)
+			{
+				throw new AuthFlowInvalidTransitionException();
+			}
 
-		Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
-		User user = await userRepository.GetByIdAsync(addProviderStep.Data.UserId, cancellationToken);
-		User? existingUser = await userRepository.FindByProviderAsync(
-			providerIdentity.Provider,
-			providerIdentity.ProviderId,
-			cancellationToken);
-		if (existingUser is not null && existingUser.Id != user.Id)
-		{
-			throw new UserProviderAlreadyLinkedException();
-		}
+			Project project = await projectRepository.GetByIdAsync(flow.ProjectId, transactionCancellationToken);
+			User user = await userRepository.GetByIdAsync(addProviderStep.Data.UserId, transactionCancellationToken);
+			User? existingUser = await userRepository.FindByProviderAsync(
+				providerIdentity.Provider,
+				providerIdentity.ProviderId,
+				transactionCancellationToken);
+			if (existingUser is not null && existingUser.Id != user.Id)
+			{
+				throw new UserProviderAlreadyLinkedException();
+			}
 
-		user.Data.LinkProvider(user.Id, providerIdentity.Provider, providerIdentity.ProviderId);
-		_ = await userRepository.SaveAsync(user, cancellationToken);
+			user.Data.LinkProvider(user.Id, providerIdentity.Provider, providerIdentity.ProviderId);
+			_ = await userRepository.SaveAsync(user, transactionCancellationToken);
+			await enqueueProviderChangedNotificationWorkflow.ExecuteAsync(
+				user,
+				providerIdentity.Provider,
+				UserNotificationType.ProviderLinked,
+				cancellationToken: transactionCancellationToken);
 
-		flow.CompleteAddProvider(providerIdentity);
-		if (project.Data.RequiredProviders.HasAnyMissing(user.Data.ToProviderMask()))
-		{
-			flow.ContinueAddProvider();
-		}
+			flow.CompleteAddProvider(providerIdentity);
+			if (project.Data.RequiredProviders.HasAnyMissing(user.Data.ToProviderMask()))
+			{
+				flow.ContinueAddProvider();
+			}
 
-		await authFlowRepository.SaveAsync(flow, cancellationToken);
-		return flow;
+			await authFlowRepository.SaveAsync(flow, transactionCancellationToken);
+			return flow;
+		}, cancellationToken);
 	}
 }

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 using ZyunSoft.Identity.Service.Features.AuthFlow;
@@ -11,6 +12,8 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.Registration;
+using ZyunSoft.Identity.Service.Features.Project;
+using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Mapping;
 using ZyunSoft.Identity.Service.Razor.Pages.Auth.Resources;
 using ZyunSoft.Identity.Service.Razor.Services.AuthFlow;
@@ -39,6 +42,8 @@ public sealed class IndexModel(
 	CompleteRegistrationWorkflow completeRegistrationWorkflow,
 	CompleteAddProviderWorkflow completeAddProviderWorkflow,
 	AuthFlowBrowserContext authFlowBrowserContext,
+	ProjectRepository projectRepository,
+	IOptions<AuthenticationEnvironmentOptions> authenticationOptions,
 	IStringLocalizer<AuthResource> localizer) : PageModel
 {
 	/// <summary>
@@ -89,6 +94,10 @@ public sealed class IndexModel(
 			}
 			if (!string.IsNullOrWhiteSpace(error) || string.IsNullOrWhiteSpace(code))
 			{
+				if (await IsIdentityAddProviderFlowAsync(flow, cancellationToken))
+				{
+					return RedirectToSettings(localizer["ExternalAuthenticationCancelled"].Value);
+				}
 				return RedirectToFlow(flow.Id, localizer["ExternalAuthenticationCancelled"].Value);
 			}
 
@@ -104,6 +113,11 @@ public sealed class IndexModel(
 				GetCallbackUri(routeProvider),
 				cancellationToken);
 			AuthFlowAggregate completedFlow = await CompleteAsync(flow, providerIdentity, cancellationToken);
+			if (completedFlow.Step is AddProviderConfirmationStep
+				&& await IsIdentityProjectAsync(completedFlow, cancellationToken))
+			{
+				return RedirectToPage("/Settings/Index");
+			}
 			return RedirectToFlow(completedFlow.Id);
 		}
 		catch (AuthFlowNotFoundException)
@@ -116,20 +130,36 @@ public sealed class IndexModel(
 		}
 		catch (DomainException exception) when (flow is not null)
 		{
+			if (await IsIdentityAddProviderFlowAsync(flow, cancellationToken))
+			{
+				return RedirectToSettings(ExternalAuthenticationErrorMessageMapper.Map(exception, localizer));
+			}
 			return RedirectToFlow(flow.Id, ExternalAuthenticationErrorMessageMapper.Map(exception, localizer));
 		}
 		catch (HttpRequestException)
 		{
+			if (flow is not null && await IsIdentityAddProviderFlowAsync(flow, cancellationToken))
+			{
+				return RedirectToSettings(localizer["ExternalAuthenticationFailed"].Value);
+			}
 			return flow is null
 				? StatusCode(StatusCodes.Status502BadGateway)
 				: RedirectToFlow(flow.Id, localizer["ExternalAuthenticationFailed"].Value);
 		}
 		catch (SecurityTokenException) when (flow is not null)
 		{
+			if (await IsIdentityAddProviderFlowAsync(flow, cancellationToken))
+			{
+				return RedirectToSettings(localizer["ExternalAuthenticationResponseInvalid"].Value);
+			}
 			return RedirectToFlow(flow.Id, localizer["ExternalAuthenticationResponseInvalid"].Value);
 		}
 		catch (JsonException) when (flow is not null)
 		{
+			if (await IsIdentityAddProviderFlowAsync(flow, cancellationToken))
+			{
+				return RedirectToSettings(localizer["ExternalAuthenticationFailed"].Value);
+			}
 			return RedirectToFlow(flow.Id, localizer["ExternalAuthenticationFailed"].Value);
 		}
 	}
@@ -165,6 +195,24 @@ public sealed class IndexModel(
 		}
 
 		return RedirectToPage("/Auth/Flow/Index", new { flowId = flowId.Value });
+	}
+
+	private async Task<bool> IsIdentityProjectAsync(AuthFlowAggregate flow, CancellationToken cancellationToken)
+	{
+		Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
+		return project.Data.ExternalId.Value == authenticationOptions.Value.ProjectExternalId;
+	}
+
+	private async Task<bool> IsIdentityAddProviderFlowAsync(AuthFlowAggregate flow, CancellationToken cancellationToken)
+	{
+		return flow.Step is AddProviderStep or AddProviderConfirmationStep
+			&& await IsIdentityProjectAsync(flow, cancellationToken);
+	}
+
+	private RedirectToPageResult RedirectToSettings(string error)
+	{
+		TempData["ErrorMessage"] = error;
+		return RedirectToPage("/Settings/Index");
 	}
 
 	private static bool TryGetProvider(string providerName, out Provider provider)

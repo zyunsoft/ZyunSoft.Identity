@@ -72,7 +72,11 @@
 						}
 					}
 					<form class="ui-navigation-signout" method="post" asp-page="/Auth/Logout">
-						<button class="ui-button" type="submit">@Localizer["SignOut"]</button>
+						<button class="ui-button lg:h-10 lg:min-h-0 lg:w-10 lg:rounded-xl lg:p-0" type="submit"
+							aria-label="@Localizer["SignOut"]" title="@Localizer["SignOut"]">
+							<span class="lg:hidden">@Localizer["SignOut"]</span>
+							<iconify-icon class="hidden text-[1.25rem] leading-none lg:block" icon="solar:logout-2-bold"></iconify-icon>
+						</button>
 					</form>
 				</nav>
 			}

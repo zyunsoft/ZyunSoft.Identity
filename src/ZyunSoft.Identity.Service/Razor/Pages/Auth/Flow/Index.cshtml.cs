@@ -319,7 +319,7 @@ public sealed class IndexModel(
 				ModelState.AddModelError(nameof(TurnstileToken), localizer["TurnstileVerificationFailed"].Value);
 				return await DisplayAsync(authFlowId, cancellationToken);
 			}
-			if (flow.Step is not TelegramQrAuthenticationConfirmationStep)
+			if (await RequiresTotpForConfirmationAsync(flow, cancellationToken))
 			{
 				await userTotpAuthentication.VerifyForAuthenticationAsync(
 					GetConfirmationUserId(flow),
@@ -552,7 +552,7 @@ public sealed class IndexModel(
 					currentLanguageContext.Current,
 					cancellationToken)
 				: null;
-			RequiresTotpCode = flow.Step is not TelegramQrAuthenticationConfirmationStep
+			RequiresTotpCode = await RequiresTotpForConfirmationAsync(flow, cancellationToken)
 				&& ConfirmationStatus is not null
 				&& await userTotpAuthentication.IsEnabledAsync(GetConfirmationUserId(flow), cancellationToken);
 			return Page();
@@ -588,6 +588,18 @@ public sealed class IndexModel(
 			AddProviderConfirmationStep step => step.UserId,
 			_ => throw new AuthFlowInvalidTransitionException()
 		};
+	}
+
+	private async Task<bool> RequiresTotpForConfirmationAsync(AuthFlow flow, CancellationToken cancellationToken)
+	{
+		if (flow.Step is AddProviderConfirmationStep)
+		{
+			return !await IsIdentityProjectFlowAsync(flow, cancellationToken);
+		}
+
+		return flow.Step is AuthenticationConfirmationStep
+			or TelegramQrAuthenticationConfirmationStep
+			or RegistrationConfirmationStep;
 	}
 
 	private async Task<bool> IsServiceProjectFlowAsync(AuthFlow flow, CancellationToken cancellationToken)

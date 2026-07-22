@@ -49,8 +49,9 @@ public sealed class ContinueAuthenticatedAuthFlowWorkflow(
 
 		SessionAggregate session = await sessionRepository.GetByIdAsync(sessionId, cancellationToken);
 		User user = await userRepository.GetByIdAsync(session.Data.UserId, cancellationToken);
-		ProviderIdentity providerIdentity = user.Data.ExternalAccounts
+		ProviderIdentity providerIdentity = (user.Data.ExternalAccounts
 			.FirstOrDefault(account => account.ProviderIdentity.Provider == session.Data.Provider)
+			?? user.Data.ExternalAccounts.FirstOrDefault())
 			?.ProviderIdentity
 			?? throw new UserProviderNotLinkedException();
 		Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);

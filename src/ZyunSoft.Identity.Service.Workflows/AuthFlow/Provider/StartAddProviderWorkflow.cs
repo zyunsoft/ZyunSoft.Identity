@@ -1,5 +1,4 @@
 using ZyunSoft.Identity.Service.Features.AuthFlow;
-using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
@@ -57,11 +56,6 @@ public sealed class StartAddProviderWorkflow(AuthFlowRepository authFlowReposito
 
 	private static bool IsProviderManagementFlowForUser(AuthFlowAggregate flow, UserId userId)
 	{
-		return flow.Step switch
-		{
-			AddProviderStep step => step.Data.UserId == userId,
-			AddProviderConfirmationStep step => step.UserId == userId,
-			_ => false
-		};
+		return flow.Step is AddProviderStep step && step.Data.UserId == userId;
 	}
 }

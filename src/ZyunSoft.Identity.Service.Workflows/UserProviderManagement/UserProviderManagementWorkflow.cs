@@ -6,6 +6,7 @@ using ZyunSoft.Identity.Service.Features.User.Notifications;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
+using ZyunSoft.Identity.Service.Workflows.UserNotifications;
 
 namespace ZyunSoft.Identity.Service.Workflows.UserProviderManagement;
 
@@ -17,6 +18,7 @@ public sealed class UserProviderManagementWorkflow(
 	ProjectRepository projectRepository,
 	SessionRepository sessionRepository,
 	UserNotificationSubscriptionRepository notificationSubscriptionRepository,
+	EnqueueProviderChangedNotificationWorkflow enqueueProviderChangedNotificationWorkflow,
 	PostgreSqlTransaction postgreSqlTransaction)
 {
 	/// <summary>
@@ -40,6 +42,7 @@ public sealed class UserProviderManagementWorkflow(
 		return await postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
 		{
 			User user = await userRepository.GetByIdAsync(userId, transactionCancellationToken);
+			var telegramChatId = GetTelegramChatId(user);
 			if (!user.UnlinkProvider(provider, providerId))
 			{
 				throw new UserProviderNotLinkedException();
@@ -56,9 +59,16 @@ public sealed class UserProviderManagementWorkflow(
 
 			Provider connectedProviders = user.Data.ToProviderMask();
 			IReadOnlyCollection<Session> sessionsToTerminate = [.. sessions.Where(session =>
-				projects[session.Data.ProjectId].Data.RequiredProviders.HasAnyMissing(connectedProviders))];
+				session.Data.Provider == provider
+				|| projects[session.Data.ProjectId].Data.RequiredProviders.HasAnyMissing(connectedProviders))];
 
 			_ = await userRepository.SaveAsync(user, transactionCancellationToken);
+			await enqueueProviderChangedNotificationWorkflow.ExecuteAsync(
+				user,
+				provider,
+				UserNotificationType.ProviderUnlinked,
+				telegramChatId,
+				transactionCancellationToken);
 			if (provider == Provider.Telegram)
 			{
 				IReadOnlyCollection<UserNotificationSubscription> subscriptions =
@@ -76,5 +86,13 @@ public sealed class UserProviderManagementWorkflow(
 
 			return sessionsToTerminate.Count;
 		}, cancellationToken);
+	}
+
+	private static long? GetTelegramChatId(User user)
+	{
+		var telegramId = user.Data.ExternalAccounts
+			.FirstOrDefault(account => account.ProviderIdentity.Provider == Provider.Telegram)
+			?.ProviderIdentity.ProviderId;
+		return long.TryParse(telegramId, out var chatId) ? chatId : null;
 	}
 }

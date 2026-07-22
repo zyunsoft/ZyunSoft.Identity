@@ -60,10 +60,16 @@
   <data name="ConfirmDeletion" xml:space="preserve"><value>Так, видалити</value></data>
   <data name="TestAuthentication" xml:space="preserve"><value>Перевірити авторизацію</value></data>
   <data name="TestAuthenticationDescription" xml:space="preserve"><value>Створіть реальний запит авторизації та отримайте тестову сесію проєкта</value></data>
-  <data name="TestAuthenticationSecretDescription" xml:space="preserve"><value>Використовується реальний секрет проєкта. Успішне підтвердження також буде доставлено через налаштований webhook або RabbitMQ</value></data>
+  <data name="TestAuthenticationSecretDescription" xml:space="preserve"><value>Використовується секрет, вказаний для перевірки API. Успішне підтвердження також буде доставлено через налаштований webhook або RabbitMQ</value></data>
   <data name="StartAuthenticationTest" xml:space="preserve"><value>Створити запит авторизації</value></data>
   <data name="ApiTestTitle" xml:space="preserve"><value>Перевірка API</value></data>
   <data name="ApiTestDescription" xml:space="preserve"><value>Використайте реальні credentials сесії, отримані під час перевірки авторизації</value></data>
+  <data name="ApiTestConfigureCredentials" xml:space="preserve"><value>Вказати дані сесії</value></data>
+  <data name="ApiTestCredentialsTitle" xml:space="preserve"><value>Дані для перевірки API</value></data>
+  <data name="ApiTestCredentialsDescription" xml:space="preserve"><value>Вкажіть секрет проєкта та credentials сесії для перевірки API-методів</value></data>
+  <data name="ApiTestCredentialsSave" xml:space="preserve"><value>Готово</value></data>
+  <data name="ApiTestSessionTitle" xml:space="preserve"><value>Перевірити сесію</value></data>
+  <data name="ApiTestSessionDescription" xml:space="preserve"><value>Перевірте двоетапну автентифікацію та отримайте дані користувача сесії</value></data>
   <data name="ApiTestProjectSecretPlaceholder" xml:space="preserve"><value>Вкажіть секрет проєкта</value></data>
   <data name="ApiTestSessionId" xml:space="preserve"><value>Ідентифікатор сесії</value></data>
   <data name="ApiTestSessionSecret" xml:space="preserve"><value>Секрет сесії</value></data>
@@ -74,6 +80,8 @@
   <data name="ApiTestTotpCode" xml:space="preserve"><value>Код із застосунку-автентифікатора</value></data>
   <data name="ApiTestVerifyTotp" xml:space="preserve"><value>Перевірити код</value></data>
   <data name="ApiTestFindUserTitle" xml:space="preserve"><value>Пошук користувача</value></data>
+  <data name="ApiTestProvider" xml:space="preserve"><value>Спосіб входу</value></data>
+  <data name="ApiTestProviderId" xml:space="preserve"><value>Ідентифікатор користувача</value></data>
   <data name="ApiTestProviderIdPlaceholder" xml:space="preserve"><value>Ідентифікатор у сервісі</value></data>
   <data name="ApiTestFindUser" xml:space="preserve"><value>Знайти користувача</value></data>
   <data name="ApiTestFoundUser" xml:space="preserve"><value>Знайдений користувач</value></data>
@@ -85,7 +93,7 @@
   <data name="ApiTestTotpVerified" xml:space="preserve"><value>Код успішно підтверджено</value></data>
   <data name="ApiTestUserFound" xml:space="preserve"><value>Користувача знайдено</value></data>
   <data name="ApiTestUserNotFound" xml:space="preserve"><value>Користувача не знайдено або він не має активної сесії у цьому проєкті</value></data>
-  <data name="ApiTestRequestFailed" xml:space="preserve"><value>Запит не виконано. Перевірте введені дані</value></data>
+  <data name="ApiTestRequestFailed" xml:space="preserve"><value>Запит не виконано (HTTP {0}). Перевірте credentials сесії та секрет проєкта</value></data>
   <data name="ApiTestLogoutTitle" xml:space="preserve"><value>Завершення сесії</value></data>
   <data name="ApiTestLogoutDescription" xml:space="preserve"><value>Перевірте завершення реальної сесії через клієнтський logout</value></data>
   <data name="ApiTestLogout" xml:space="preserve"><value>Перевірити logout</value></data>
