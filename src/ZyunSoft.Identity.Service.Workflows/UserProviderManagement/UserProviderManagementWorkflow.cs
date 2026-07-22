@@ -2,6 +2,8 @@ using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
+using ZyunSoft.Identity.Service.Features.User.ExternalAccount;
+using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Telegram;
 using ZyunSoft.Identity.Service.Features.User.Notifications;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
@@ -90,9 +92,7 @@ public sealed class UserProviderManagementWorkflow(
 
 	private static long? GetTelegramChatId(User user)
 	{
-		var telegramId = user.Data.ExternalAccounts
-			.FirstOrDefault(account => account.ProviderIdentity.Provider == Provider.Telegram)
-			?.ProviderIdentity.ProviderId;
-		return long.TryParse(telegramId, out var chatId) ? chatId : null;
+		UserExternalAccount? account = user.Data.FindExternalAccount(Provider.Telegram);
+		return account is null ? null : TelegramChatId.FromProviderId(account.ProviderIdentity.ProviderId).Value;
 	}
 }

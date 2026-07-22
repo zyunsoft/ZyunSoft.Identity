@@ -238,6 +238,8 @@
 			totpCode: '',
 			provider: '1',
 			providerId: '',
+			userExternalIds: '',
+			existingExternalIds: [],
 			requiresTotp: null,
 			sessionUser: null,
 			providerUser: null,
@@ -245,6 +247,7 @@
 			authenticationTestOpen: @(Model.IsAuthenticationTestOpen ? "true" : "false"),
 			sessionTestOpen: false,
 			userSearchOpen: false,
+			userExistenceOpen: false,
 			logoutOpen: false,
 			message: '',
 			isError: false,
@@ -299,6 +302,23 @@
 				this.providerUser = await response.json();
 				this.setMessage('@Localizer["ApiTestUserFound"]', false);
 			},
+			async findExistingUsers() {
+				if (!this.projectSecret.trim()) return this.setMessage('@Localizer["ApiTestProjectSecretRequired"]', true);
+				const externalIds = [...new Set(this.userExternalIds.split(/[\\s,;]+/).filter(Boolean))];
+				if (!externalIds.length) return this.setMessage('@Localizer["ApiTestUserExternalIdsRequired"]', true);
+				if (externalIds.length > 500) return this.setMessage('@Localizer["ApiTestUserExternalIdsLimit"]', true);
+				const response = await fetch('/api/users/existence', {
+					method: 'POST',
+					headers: { ...this.headers(), 'Content-Type': 'application/json' },
+					body: JSON.stringify({ externalIds })
+				});
+				if (!response.ok) return this.requestFailed(response);
+				this.existingExternalIds = (await response.json()).existingExternalIds;
+				const missingCount = externalIds.length - this.existingExternalIds.length;
+				this.setMessage('@Localizer["ApiTestUserExistenceResult", "__existing__", "__missing__"]'
+					.replace('__existing__', this.existingExternalIds.length)
+					.replace('__missing__', missingCount), false);
+			},
 			async logout() {
 				if (!this.validSession()) return;
 				const sessionUrl = this.sessionUrl();
@@ -317,6 +337,7 @@
 			openCredentials() { this.message = ''; this.credentialsOpen = true; },
 			openSessionTest() { this.message = ''; this.sessionTestOpen = true; },
 			openUserSearch() { this.message = ''; this.userSearchOpen = true; },
+			openUserExistence() { this.message = ''; this.existingExternalIds = []; this.userExistenceOpen = true; },
 			openLogout() { this.message = ''; this.logoutOpen = true; },
 			setMessage(message, isError) { this.message = message; this.isError = isError; }
 		}">
@@ -333,6 +354,7 @@
 			<div class="flex flex-wrap gap-3">
 				<div x-cloak x-show="projectSecret">
 					<button class="ui-button" type="button" x-on:click="authenticationTestOpen = true">@Localizer["TestAuthentication"]</button>
+					<button class="ui-button" type="button" x-on:click="openUserExistence()">@Localizer["ApiTestUserExistenceTitle"]</button>
 				</div>
 				<div class="flex flex-wrap gap-3" x-cloak x-show="hasSessionCredentials()">
 					<button class="ui-button" type="button" x-on:click="openSessionTest()">@Localizer["ApiTestSessionTitle"]</button>
@@ -364,6 +386,32 @@
 							<input id="api-test-session-secret" class="ui-input" type="password" autocomplete="off" x-model="sessionSecret" placeholder="@Localizer["ApiTestSessionSecretPlaceholder"]" />
 						</div>
 						<button class="ui-button ui-button--primary" type="button" x-on:click="credentialsOpen = false">@Localizer["ApiTestCredentialsSave"]</button>
+					</div>
+				</div>
+			</template>
+			<template x-teleport="body">
+				<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+					x-show="userExistenceOpen" x-on:keydown.escape.window="userExistenceOpen = false"
+					x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+					x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+					<div class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
+						aria-labelledby="api-test-user-existence-title" x-on:click.outside="userExistenceOpen = false">
+						<h2 id="api-test-user-existence-title" class="ui-value">@Localizer["ApiTestUserExistenceTitle"]</h2>
+						<p class="ui-context-text">@Localizer["ApiTestUserExistenceDescription"]</p>
+						<div class="ui-field">
+							<label class="ui-label" for="api-test-user-external-ids">@Localizer["ApiTestUserExternalIds"]</label>
+							<textarea id="api-test-user-external-ids" class="ui-input min-h-32" autocomplete="off" x-model="userExternalIds"
+								placeholder="00000000-0000-0000-0000-000000000000"></textarea>
+							<p class="ui-context-text">@Localizer["ApiTestUserExternalIdsHelp"]</p>
+						</div>
+						<button class="ui-button" type="button" x-on:click="findExistingUsers()">@Localizer["ApiTestCheckUserExistence"]</button>
+						<div x-cloak x-show="existingExternalIds.length">
+							<p class="ui-label">@Localizer["ApiTestExistingUserExternalIds"]</p>
+							<code class="ui-context-text block max-h-40 overflow-y-auto break-all whitespace-pre-wrap" x-text="existingExternalIds.join('\n')"></code>
+						</div>
+						<p class="ui-error" x-cloak x-show="message && isError" x-text="message"></p>
+						<p class="ui-success" x-cloak x-show="message && !isError" x-text="message"></p>
+						<button class="ui-button" type="button" x-on:click="userExistenceOpen = false">@Localizer["Cancel"]</button>
 					</div>
 				</div>
 			</template>

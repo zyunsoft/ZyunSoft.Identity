@@ -98,6 +98,12 @@ internal sealed class UserPersistence(
 		ORDER BY provider, provider_id;
 		""";
 
+	private const string SelectExistingExternalIdsSql = """
+		SELECT external_id
+		FROM users
+		WHERE external_id = ANY(@ExternalIds);
+		""";
+
 	private const string SelectByNicknameSql = """
 		SELECT
 			id AS Id,
@@ -216,6 +222,38 @@ internal sealed class UserPersistence(
 			SelectByExternalIdSql,
 			new { ExternalId = externalId.Value },
 			cancellationToken);
+	}
+
+	/// <inheritdoc />
+	public override async Task<IReadOnlySet<UserExternalId>> FindExistingExternalIdsAsync(
+		IReadOnlyCollection<UserExternalId> externalIds,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(externalIds);
+		if (externalIds.Count == 0)
+		{
+			return new HashSet<UserExternalId>();
+		}
+
+		var parameters = new { ExternalIds = externalIds.Select(externalId => externalId.Value).ToArray() };
+		IEnumerable<Guid> existingExternalIds;
+		if (postgreSqlTransaction.Connection is { } transactionConnection)
+		{
+			existingExternalIds = await transactionConnection.QueryAsync<Guid>(
+				new CommandDefinition(
+					SelectExistingExternalIdsSql,
+					parameters,
+					postgreSqlTransaction.Transaction,
+					cancellationToken: cancellationToken));
+		}
+		else
+		{
+			await using NpgsqlConnection connection = dataSource.CreateConnection();
+			existingExternalIds = await connection.QueryAsync<Guid>(
+				new CommandDefinition(SelectExistingExternalIdsSql, parameters, cancellationToken: cancellationToken));
+		}
+
+		return existingExternalIds.Select(externalId => new UserExternalId(externalId)).ToHashSet();
 	}
 
 	/// <inheritdoc />

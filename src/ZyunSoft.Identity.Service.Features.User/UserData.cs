@@ -129,6 +129,12 @@ public sealed class UserData
 		return ExternalAccounts.Any(account => account.ProviderIdentity.Provider == provider);
 	}
 
+	/// <summary>Повертає зовнішній акаунт вказаного провайдера.</summary>
+	public UserExternalAccount? FindExternalAccount(Provider provider)
+	{
+		return ExternalAccounts.FirstOrDefault(account => account.ProviderIdentity.Provider == provider);
+	}
+
 	/// <summary>
 	/// Додає зовнішній акаунт користувача.
 	/// </summary>

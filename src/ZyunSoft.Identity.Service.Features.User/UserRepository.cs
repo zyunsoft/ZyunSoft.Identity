@@ -104,6 +104,11 @@ public abstract class UserRepository
 		UserExternalId externalId,
 		CancellationToken cancellationToken = default);
 
+	/// <summary>Повертає UUID користувачів, що існують серед переданих ідентифікаторів.</summary>
+	public abstract Task<IReadOnlySet<UserExternalId>> FindExistingExternalIdsAsync(
+		IReadOnlyCollection<UserExternalId> externalIds,
+		CancellationToken cancellationToken = default);
+
 	/// <summary>
 	/// Знаходить користувача за нікнеймом.
 	/// </summary>

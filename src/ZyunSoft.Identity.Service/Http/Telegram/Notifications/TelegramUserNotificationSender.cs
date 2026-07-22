@@ -1,8 +1,8 @@
-using System.Globalization;
 using System.Text.Json;
 
 using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount;
+using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Telegram;
 using ZyunSoft.Identity.Service.Features.User.Notifications;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Delivery;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Payloads;
@@ -54,10 +54,8 @@ internal sealed class TelegramUserNotificationSender(
 
 	private static long GetTelegramChatId(User user)
 	{
-		UserExternalAccount account = user.Data.ExternalAccounts.Single(externalAccount =>
-			externalAccount.ProviderIdentity.Provider == Provider.Telegram);
-		return long.TryParse(account.ProviderIdentity.ProviderId, NumberStyles.None, CultureInfo.InvariantCulture, out var chatId)
-			? chatId
-			: throw new InvalidOperationException("Telegram provider ID користувача не є числом.");
+		UserExternalAccount account = user.Data.FindExternalAccount(Provider.Telegram)
+			?? throw new InvalidOperationException("У користувача не прив'язано Telegram.");
+		return TelegramChatId.FromProviderId(account.ProviderIdentity.ProviderId).Value;
 	}
 }

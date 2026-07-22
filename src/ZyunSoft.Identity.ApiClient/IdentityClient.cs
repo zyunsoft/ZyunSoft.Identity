@@ -10,6 +10,8 @@ namespace ZyunSoft.Identity.ApiClient;
 /// <summary>Типізований клієнт Identity для цільового проєкта.</summary>
 public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId, string projectSecret)
 {
+	private const int MaximumUserExistenceCheckSize = 500;
+
 	/// <summary>Створює auth flow для браузерного клієнта.</summary>
 	public async Task<AuthFlowStartDto> StartAuthFlowAsync(string clientIpAddress, CancellationToken cancellationToken = default)
 	{
@@ -147,6 +149,35 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 		_ = response.EnsureSuccessStatusCode();
 		return await response.Content.ReadFromJsonAsync<UserDto>(cancellationToken)
 			?? throw new InvalidOperationException("Identity returned an empty user response.");
+	}
+
+	/// <summary>
+	/// Повертає UUID користувачів, які досі існують в Identity.
+	/// Використовуйте результат для фонової синхронізації локальних облікових записів проєкта.
+	/// </summary>
+	/// <param name="externalIds">UUID користувачів для перевірки; за один запит — до 500 значень.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>UUID користувачів, які існують.</returns>
+	public async Task<IReadOnlySet<Guid>> FindExistingUserExternalIdsAsync(
+		IReadOnlyCollection<Guid> externalIds,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(externalIds);
+		Guid[] uniqueExternalIds = [.. externalIds.Distinct()];
+		if (uniqueExternalIds.Length > MaximumUserExistenceCheckSize)
+		{
+			throw new ArgumentOutOfRangeException(
+				nameof(externalIds),
+				$"At most {MaximumUserExistenceCheckSize} user IDs can be checked at once.");
+		}
+
+		using HttpRequestMessage request = CreateRequest(HttpMethod.Post, "api/users/existence");
+		request.Content = JsonContent.Create(new UserExistenceRequestDto(uniqueExternalIds));
+		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+		_ = response.EnsureSuccessStatusCode();
+		UserExistenceDto result = await response.Content.ReadFromJsonAsync<UserExistenceDto>(cancellationToken)
+			?? throw new InvalidOperationException("Identity returned an empty user existence response.");
+		return result.ExistingExternalIds.ToHashSet();
 	}
 
 	/// <summary>Формує URL першого відкриття flow у браузері.</summary>

@@ -45,6 +45,18 @@ credentials сесії більше не можна використовуват
 `FindUserByProviderAsync` повертає `null`, якщо користувач не знайдений або не
 має активної сесії саме в цьому проєкті.
 
+## Фонова перевірка користувачів
+
+Для періодичного очищення локальних облікових записів передайте їхні UUID до
+`FindExistingUserExternalIdsAsync`. Метод повертає лише UUID користувачів, які
+досі існують в Identity; UUID, яких у відповіді немає, можна безпечно позначити
+для видалення у своєму проєкті. Один запит містить до 500 UUID.
+
+```csharp
+IReadOnlySet<Guid> existingUserIds = await identityClient.FindExistingUserExternalIdsAsync(localUserIds);
+IEnumerable<Guid> deletedUserIds = localUserIds.Where(id => !existingUserIds.Contains(id));
+```
+
 ## QR-підтвердження авторизації
 
 Після створення auth flow закодуйте у QR значення, яке повертає

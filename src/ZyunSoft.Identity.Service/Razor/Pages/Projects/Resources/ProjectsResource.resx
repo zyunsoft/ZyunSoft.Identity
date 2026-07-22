@@ -80,6 +80,12 @@
   <data name="ApiTestTotpCode" xml:space="preserve"><value>Код із застосунку-автентифікатора</value></data>
   <data name="ApiTestVerifyTotp" xml:space="preserve"><value>Перевірити код</value></data>
   <data name="ApiTestFindUserTitle" xml:space="preserve"><value>Пошук користувача</value></data>
+  <data name="ApiTestUserExistenceTitle" xml:space="preserve"><value>Перевірити користувачів</value></data>
+  <data name="ApiTestUserExistenceDescription" xml:space="preserve"><value>Перевірте, які локальні користувачі досі існують в Identity</value></data>
+  <data name="ApiTestUserExternalIds" xml:space="preserve"><value>UUID користувачів</value></data>
+  <data name="ApiTestUserExternalIdsHelp" xml:space="preserve"><value>Вкажіть до 500 UUID — по одному в рядку, через кому або пробіл</value></data>
+  <data name="ApiTestCheckUserExistence" xml:space="preserve"><value>Перевірити існування</value></data>
+  <data name="ApiTestExistingUserExternalIds" xml:space="preserve"><value>Користувачі, які існують</value></data>
   <data name="ApiTestProvider" xml:space="preserve"><value>Спосіб входу</value></data>
   <data name="ApiTestProviderId" xml:space="preserve"><value>Ідентифікатор користувача</value></data>
   <data name="ApiTestProviderIdPlaceholder" xml:space="preserve"><value>Ідентифікатор у сервісі</value></data>
@@ -87,6 +93,10 @@
   <data name="ApiTestFoundUser" xml:space="preserve"><value>Знайдений користувач</value></data>
   <data name="ApiTestSessionCredentialsRequired" xml:space="preserve"><value>Вкажіть секрет проєкта, ID і секрет сесії</value></data>
   <data name="ApiTestProviderCredentialsRequired" xml:space="preserve"><value>Вкажіть секрет проєкта та ідентифікатор користувача</value></data>
+  <data name="ApiTestProjectSecretRequired" xml:space="preserve"><value>Вкажіть секрет проєкта</value></data>
+  <data name="ApiTestUserExternalIdsRequired" xml:space="preserve"><value>Вкажіть хоча б один UUID користувача</value></data>
+  <data name="ApiTestUserExternalIdsLimit" xml:space="preserve"><value>За раз можна перевірити не більше 500 UUID користувачів</value></data>
+  <data name="ApiTestUserExistenceResult" xml:space="preserve"><value>Існує: {0}. Не знайдено: {1}</value></data>
   <data name="ApiTestTotpCodeRequired" xml:space="preserve"><value>Вкажіть чинний шестизначний код</value></data>
   <data name="ApiTestTotpEnabled" xml:space="preserve"><value>Двоетапну автентифікацію увімкнено</value></data>
   <data name="ApiTestTotpDisabled" xml:space="preserve"><value>Двоетапну автентифікацію не ввімкнено</value></data>
