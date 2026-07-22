@@ -30,7 +30,15 @@
 			'session-unavailable': '@Localizer["ApiTestSessionUnavailable"]',
 			'two-factor-code-invalid': '@Localizer["ApiTestTotpCodeInvalid"]',
 			'two-factor-not-enabled': '@Localizer["ApiTestTotpNotEnabled"]',
-			'user-external-ids-invalid': '@Localizer["ApiTestUserExternalIdsInvalid"]'
+			'user-external-ids-invalid': '@Localizer["ApiTestUserExternalIdsInvalid"]',
+			'user-request-target-unavailable': '@Localizer["ApiTestUserRequestTargetUnavailable"]',
+			'user-request-project-unavailable': '@Localizer["ApiTestUserRequestProjectUnavailable"]',
+			'user-request-client-ip-address-invalid': '@Localizer["ApiTestUserRequestClientIpAddressInvalid"]',
+			'user-request-nickname-empty': '@Localizer["ApiTestUserRequestNicknameRequired"]',
+			'user-request-nickname-too-short': '@Localizer["ApiTestUserRequestNicknameTooShort"]',
+			'user-request-nickname-too-long': '@Localizer["ApiTestUserRequestNicknameTooLong"]',
+			'user-request-nickname-invalid-characters': '@Localizer["ApiTestUserRequestNicknameInvalidCharacters"]',
+			'user-request-invalid': '@Localizer["ApiTestUserRequestInvalid"]'
 		}[errorCode] ?? '@Localizer["ApiTestRequestFailed", "__status__"]'.replace('__status__', statusCode);
 	},
 	validProject(action) {
@@ -54,7 +62,7 @@
 		data.append('provider', this.provider);
 		data.append('providerId', this.providerId.trim());
 		data.append('userExternalIds', this.userExternalIds);
-		data.append('nickname', this.userNickname.trim());
+		data.append('nickname', this.$refs.userNickname.value.trim());
 		const response = await fetch('?handler=ExecuteApiTest', { method: 'POST', body: data, credentials: 'same-origin' });
 		const result = await response.json();
 		if (!response.ok || !result.isSuccess) {
@@ -96,7 +104,7 @@
 		this.setResult('existence', '@Localizer["ApiTestUserExistenceResult", "__existing__", "__missing__"]'.replace('__existing__', existingExternalIds.length).replace('__missing__', externalIds.length - existingExternalIds.length));
 	},
 	async createUserRequest() {
-		if (!this.validProject('user-request') || !this.userNickname.trim()) { this.setResult('user-request', '@Localizer["ApiTestUserRequestNicknameRequired"]', true); return; }
+		if (!this.validProject('user-request') || !this.$refs.userNickname.value.trim()) { this.setResult('user-request', '@Localizer["ApiTestUserRequestNicknameRequired"]', true); return; }
 		const flow = await this.request('user-request');
 		if (flow !== null) this.setResult('user-request', '@Localizer["ApiTestUserRequestCreated", "__flow__"]'.replace('__flow__', flow.flowId));
 	},
@@ -219,7 +227,7 @@
 						<p x-cloak x-show="results['user-request']" x-bind:class="results['user-request']?.isError ? 'ui-error' : 'ui-success'" x-text="results['user-request']?.message" role="status"></p>
 						<div class="ui-field">
 							<label class="ui-label" for="api-user-request-nickname-@Model.Project.Id.Value">@Localizer["ApiTestUserRequestNickname"]</label>
-							<input id="api-user-request-nickname-@Model.Project.Id.Value" class="ui-input" autocomplete="username" x-model="userNickname" placeholder="ziozyun" />
+							<input id="api-user-request-nickname-@Model.Project.Id.Value" class="ui-input" autocomplete="username" x-ref="userNickname" x-model="userNickname" placeholder="ziozyun" />
 						</div>
 						<button class="ui-button self-start" type="button" x-on:click="createUserRequest()">@Localizer["ApiTestUserRequestCreate"]</button>
 					</section>

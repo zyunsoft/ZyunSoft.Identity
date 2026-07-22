@@ -2,8 +2,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
+using ZyunSoft.Identity.ApiClient.Contracts.Constants;
+using ZyunSoft.Identity.ApiClient.Contracts.Dtos;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 using ZyunSoft.Identity.Service.Features.Project;
+using ZyunSoft.Identity.Service.Features.Project.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Http.Authentication.Project;
 using ZyunSoft.Identity.Service.Http.UserAuthorizationRequests;
@@ -11,6 +14,7 @@ using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname.Exceptions;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 
 namespace ZyunSoft.Identity.Service.Http.Controllers.Api.AuthFlow;
@@ -34,7 +38,7 @@ public sealed class AuthFlowController(
 	{
 		if (!System.Net.IPAddress.TryParse(request.ClientIpAddress, out System.Net.IPAddress? address))
 		{
-			return BadRequest();
+			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.ClientIpAddressInvalid));
 		}
 		if (User.GetAuthenticatedProjectExternalId() == new ProjectExternalId(authenticationOptions.Value.ProjectExternalId))
 		{
@@ -61,8 +65,8 @@ public sealed class AuthFlowController(
 	/// <summary>Створює адресний запит авторизації, який побачить лише користувач із вказаним нікнеймом.</summary>
 	[HttpPost("user-requests")]
 	[ProducesResponseType<AuthFlowStartDto>(StatusCodes.Status200OK)]
-	[ProducesResponseType(StatusCodes.Status400BadRequest)]
-	[ProducesResponseType(StatusCodes.Status404NotFound)]
+	[ProducesResponseType<IdentityApiErrorDto>(StatusCodes.Status400BadRequest)]
+	[ProducesResponseType<IdentityApiErrorDto>(StatusCodes.Status404NotFound)]
 	public async Task<ActionResult<AuthFlowStartDto>> StartUserRequestAsync(
 		StartUserAuthorizationRequestDto request,
 		CancellationToken cancellationToken)
@@ -76,7 +80,7 @@ public sealed class AuthFlowController(
 		{
 			UserAuthorizationRequestStartResult result = await startUserAuthorizationRequestWorkflow.ExecuteAsync(
 				User.GetAuthenticatedProjectExternalId(),
-				new Nickname(request.Nickname),
+				new Nickname(request.Nickname ?? string.Empty),
 				new IpAddress(address),
 				cancellationToken);
 			if (result.IsCreated && result.Flow.TargetUserId is { } userId)
@@ -87,11 +91,31 @@ public sealed class AuthFlowController(
 		}
 		catch (UserNotFoundException)
 		{
-			return NotFound();
+			return NotFound(new IdentityApiErrorDto(IdentityApiErrorCodes.UserAuthorizationRequestTargetUnavailable));
+		}
+		catch (ProjectNotFoundException)
+		{
+			return NotFound(new IdentityApiErrorDto(IdentityApiErrorCodes.UserAuthorizationRequestProjectUnavailable));
+		}
+		catch (NicknameEmptyException)
+		{
+			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.NicknameEmpty));
+		}
+		catch (NicknameTooShortException)
+		{
+			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.NicknameTooShort));
+		}
+		catch (NicknameTooLongException)
+		{
+			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.NicknameTooLong));
+		}
+		catch (NicknameInvalidCharactersException)
+		{
+			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.NicknameInvalidCharacters));
 		}
 		catch (DomainException)
 		{
-			return BadRequest();
+			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.UserAuthorizationRequestInvalid));
 		}
 	}
 }

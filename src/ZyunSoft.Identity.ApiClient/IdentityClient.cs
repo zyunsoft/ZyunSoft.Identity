@@ -1,6 +1,8 @@
 using System.Net.Http.Json;
+using System.Text.Json;
 
 using ZyunSoft.Identity.ApiClient.Contracts.Constants;
+using ZyunSoft.Identity.ApiClient.Contracts.Dtos;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.User;
@@ -37,7 +39,7 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 		using HttpRequestMessage request = CreateRequest(HttpMethod.Post, "api/auth-flows/user-requests");
 		request.Content = JsonContent.Create(new StartUserAuthorizationRequestDto(nickname, clientIpAddress));
 		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
-		EnsureAuthFlowStartSuccess(response);
+		await EnsureUserAuthorizationRequestStartSuccessAsync(response, cancellationToken);
 		return await response.Content.ReadFromJsonAsync<AuthFlowStartDto>(cancellationToken)
 			?? throw new InvalidOperationException("Identity returned an empty user authorization request response.");
 	}
@@ -248,6 +250,69 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 		}
 
 		EnsureProjectSuccess(response);
+	}
+
+	private static async Task EnsureUserAuthorizationRequestStartSuccessAsync(
+		HttpResponseMessage response,
+		CancellationToken cancellationToken)
+	{
+		ArgumentNullException.ThrowIfNull(response);
+		if (response.IsSuccessStatusCode)
+		{
+			return;
+		}
+
+		if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+		{
+			throw new ProjectAuthenticationFailedException();
+		}
+
+		var errorCode = await ReadErrorCodeAsync(response, cancellationToken);
+		switch (errorCode)
+		{
+			case IdentityApiErrorCodes.ClientIpAddressInvalid:
+				throw new UserAuthorizationRequestClientIpAddressInvalidException();
+			case IdentityApiErrorCodes.NicknameEmpty:
+				throw new UserAuthorizationRequestNicknameEmptyException();
+			case IdentityApiErrorCodes.NicknameTooShort:
+				throw new UserAuthorizationRequestNicknameTooShortException();
+			case IdentityApiErrorCodes.NicknameTooLong:
+				throw new UserAuthorizationRequestNicknameTooLongException();
+			case IdentityApiErrorCodes.NicknameInvalidCharacters:
+				throw new UserAuthorizationRequestNicknameInvalidCharactersException();
+			case IdentityApiErrorCodes.UserAuthorizationRequestTargetUnavailable:
+				throw new UserAuthorizationRequestTargetUnavailableException();
+			case IdentityApiErrorCodes.UserAuthorizationRequestProjectUnavailable:
+				throw new UserAuthorizationRequestProjectUnavailableException();
+			case IdentityApiErrorCodes.UserAuthorizationRequestInvalid:
+				throw new UserAuthorizationRequestInvalidException();
+			default:
+				break;
+		}
+
+		if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
+		{
+			throw new UserAuthorizationRequestInvalidException();
+		}
+
+		EnsureProjectSuccess(response);
+	}
+
+	private static async Task<string?> ReadErrorCodeAsync(HttpResponseMessage response, CancellationToken cancellationToken)
+	{
+		try
+		{
+			IdentityApiErrorDto? error = await response.Content.ReadFromJsonAsync<IdentityApiErrorDto>(cancellationToken);
+			return error?.Code;
+		}
+		catch (JsonException)
+		{
+			return null;
+		}
+		catch (NotSupportedException)
+		{
+			return null;
+		}
 	}
 
 	private static void EnsureAuthFlowConfirmationSuccess(HttpResponseMessage response)

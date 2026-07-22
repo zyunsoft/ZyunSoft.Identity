@@ -133,4 +133,11 @@
   <data name="ApiTestUserRequestNicknameRequired" xml:space="preserve"><value>Вкажіть ім’я користувача</value></data>
   <data name="ApiTestUserRequestCreate" xml:space="preserve"><value>Створити запит</value></data>
   <data name="ApiTestUserRequestCreated" xml:space="preserve"><value>Запит створено. ID flow: {0}</value></data>
+  <data name="ApiTestUserRequestTargetUnavailable" xml:space="preserve"><value>Користувача з таким ім’ям не знайдено</value></data>
+  <data name="ApiTestUserRequestProjectUnavailable" xml:space="preserve"><value>Проєкт більше недоступний. Перевірте його credentials</value></data>
+  <data name="ApiTestUserRequestClientIpAddressInvalid" xml:space="preserve"><value>Не вдалося визначити коректну IP-адресу клієнта</value></data>
+  <data name="ApiTestUserRequestNicknameTooShort" xml:space="preserve"><value>Ім’я користувача закоротке</value></data>
+  <data name="ApiTestUserRequestNicknameTooLong" xml:space="preserve"><value>Ім’я користувача задовге</value></data>
+  <data name="ApiTestUserRequestNicknameInvalidCharacters" xml:space="preserve"><value>Ім’я користувача містить недопустимі символи</value></data>
+  <data name="ApiTestUserRequestInvalid" xml:space="preserve"><value>Запит авторизації містить некоректні дані</value></data>
 </root>

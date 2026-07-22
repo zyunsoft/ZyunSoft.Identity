@@ -271,6 +271,38 @@ public sealed class IndexModel(
 			return StatusCode(StatusCodes.Status401Unauthorized,
 				new ApiTestResult(false, StatusCodes.Status401Unauthorized, null, "project-authentication-failed"));
 		}
+		catch (UserAuthorizationRequestTargetUnavailableException)
+		{
+			return NotFound(new ApiTestResult(false, StatusCodes.Status404NotFound, null, "user-request-target-unavailable"));
+		}
+		catch (UserAuthorizationRequestProjectUnavailableException)
+		{
+			return NotFound(new ApiTestResult(false, StatusCodes.Status404NotFound, null, "user-request-project-unavailable"));
+		}
+		catch (UserAuthorizationRequestClientIpAddressInvalidException)
+		{
+			return BadRequest(new ApiTestResult(false, StatusCodes.Status400BadRequest, null, "user-request-client-ip-address-invalid"));
+		}
+		catch (UserAuthorizationRequestNicknameEmptyException)
+		{
+			return BadRequest(new ApiTestResult(false, StatusCodes.Status400BadRequest, null, "user-request-nickname-empty"));
+		}
+		catch (UserAuthorizationRequestNicknameTooShortException)
+		{
+			return BadRequest(new ApiTestResult(false, StatusCodes.Status400BadRequest, null, "user-request-nickname-too-short"));
+		}
+		catch (UserAuthorizationRequestNicknameTooLongException)
+		{
+			return BadRequest(new ApiTestResult(false, StatusCodes.Status400BadRequest, null, "user-request-nickname-too-long"));
+		}
+		catch (UserAuthorizationRequestNicknameInvalidCharactersException)
+		{
+			return BadRequest(new ApiTestResult(false, StatusCodes.Status400BadRequest, null, "user-request-nickname-invalid-characters"));
+		}
+		catch (UserAuthorizationRequestInvalidException)
+		{
+			return BadRequest(new ApiTestResult(false, StatusCodes.Status400BadRequest, null, "user-request-invalid"));
+		}
 		catch (IdentityApiException exception)
 		{
 			var statusCode = (int?)exception.StatusCode ?? StatusCodes.Status502BadGateway;
