@@ -38,6 +38,20 @@ public sealed class WebhookController(
 		{
 			await telegramBotClient.SendWelcomeMessageAsync(chatId, cancellationToken);
 		}
+		else if (update.Message is { Chat.Id: var messageChatId, From.Id: var telegramUserId, Text: "Завершити всі сесії" })
+		{
+			var activeSessionCount = await terminateSessionFromTelegramWorkflow.GetActiveSessionCountAsync(
+				telegramUserId,
+				cancellationToken);
+			if (activeSessionCount == 0)
+			{
+				await telegramBotClient.SendNoActiveSessionsMessageAsync(messageChatId, cancellationToken);
+			}
+			else
+			{
+				await telegramBotClient.SendAllSessionsLogoutConfirmationAsync(messageChatId, activeSessionCount, cancellationToken);
+			}
+		}
 
 		if (update.CallbackQuery is { } callbackQuery)
 		{
@@ -90,6 +104,69 @@ public sealed class WebhookController(
 			return;
 		}
 
+		if (string.Equals(callbackQuery.Data, "sessions_logout_all_request", StringComparison.Ordinal))
+		{
+			var activeSessionCount = await terminateSessionFromTelegramWorkflow.GetActiveSessionCountAsync(
+				callbackQuery.From.Id,
+				cancellationToken);
+			if (activeSessionCount == 0)
+			{
+				await telegramBotClient.MarkAllSessionsInactiveAsync(
+					message.Chat.Id,
+					message.MessageId,
+					activeSessionCount,
+					cancellationToken);
+				await telegramBotClient.AnswerCallbackQueryAsync(
+					callbackQuery.Id,
+					"Активних сесій не знайдено",
+					cancellationToken);
+				return;
+			}
+
+			await telegramBotClient.EditAllSessionsLogoutConfirmationAsync(
+				message.Chat.Id,
+				message.MessageId,
+				activeSessionCount,
+				cancellationToken);
+			await telegramBotClient.AnswerCallbackQueryAsync(
+				callbackQuery.Id,
+				"Підтвердіть завершення всіх сесій",
+				cancellationToken);
+			return;
+		}
+
+		if (string.Equals(callbackQuery.Data, "sessions_logout_all_confirm", StringComparison.Ordinal))
+		{
+			IReadOnlyCollection<SessionId> terminatedSessionIds = await terminateSessionFromTelegramWorkflow.ExecuteAllAsync(
+				callbackQuery.From.Id,
+				cancellationToken);
+			foreach (SessionId terminatedSessionId in terminatedSessionIds)
+			{
+				await sessionWebSocketNotifier.NotifyTerminatedAsync(terminatedSessionId.Value, cancellationToken);
+			}
+
+			await telegramBotClient.MarkAllSessionsInactiveAsync(
+				message.Chat.Id,
+				message.MessageId,
+				terminatedSessionIds.Count,
+				cancellationToken);
+			await telegramBotClient.AnswerCallbackQueryAsync(
+				callbackQuery.Id,
+				terminatedSessionIds.Count == 0 ? "Активних сесій не знайдено" : "Усі сесії завершено",
+				cancellationToken);
+			return;
+		}
+
+		if (string.Equals(callbackQuery.Data, "sessions_logout_all_cancel", StringComparison.Ordinal))
+		{
+			await telegramBotClient.EditAllSessionsLogoutCancellationAsync(
+				message.Chat.Id,
+				message.MessageId,
+				cancellationToken);
+			await telegramBotClient.AnswerCallbackQueryAsync(callbackQuery.Id, "Завершення скасовано", cancellationToken);
+			return;
+		}
+
 		if (TryGetSessionId(callbackQuery.Data, "session_logout_confirm:", out Guid confirmedSessionId))
 		{
 			var terminated = await terminateSessionFromTelegramWorkflow.ExecuteAsync(
@@ -139,7 +216,7 @@ public sealed record TelegramWebhookUpdate(
 	TelegramWebhookCallbackQuery? CallbackQuery);
 
 /// <summary>Повідомлення Telegram.</summary>
-public sealed record TelegramWebhookMessage(TelegramWebhookChat Chat, string? Text);
+public sealed record TelegramWebhookMessage(TelegramWebhookChat Chat, TelegramWebhookUser? From, string? Text);
 
 /// <summary>Чат Telegram.</summary>
 public sealed record TelegramWebhookChat(long Id);

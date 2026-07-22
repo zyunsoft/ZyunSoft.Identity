@@ -34,16 +34,48 @@ public sealed class TerminateSessionFromTelegramWorkflow(
 		return true;
 	}
 
+	/// <summary>Повертає кількість активних сесій користувача, прив'язаного до Telegram.</summary>
+	public async Task<int> GetActiveSessionCountAsync(
+		long telegramUserId,
+		CancellationToken cancellationToken = default)
+	{
+		User? user = await FindUserAsync(telegramUserId, cancellationToken);
+		if (user is null)
+		{
+			return 0;
+		}
+
+		IReadOnlyCollection<Session> sessions = await sessionRepository.FindActiveByUserIdAsync(user.Id, cancellationToken);
+		return sessions.Count;
+	}
+
+	/// <summary>Завершує всі активні сесії користувача, прив'язаного до Telegram.</summary>
+	public async Task<IReadOnlyCollection<SessionId>> ExecuteAllAsync(
+		long telegramUserId,
+		CancellationToken cancellationToken = default)
+	{
+		User? user = await FindUserAsync(telegramUserId, cancellationToken);
+		if (user is null)
+		{
+			return [];
+		}
+
+		IReadOnlyCollection<Session> sessions = await sessionRepository.FindActiveByUserIdAsync(user.Id, cancellationToken);
+		foreach (Session session in sessions)
+		{
+			await sessionRepository.DeleteAsync(session.Id, cancellationToken);
+		}
+
+		return [.. sessions.Select(static session => session.Id)];
+	}
+
 	private async Task<Session?> FindOwnedSessionAsync(
 		long telegramUserId,
 		SessionId sessionId,
 		CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(sessionId);
-		User? user = await userRepository.FindByProviderAsync(
-			Provider.Telegram,
-			telegramUserId.ToString(System.Globalization.CultureInfo.InvariantCulture),
-			cancellationToken);
+		User? user = await FindUserAsync(telegramUserId, cancellationToken);
 		if (user is null)
 		{
 			return null;
@@ -51,5 +83,13 @@ public sealed class TerminateSessionFromTelegramWorkflow(
 
 		Session? session = await sessionRepository.FindByIdAsync(sessionId, cancellationToken);
 		return session?.Data.UserId == user.Id ? session : null;
+	}
+
+	private Task<User?> FindUserAsync(long telegramUserId, CancellationToken cancellationToken)
+	{
+		return userRepository.FindByProviderAsync(
+			Provider.Telegram,
+			telegramUserId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+			cancellationToken);
 	}
 }

@@ -59,7 +59,127 @@ public sealed class TelegramBotClient(
 			{
 				chat_id = chatId,
 				text = "Відкрийте «Сканувати QR» у меню біля поля введення, щоб підтвердити вхід.",
-				reply_markup = new { remove_keyboard = true }
+				reply_markup = new
+				{
+					keyboard = new[]
+					{
+						new[]
+						{
+							new { text = "Завершити всі сесії" }
+						}
+					},
+					resize_keyboard = true
+				}
+			},
+			cancellationToken);
+	}
+
+	/// <summary>Надсилає підтвердження завершення всіх сесій.</summary>
+	public Task SendAllSessionsLogoutConfirmationAsync(
+		long chatId,
+		int sessionCount,
+		CancellationToken cancellationToken = default)
+	{
+		return SendAsync(
+			"sendMessage",
+			new
+			{
+				chat_id = chatId,
+				text = $"Завершити всі активні сесії ({sessionCount})?",
+				reply_markup = new
+				{
+					inline_keyboard = new[]
+					{
+						new[]
+						{
+							new { text = "Так, завершити всі", callback_data = "sessions_logout_all_confirm" },
+							new { text = "Скасувати", callback_data = "sessions_logout_all_cancel" }
+						}
+					}
+				}
+			},
+			cancellationToken);
+	}
+
+	/// <summary>Надсилає повідомлення, якщо активних сесій не знайдено.</summary>
+	public Task SendNoActiveSessionsMessageAsync(long chatId, CancellationToken cancellationToken = default)
+	{
+		return SendAsync("sendMessage", new { chat_id = chatId, text = "Активних сесій не знайдено." }, cancellationToken);
+	}
+
+	/// <summary>Замінює кнопку завершення всіх сесій кнопками підтвердження.</summary>
+	public Task EditAllSessionsLogoutConfirmationAsync(
+		long chatId,
+		long messageId,
+		int sessionCount,
+		CancellationToken cancellationToken = default)
+	{
+		return SendInteractionUpdateAsync(
+			"editMessageText",
+			new
+			{
+				chat_id = chatId,
+				message_id = messageId,
+				text = $"Завершити всі активні сесії ({sessionCount})?",
+				reply_markup = new
+				{
+					inline_keyboard = new[]
+					{
+						new[]
+						{
+							new { text = "Так, завершити всі", callback_data = "sessions_logout_all_confirm" },
+							new { text = "Скасувати", callback_data = "sessions_logout_all_cancel" }
+						}
+					}
+				}
+			},
+			cancellationToken);
+	}
+
+	/// <summary>Повертає кнопку завершення всіх сесій після скасування.</summary>
+	public Task EditAllSessionsLogoutCancellationAsync(
+		long chatId,
+		long messageId,
+		CancellationToken cancellationToken = default)
+	{
+		return SendInteractionUpdateAsync(
+			"editMessageReplyMarkup",
+			new
+			{
+				chat_id = chatId,
+				message_id = messageId,
+				reply_markup = new
+				{
+					inline_keyboard = new[]
+					{
+						new[]
+						{
+							new { text = "Завершити всі сесії", callback_data = "sessions_logout_all_request" }
+						}
+					}
+				}
+			},
+			cancellationToken);
+	}
+
+	/// <summary>Оновлює повідомлення після завершення всіх сесій.</summary>
+	public Task MarkAllSessionsInactiveAsync(
+		long chatId,
+		long messageId,
+		int sessionCount,
+		CancellationToken cancellationToken = default)
+	{
+		var text = sessionCount == 0
+			? "Активних сесій не знайдено."
+			: $"Усі активні сесії завершено: {sessionCount}.";
+		return SendInteractionUpdateAsync(
+			"editMessageText",
+			new
+			{
+				chat_id = chatId,
+				message_id = messageId,
+				text,
+				reply_markup = new { inline_keyboard = Array.Empty<object[]>() }
 			},
 			cancellationToken);
 	}

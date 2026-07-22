@@ -14,8 +14,11 @@ import Alpine from "alpinejs";
 window.Alpine = Alpine;
 
 function scrollToPageStart(): void {
-	document.documentElement.scrollTop = 0;
-	document.body.scrollTop = 0;
+	const root = document.documentElement;
+	const previousScrollBehavior = root.style.scrollBehavior;
+	root.style.scrollBehavior = "auto";
+	window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+	root.style.scrollBehavior = previousScrollBehavior;
 }
 
 Alpine.start();
@@ -27,6 +30,7 @@ initializeTelegramWebApp();
 document.addEventListener("htmx:beforeSwap", (event) => {
 	const target = (event as CustomEvent<{ target: Element }>).detail.target;
 	if (target instanceof HTMLElement) {
+		scrollToPageStart();
 		Alpine.destroyTree(target);
 	}
 });
@@ -39,12 +43,6 @@ document.addEventListener("htmx:afterSwap", (event) => {
 
 	Alpine.initTree(target);
 	renderQrCodes(target);
-});
-
-document.addEventListener("htmx:afterSettle", () => {
-	requestAnimationFrame(() => {
-		requestAnimationFrame(scrollToPageStart);
-	});
 });
 
 document.addEventListener("htmx:historyRestore", () => {
