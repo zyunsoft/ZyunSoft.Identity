@@ -31,6 +31,16 @@ public sealed class AuthFlowController(
 			User.GetAuthenticatedProjectExternalId(),
 			new IpAddress(address),
 			cancellationToken: cancellationToken);
-		return Ok(new AuthFlowStartDto(flow.Id.Value, flow.Secret.Value));
+		var authorizationUrl = Url.Page(
+			"/Auth/Flow/Index",
+			pageHandler: null,
+			values: new { flowId = flow.Id.Value, flowSecret = flow.Secret.Value },
+			protocol: Request.Scheme,
+			host: Request.Host.Value,
+			fragment: null);
+		return Ok(new AuthFlowStartDto(
+			flow.Id.Value,
+			flow.Secret.Value,
+			authorizationUrl ?? throw new InvalidOperationException("Auth flow URL cannot be generated.")));
 	}
 }

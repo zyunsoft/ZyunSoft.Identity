@@ -185,6 +185,11 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 	public Uri CreateAuthFlowUri(AuthFlowStartDto flow)
 	{
 		ArgumentNullException.ThrowIfNull(flow);
+		if (Uri.TryCreate(flow.AuthorizationUrl, UriKind.Absolute, out Uri? authorizationUrl))
+		{
+			return authorizationUrl;
+		}
+
 		return new Uri(httpClient.BaseAddress ?? throw new InvalidOperationException("Identity base address is not configured."),
 			$"auth/{flow.FlowId:D}?flowSecret={Uri.EscapeDataString(flow.Secret)}");
 	}
