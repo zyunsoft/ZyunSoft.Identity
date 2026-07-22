@@ -352,7 +352,7 @@
 				</button>
 			</div>
 			<div class="flex flex-wrap gap-3">
-				<div x-cloak x-show="projectSecret">
+				<div class="flex flex-wrap gap-3" x-cloak x-show="projectSecret">
 					<button class="ui-button" type="button" x-on:click="authenticationTestOpen = true">@Localizer["TestAuthentication"]</button>
 					<button class="ui-button" type="button" x-on:click="openUserExistence()">@Localizer["ApiTestUserExistenceTitle"]</button>
 				</div>

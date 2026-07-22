@@ -15,10 +15,10 @@
 		</div>
 		@if (Model.FilterProjects.Count > 0)
 		{
-			<form class="flex w-full flex-col gap-3 sm:flex-row sm:items-end lg:w-auto" method="get">
+			<form class="w-full lg:w-auto" method="get">
 				<div class="ui-field w-full sm:min-w-64 sm:flex-1 lg:w-72 lg:flex-none">
 					<label class="ui-label" asp-for="ProjectId">@Localizer["ProjectFilter"]</label>
-					<select class="ui-input" asp-for="ProjectId">
+					<select class="ui-input" asp-for="ProjectId" onchange="this.form.submit()">
 						<option value="">@Localizer["AllProjects"]</option>
 						@foreach (var group in Model.FilterProjects)
 						{
@@ -26,11 +26,6 @@
 						}
 					</select>
 				</div>
-				<button class="ui-button ui-icon-button w-full shrink-0 sm:w-10" type="submit"
-					aria-label="@Localizer["ApplyFilter"]" title="@Localizer["ApplyFilter"]">
-					<span class="sm:hidden">@Localizer["ApplyFilter"]</span>
-					<iconify-icon class="hidden sm:block" icon="solar:filter-bold"></iconify-icon>
-				</button>
 			</form>
 			@if (Model.HasOtherSessions)
 			{
