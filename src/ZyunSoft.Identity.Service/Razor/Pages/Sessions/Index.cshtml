@@ -7,36 +7,20 @@
 	ViewData["Title"] = Localizer["Title"];
 }
 
-<section class="ui-card ui-stack ui-stack--roomy mx-auto w-full max-w-6xl" x-data="{ deleteOthersOpen: false }">
-	<div class="flex flex-col gap-5 border-b border-white/10 pb-5 lg:flex-row lg:items-end lg:justify-between">
-		<div class="ui-hero max-w-2xl">
+<section class="ui-card ui-stack ui-stack--roomy relative mx-auto w-full max-w-6xl" x-data="{ deleteOthersOpen: false }">
+	<div class="border-b border-white/10 pb-5">
+		<div class="ui-hero max-w-2xl pr-14">
 			<h1 class="ui-hero-title">@Localizer["Heading"]</h1>
 			<p class="ui-context-text">@Localizer["Description"]</p>
 		</div>
-		@if (Model.FilterProjects.Count > 0)
-		{
-			<form class="w-full lg:w-auto" method="get" data-hx-navigation-form hx-boost="true" hx-target="#page-content"
-				hx-select="#page-content-response > *" hx-swap="innerHTML" hx-push-url="true">
-				<div class="ui-field w-full sm:min-w-64 sm:flex-1 lg:w-72 lg:flex-none">
-					<label class="ui-label" asp-for="ProjectId">@Localizer["ProjectFilter"]</label>
-					<select class="ui-input" asp-for="ProjectId" onchange="this.form.requestSubmit()">
-						<option value="">@Localizer["AllProjects"]</option>
-						@foreach (var group in Model.FilterProjects)
-						{
-							<option value="@group.Project.Id.Value">@group.Project.Data.GetName(Model.Language)</option>
-						}
-					</select>
-				</div>
-			</form>
-			@if (Model.HasOtherSessions)
-			{
-				<button class="ui-button ui-button--danger ui-icon-button shrink-0" type="button" x-on:click="deleteOthersOpen = true"
-					aria-label="@Localizer["EndOtherSessions"]" title="@Localizer["EndOtherSessions"]">
-					<iconify-icon icon="solar:logout-2-bold"></iconify-icon>
-				</button>
-			}
-		}
 	</div>
+	@if (Model.HasOtherSessions)
+	{
+		<button class="ui-button ui-button--danger ui-icon-button absolute top-5 right-5" type="button" x-on:click="deleteOthersOpen = true"
+			aria-label="@Localizer["EndOtherSessions"]" title="@Localizer["EndOtherSessions"]">
+			<iconify-icon icon="solar:logout-2-bold"></iconify-icon>
+		</button>
+	}
 
 	@if (Model.SuccessMessage is not null)
 	{
@@ -69,27 +53,35 @@
 		</div>
 	}
 
-	@{
-		var initialOpenProjectId = Model.SessionGroups.FirstOrDefault()?.Project.Id.Value.ToString() ?? string.Empty;
-	}
-	<div class="ui-stack ui-stack--roomy" x-data="{ openProjectId: '@initialOpenProjectId' }">
+	<div class="ui-stack ui-stack--roomy">
 		@foreach (var group in Model.SessionGroups)
 		{
-			var groupId = group.Project.Id.Value.ToString();
-			<section class="ui-note ui-stack relative gap-4" aria-labelledby="project-@group.Project.Id.Value">
-				<div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-					<button class="min-w-0 pr-24 text-left" type="button" x-on:click="openProjectId = openProjectId === '@groupId' ? null : '@groupId'"
-						x-bind:aria-expanded="openProjectId === '@groupId'" aria-controls="sessions-project-@group.Project.Id.Value">
-						<h2 id="project-@group.Project.Id.Value" class="ui-value">@group.Project.Data.GetName(Model.Language)</h2>
+			<section class="ui-stack gap-4">
+				<div class="grid gap-4 rounded-2xl border border-white/10 bg-slate-900/45 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+					<div class="min-w-0">
+						<form class="w-full sm:w-80" method="get" data-hx-navigation-form hx-boost="true" hx-target="#page-content"
+							hx-select="#page-content-response > *" hx-swap="innerHTML" hx-push-url="true">
+							<label class="ui-label" for="ProjectId">@Localizer["ProjectFilter"]</label>
+							<select class="ui-input" asp-for="ProjectId" onchange="this.form.requestSubmit()">
+								@foreach (var filterProject in Model.FilterProjects)
+								{
+									<option value="@filterProject.Project.Id.Value">@filterProject.Project.Data.GetName(Model.Language)</option>
+								}
+							</select>
+						</form>
 					@if (!group.Project.Data.GetDescription(Model.Language).IsEmpty)
 					{
-						<p class="ui-context-text">@group.Project.Data.GetDescription(Model.Language)</p>
+						<p class="ui-context-text mt-3">@group.Project.Data.GetDescription(Model.Language)</p>
 					}
-					</button>
-					<div class="flex flex-wrap items-center gap-3">
+					</div>
+					<div class="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-slate-950/35 px-4 py-3 sm:justify-end">
+						<div class="text-right">
+							<p class="ui-label">@Localizer["SessionsCount"]</p>
+							<p class="ui-value mt-1">@group.Sessions.Count</p>
+						</div>
 						@if (Model.HasOtherSessionsInGroup(group))
 						{
-							<div class="absolute top-5 right-18" x-data="{ deleteProjectOthersOpen: false }">
+							<div class="relative" x-data="{ deleteProjectOthersOpen: false }">
 								<button class="ui-button ui-button--danger ui-icon-button" type="button" x-on:click="deleteProjectOthersOpen = true"
 									aria-label="@Localizer["EndProjectOtherSessions"]" title="@Localizer["EndProjectOtherSessions"]">
 									<iconify-icon icon="solar:logout-2-bold"></iconify-icon>
@@ -117,16 +109,7 @@
 						}
 					</div>
 				</div>
-				<div class="absolute top-5 right-5 flex flex-col items-end gap-1">
-					<button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="openProjectId = openProjectId === '@groupId' ? null : '@groupId'"
-						aria-label="@Localizer["ToggleProjectSessions"]" title="@Localizer["ToggleProjectSessions"]">
-						<iconify-icon icon="solar:alt-arrow-down-bold" x-bind:class="openProjectId === '@groupId' ? 'rotate-180' : ''"></iconify-icon>
-					</button>
-					<p class="ui-label whitespace-nowrap">@group.Sessions.Count @Localizer["SessionsCount"]</p>
-				</div>
-				<div id="sessions-project-@group.Project.Id.Value" class="grid gap-4" x-cloak x-show="openProjectId === '@groupId'"
-					x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-					x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+				<div class="grid gap-4">
 					@foreach (var session in group.Sessions)
 					{
 						var isCurrent = session.Id == Model.CurrentSessionId;

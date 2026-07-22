@@ -24,34 +24,27 @@ public static class ServiceCollectionExtensions
 
 		IdentityClientOptions options = new();
 		configure(options);
-		Validate(options);
+		IdentityClientOptionsValidator.Validate(options);
 
 		_ = services.AddSingleton(options);
-		_ = services.AddHttpClient(nameof(IdentityClient), httpClient => httpClient.BaseAddress = options.BaseAddress)
-			.AddTypedClient((httpClient, serviceProvider) =>
-			{
-				IdentityClientOptions configuredOptions = serviceProvider.GetRequiredService<IdentityClientOptions>();
-				return new IdentityClient(httpClient, configuredOptions.ProjectExternalId, configuredOptions.ProjectSecret!);
-			});
+		_ = services.AddZyunSoftIdentityClientFactory();
+		_ = services.AddTransient(serviceProvider => serviceProvider
+			.GetRequiredService<IdentityClientFactory>()
+			.Create(serviceProvider.GetRequiredService<IdentityClientOptions>()));
 		return services;
 	}
 
-	private static void Validate(IdentityClientOptions options)
+	/// <summary>
+	/// Додає фабрику клієнтів для сценаріїв, де credentials проєкта визначаються під час запиту.
+	/// </summary>
+	/// <param name="services">Колекція сервісів.</param>
+	/// <returns>Оновлена колекція сервісів.</returns>
+	public static IServiceCollection AddZyunSoftIdentityClientFactory(this IServiceCollection services)
 	{
-		ArgumentNullException.ThrowIfNull(options);
-		if (options.BaseAddress is null || !options.BaseAddress.IsAbsoluteUri)
-		{
-			throw new InvalidOperationException("Базова адреса Identity має бути абсолютним URI.");
-		}
+		ArgumentNullException.ThrowIfNull(services);
 
-		if (options.ProjectExternalId == Guid.Empty)
-		{
-			throw new InvalidOperationException("Зовнішній ідентифікатор проєкта не налаштовано.");
-		}
-
-		if (string.IsNullOrWhiteSpace(options.ProjectSecret))
-		{
-			throw new InvalidOperationException("Секрет проєкта не налаштовано.");
-		}
+		_ = services.AddHttpClient(IdentityClientFactory.HttpClientName);
+		_ = services.AddSingleton<IdentityClientFactory>();
+		return services;
 	}
 }

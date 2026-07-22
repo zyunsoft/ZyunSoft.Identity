@@ -27,6 +27,7 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 	/// <param name="identityProjectId">Ідентифікатор системного Identity-проєкта.</param>
 	/// <param name="hasExistingIdentitySession">Чи має браузер чинну сесію Identity.</param>
 	/// <param name="allowDisabledProjectDelivery">Чи дозволено завершити flow проєкта без налаштованої доставки.</param>
+	/// <param name="allowProjectConfirmationStep">Чи дозволено завершити вже підтверджений сервісний flow.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Результат підтвердження та, за потреби, нова сесія.</returns>
 	public async Task<ConfirmIdentityAuthenticationResult> ExecuteAsync(
@@ -34,6 +35,7 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 		ProjectId identityProjectId,
 		bool hasExistingIdentitySession,
 		bool allowDisabledProjectDelivery = false,
+		bool allowProjectConfirmationStep = false,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(flow);
@@ -52,12 +54,16 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 		{
 			flow = await authFlowRepository.FindByIdForUpdateAsync(flow.Id, transactionCancellationToken)
 				?? throw new AuthFlowNotFoundException();
+			var isExternalProjectAlreadyConfirmed = flow.ProjectId != identityProjectId
+				&& flow.Step is ProjectConfirmationPendingStep or ProjectConfirmationCompletedStep;
 			(UserId userId, ProviderIdentity providerIdentity) = flow.Step switch
 			{
 				AuthenticationConfirmationStep step => (step.UserId, step.ProviderIdentity),
 				TelegramQrAuthenticationConfirmationStep step => (step.UserId, step.ProviderIdentity),
 				RegistrationConfirmationStep step => (step.UserId, step.ProviderIdentity),
 				AddProviderConfirmationStep step => (step.UserId, step.ProviderIdentity),
+				ProjectConfirmationPendingStep step when allowProjectConfirmationStep => (step.UserId, step.ProviderIdentity),
+				ProjectConfirmationCompletedStep step when allowProjectConfirmationStep => (step.UserId, step.ProviderIdentity),
 				_ => throw new AuthFlowInvalidTransitionException()
 			};
 
@@ -71,6 +77,10 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 					flow.IpAddress,
 					transactionCancellationToken);
 				createdSession = new IdentitySessionCredentials(sessionResult.Session.Id, sessionResult.Secret);
+			}
+			if (isExternalProjectAlreadyConfirmed)
+			{
+				return new ConfirmIdentityAuthenticationResult(createdSession, true);
 			}
 
 			var requiresProjectConfirmation = flow.ProjectId != identityProjectId;

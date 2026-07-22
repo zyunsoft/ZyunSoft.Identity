@@ -16,7 +16,7 @@ export function initializeAuthFlowUpdates(): void {
 	url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
 
 	let reconnectDelay = 1_000;
-	let isReloading = false;
+	let isHandlingUpdate = false;
 	let heartbeatId: number | undefined;
 	connect();
 
@@ -30,21 +30,13 @@ export function initializeAuthFlowUpdates(): void {
 				}
 			}, 20_000);
 		});
-		socket.addEventListener("message", () => {
-			if (isReloading) {
-				return;
-			}
-
-			isReloading = true;
-			socket.close();
-			window.location.reload();
-		});
+		socket.addEventListener("message", () => void handleUpdateAsync(socket));
 		socket.addEventListener("close", () => {
 			if (heartbeatId !== undefined) {
 				window.clearInterval(heartbeatId);
 				heartbeatId = undefined;
 			}
-			if (!isReloading) {
+			if (!isHandlingUpdate) {
 				void checkStatusAsync();
 				window.setTimeout(connect, reconnectDelay);
 				reconnectDelay = Math.min(reconnectDelay * 2, 10_000);
@@ -63,12 +55,46 @@ export function initializeAuthFlowUpdates(): void {
 			}
 
 			const status = (await response.json()) as { updated?: boolean };
-			if (status.updated === true && !isReloading) {
-				isReloading = true;
-				window.location.reload();
+			if (status.updated === true && !isHandlingUpdate) {
+				await handleUpdateAsync();
 			}
 		} catch {
 			// Наступне перепідключення повторно перевірить стан на сервері.
+		}
+	}
+
+	async function handleUpdateAsync(socket?: WebSocket): Promise<void> {
+		if (isHandlingUpdate) {
+			return;
+		}
+
+		isHandlingUpdate = true;
+		socket?.close();
+		if (await completeTelegramAuthenticationAsync()) {
+			window.location.replace("/");
+			return;
+		}
+
+		window.location.reload();
+	}
+
+	async function completeTelegramAuthenticationAsync(): Promise<boolean> {
+		const token = document.querySelector<HTMLInputElement>("input[name='__RequestVerificationToken']")?.value;
+		if (token === undefined || token.length === 0) {
+			return false;
+		}
+
+		const completionUrl = resolvedUpdatesUrl.replace(/\/updates$/, "?handler=CompleteTelegramQrAuthentication");
+		try {
+			const response = await fetch(completionUrl, {
+				method: "POST",
+				credentials: "same-origin",
+				headers: { "Content-Type": "application/x-www-form-urlencoded" },
+				body: new URLSearchParams({ __RequestVerificationToken: token }),
+			});
+			return response.status === 204;
+		} catch {
+			return false;
 		}
 	}
 }

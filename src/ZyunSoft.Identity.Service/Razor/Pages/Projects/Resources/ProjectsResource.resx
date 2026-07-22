@@ -75,7 +75,7 @@
   <data name="ApiTestSessionSecret" xml:space="preserve"><value>Секрет сесії</value></data>
   <data name="ApiTestSessionSecretPlaceholder" xml:space="preserve"><value>Вкажіть секрет сесії</value></data>
   <data name="ApiTestTwoFactorTitle" xml:space="preserve"><value>Двоетапна автентифікація</value></data>
-  <data name="ApiTestCheckTwoFactor" xml:space="preserve"><value>Перевірити стан</value></data>
+  <data name="ApiTestCheckTwoFactor" xml:space="preserve"><value>Перевірити, чи увімкнено 2FA</value></data>
   <data name="ApiTestGetUserBySession" xml:space="preserve"><value>Отримати користувача сесії</value></data>
   <data name="ApiTestTotpCode" xml:space="preserve"><value>Код із застосунку-автентифікатора</value></data>
   <data name="ApiTestVerifyTotp" xml:space="preserve"><value>Перевірити код</value></data>
@@ -112,4 +112,19 @@
   <data name="ApiTestLogoutConfirm" xml:space="preserve"><value>Завершити сесію</value></data>
   <data name="ApiTestLogoutSucceeded" xml:space="preserve"><value>Сесію завершено. Повторна перевірка підтвердила, що вона більше не активна</value></data>
   <data name="ApiTestLogoutVerificationFailed" xml:space="preserve"><value>Сесія залишилася активною після завершення</value></data>
+  <data name="Project" xml:space="preserve"><value>Проєкт</value></data>
+  <data name="ApiTestProjectDescription" xml:space="preserve"><value>Створюйте запит авторизації та перевіряйте наявність користувачів</value></data>
+  <data name="ApiTestFindUserDescription" xml:space="preserve"><value>Знайдіть користувача за ідентифікатором його способу входу</value></data>
+  <data name="ProjectCredentials" xml:space="preserve"><value>Credentials проєкта</value></data>
+  <data name="ApiTestProjectCredentialsDescription" xml:space="preserve"><value>Ці дані потрібні для кожного запиту API цього проєкта</value></data>
+  <data name="ApiTestConfigurationTitle" xml:space="preserve"><value>Конфігурація</value></data>
+  <data name="ApiTestConfigurationDescription" xml:space="preserve"><value>Вкажіть credentials проєкта та сесії один раз для всіх перевірок</value></data>
+  <data name="ApiTestTwoFactorDescription" xml:space="preserve"><value>Перевірте, чи потрібен код застосунку-автентифікатора для сесії</value></data>
+  <data name="ApiTestVerifyTwoFactorDescription" xml:space="preserve"><value>Підтвердьте код із застосунку-автентифікатора для поточної сесії</value></data>
+  <data name="ApiTestGetUserBySessionDescription" xml:space="preserve"><value>Отримайте дані користувача, якому належить вказана сесія</value></data>
+  <data name="ApiTestProjectAuthenticationFailed" xml:space="preserve"><value>Ідентифікатор або секрет проєкта нечинний</value></data>
+  <data name="ApiTestSessionUnavailable" xml:space="preserve"><value>Сесію не знайдено, її секрет нечинний або вона не належить цьому проєкту</value></data>
+  <data name="ApiTestTotpCodeInvalid" xml:space="preserve"><value>Код із застосунку-автентифікатора нечинний</value></data>
+  <data name="ApiTestTotpNotEnabled" xml:space="preserve"><value>Для користувача цієї сесії двоетапну автентифікацію не увімкнено</value></data>
+  <data name="ApiTestUserExternalIdsInvalid" xml:space="preserve"><value>Кожне значення має бути коректним UUID користувача</value></data>
 </root>

@@ -57,6 +57,10 @@
 					aria-label="@Localizer["Edit"]" title="@Localizer["Edit"]">
 					<iconify-icon icon="solar:settings-bold"></iconify-icon>
 				</a>
+				@if (!Model.IsServiceProject(project.Project))
+				{
+					<partial name="_ApiTestModal" model="Model.GetApiTestModal(project.Project)" />
+				}
 			</article>
 		}
 		@if (Model.Projects.Count == 0)

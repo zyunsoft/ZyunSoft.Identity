@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 
-using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Project.AuthDelivery;
 using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Broker;
@@ -18,19 +17,14 @@ using ZyunSoft.Identity.Service.Features.Project.RequiredProviders;
 using ZyunSoft.Identity.Service.Features.Project.Translation;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
-using ZyunSoft.Identity.Service.Platform.Cryptography;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
 using ZyunSoft.Identity.Service.Razor.Mapping;
 using ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
 using ZyunSoft.Identity.Service.Razor.Pages.Projects.Resources;
-using ZyunSoft.Identity.Service.Razor.Services.AuthFlow;
-using ZyunSoft.Identity.Service.Razor.Services.ClientIpAddress;
-using ZyunSoft.Identity.Service.Razor.Services.ProjectAuthenticationTest;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
-using ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 using ZyunSoft.Identity.Service.Workflows.ProjectManagement;
 
 namespace ZyunSoft.Identity.Service.Razor.Pages.Projects;
@@ -43,11 +37,7 @@ public sealed class EditModel(
 	ProjectManagementWorkflow projectManagementWorkflow,
 	UserTotpAuthentication userTotpAuthentication,
 	IStringLocalizer<ProjectsResource> localizer,
-	IOptions<AuthenticationEnvironmentOptions> authenticationOptions,
-	StartAuthenticationWorkflow startAuthenticationWorkflow,
-	ClientIpAddressService clientIpAddressService,
-	AuthFlowBrowserContext authFlowBrowserContext,
-	ProjectAuthenticationTestContext projectAuthenticationTestContext) : PageModel
+	IOptions<AuthenticationEnvironmentOptions> authenticationOptions) : PageModel
 {
 	/// <summary>
 	/// Проєкт для редагування.
@@ -111,10 +101,6 @@ public sealed class EditModel(
 	[BindProperty]
 	public string? BrokerRoutingKey { get; set; }
 
-	/// <summary>Секрет проєкта для перевірки реальної інтеграції.</summary>
-	[BindProperty]
-	public string? TestProjectSecret { get; set; }
-
 	/// <summary>Код TOTP для збереження змін проєкта.</summary>
 	[BindProperty]
 	public string? SaveTotpCode { get; set; }
@@ -148,10 +134,6 @@ public sealed class EditModel(
 		.SelectMany(entry => entry.Errors)
 		.Select(error => error.ErrorMessage)
 		.FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
-
-	/// <summary>Чи потрібно після відповіді сервера повторно відкрити форму перевірки авторизації.</summary>
-	public bool IsAuthenticationTestOpen => ModelState.TryGetValue(nameof(TestProjectSecret), out ModelStateEntry? entry)
-		&& entry.Errors.Count > 0;
 
 	/// <summary>Чи потрібно після відповіді сервера повторно відкрити форму оновлення секрету.</summary>
 	public bool IsSecretRotationOpen => ModelState.TryGetValue(nameof(RotateSecretTotpCode), out ModelStateEntry? entry)
@@ -290,46 +272,6 @@ public sealed class EditModel(
 
 		TempData[nameof(NewSecret)] = secret.Value;
 		return RedirectToPage(new { id });
-	}
-
-	/// <summary>Створює реальний auth flow для перевірки інтеграції проєкта.</summary>
-	/// <param name="id">Внутрішній ідентифікатор проєкта.</param>
-	/// <param name="cancellationToken">Токен скасування.</param>
-	/// <returns>Перенаправлення на створений auth flow.</returns>
-	public async Task<IActionResult> OnPostStartAuthenticationTestAsync(long id, CancellationToken cancellationToken)
-	{
-		try
-		{
-			Project project = await GetOwnProjectAsync(id, cancellationToken);
-			if (IsServiceProject)
-			{
-				return NotFound();
-			}
-
-			if (string.IsNullOrWhiteSpace(TestProjectSecret)
-				|| !project.Data.SecretHash.Matches(SecretHasher.Hash(TestProjectSecret)))
-			{
-				throw new ProjectSecretInvalidException();
-			}
-
-			AuthFlow flow = await startAuthenticationWorkflow.ExecuteAsync(
-				project.Data.ExternalId,
-				clientIpAddressService.GetCurrentIpAddress(),
-				cancellationToken: cancellationToken);
-			authFlowBrowserContext.Set(flow);
-			projectAuthenticationTestContext.Set(flow);
-			return RedirectToPage("/Auth/Flow/Index", new { flowId = flow.Id.Value });
-		}
-		catch (ProjectNotFoundException)
-		{
-			return NotFound();
-		}
-		catch (DomainException exception)
-		{
-			ModelState.AddModelError(nameof(TestProjectSecret), ProjectErrorMessageMapper.Map(exception, localizer));
-			Project = await GetOwnProjectAsync(id, cancellationToken);
-			return Page();
-		}
 	}
 
 	/// <summary>

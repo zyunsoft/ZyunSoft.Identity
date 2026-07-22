@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
+using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
 using ZyunSoft.Identity.Service.Http.AuthFlow;
 using ZyunSoft.Identity.Service.Http.Telegram;
+using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Telegram;
 
@@ -18,7 +21,8 @@ namespace ZyunSoft.Identity.Service.Http.Controllers.Api.Telegram;
 public sealed class WebAppAuthFlowController(
 	TelegramWebAppAuthenticator telegramWebAppAuthenticator,
 	TelegramQrAuthenticationWorkflow telegramQrAuthenticationWorkflow,
-	AuthFlowWebSocketNotifier authFlowWebSocketNotifier) : ControllerBase
+	AuthFlowWebSocketNotifier authFlowWebSocketNotifier,
+	IOptions<AuthenticationEnvironmentOptions> authenticationOptions) : ControllerBase
 {
 	/// <summary>Повертає дані сканованого auth flow перед підтвердженням.</summary>
 	[HttpPost("preview")]
@@ -90,6 +94,7 @@ public sealed class WebAppAuthFlowController(
 				new AuthFlowSecret(credentials.Secret),
 				telegramUserId,
 				request.TotpCode,
+				new ProjectExternalId(authenticationOptions.Value.ProjectExternalId),
 				cancellationToken);
 			await authFlowWebSocketNotifier.NotifyUpdatedAsync(credentials.FlowId, CancellationToken.None);
 			return Ok(new TelegramAuthFlowConfirmationDto(

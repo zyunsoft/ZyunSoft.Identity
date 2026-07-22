@@ -20,7 +20,7 @@
 	}
 
 	.ui-translation-panel {
-		@apply hidden;
+		@apply hidden pt-3;
 	}
 
 	.ui-translation-tabs:has(#project-language-uk:checked) #ukrainian-translation,

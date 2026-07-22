@@ -108,12 +108,10 @@ public sealed class IndexModel(
 	public bool IsProjectAuthenticationTest { get; private set; }
 
 	/// <summary>Ідентифікатор сесії, створеної під час перевірки інтеграції.</summary>
-	[TempData]
-	public Guid? TestSessionId { get; set; }
+	public string? TestSessionId => TempData["project-authentication-test-session-id"] as string;
 
 	/// <summary>Одноразовий секрет сесії, створеної під час перевірки інтеграції.</summary>
-	[TempData]
-	public string? TestSessionSecret { get; set; }
+	public string? TestSessionSecret => TempData["project-authentication-test-session-secret"] as string;
 
 	/// <summary>
 	/// Нікнейм для переходу до реєстрації.
@@ -329,11 +327,11 @@ public sealed class IndexModel(
 
 			Project identityProject = await GetIdentityProjectAsync(cancellationToken);
 			ConfirmIdentityAuthenticationResult result = await confirmIdentityAuthenticationWorkflow.ExecuteAsync(
-					flow,
-					identityProject.Id,
-					await HasExistingIdentitySessionAsync(),
-					isProjectAuthenticationTest,
-					cancellationToken);
+				flow,
+				identityProject.Id,
+				await HasExistingIdentitySessionAsync(),
+				allowDisabledProjectDelivery: isProjectAuthenticationTest,
+				cancellationToken: cancellationToken);
 			if (result.CreatedSession is not null)
 			{
 				SetSessionCookie(result.CreatedSession);
@@ -363,6 +361,48 @@ public sealed class IndexModel(
 		}
 	}
 
+	/// <summary>
+	/// Завершує вже підтверджену Telegram Mini App авторизацію в браузері.
+	/// </summary>
+	public async Task<IActionResult> OnPostCompleteTelegramQrAuthenticationAsync(
+		Guid flowId,
+		CancellationToken cancellationToken)
+	{
+		AuthFlowId authFlowId = new(flowId);
+		try
+		{
+			AuthFlow flow = await GetActiveFlowAsync(authFlowId, cancellationToken);
+			Project identityProject = await GetIdentityProjectAsync(cancellationToken);
+			if (flow.Step is not ProjectConfirmationPendingStep and not ProjectConfirmationCompletedStep)
+			{
+				return new StatusCodeResult(StatusCodes.Status409Conflict);
+			}
+
+			ConfirmIdentityAuthenticationResult result = await confirmIdentityAuthenticationWorkflow.ExecuteAsync(
+				flow,
+				identityProject.Id,
+				await HasExistingIdentitySessionAsync(),
+				allowDisabledProjectDelivery: true,
+				allowProjectConfirmationStep: true,
+				cancellationToken: cancellationToken);
+			if (result.CreatedSession is not null)
+			{
+				SetSessionCookie(result.CreatedSession);
+			}
+
+			authFlowBrowserContext.Clear();
+			return new StatusCodeResult(StatusCodes.Status204NoContent);
+		}
+		catch (AuthFlowNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowExpiredException)
+		{
+			return StatusCode(StatusCodes.Status410Gone);
+		}
+	}
+
 	/// <summary>Отримує сесію так само, як це робить API-клієнт цільового проєкта.</summary>
 	/// <param name="flowId">Ідентифікатор auth flow.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
@@ -384,10 +424,14 @@ public sealed class IndexModel(
 				flow.Id,
 				project.Id,
 				cancellationToken);
-			TestSessionId = result.SessionId.Value;
-			TestSessionSecret = result.Secret;
+			if (!projectAuthenticationTestContext.TryGetProjectSecret(out var projectSecret))
+			{
+				return BadRequest();
+			}
+
+			projectAuthenticationTestContext.SetCredentials(flow.ProjectId, result.SessionId.Value, projectSecret, result.Secret);
 			projectAuthenticationTestContext.Clear();
-			return RedirectToPage(new { flowId });
+			return RedirectToPage("/Projects/Index", new { OpenApiTestProjectId = flow.ProjectId.Value });
 		}
 		catch (AuthFlowNotFoundException)
 		{

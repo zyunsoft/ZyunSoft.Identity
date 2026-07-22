@@ -2,9 +2,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
+using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
 using ZyunSoft.Identity.Service.Razor.Mapping;
 using ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
@@ -23,10 +25,11 @@ namespace ZyunSoft.Identity.Service.Razor.Pages.Sessions;
 public sealed class IndexModel(
 	SessionManagementWorkflow sessionManagementWorkflow,
 	CurrentLanguageContext currentLanguageContext,
-	IStringLocalizer<SessionsResource> localizer) : PageModel
+	IStringLocalizer<SessionsResource> localizer,
+	IOptions<AuthenticationEnvironmentOptions> authenticationOptions) : PageModel
 {
 	/// <summary>
-	/// Необов'язковий фільтр сесій за проєктом.
+	/// Обраний проєкт, сесії якого потрібно відобразити.
 	/// </summary>
 	[BindProperty(SupportsGet = true)]
 	public long? ProjectId { get; set; }
@@ -171,17 +174,22 @@ public sealed class IndexModel(
 	{
 		UserId userId = User.GetRequiredUserId();
 		FilterProjects = await sessionManagementWorkflow.GetAsync(userId, cancellationToken: cancellationToken);
-		if (ProjectId is { } projectId)
+		if (FilterProjects.Count == 0)
 		{
-			SessionGroups = [.. FilterProjects.Where(group => group.Project.Id.Value == projectId)];
-			if (SessionGroups.Count == 0)
-			{
-				ProjectId = null;
-				SessionGroups = FilterProjects;
-			}
+			SessionGroups = [];
 			return;
 		}
 
-		SessionGroups = FilterProjects;
+		var selectedProjectId = ProjectId;
+		if (selectedProjectId is null || !FilterProjects.Any(group => group.Project.Id.Value == selectedProjectId))
+		{
+			selectedProjectId = FilterProjects
+				.FirstOrDefault(group => group.Project.Data.ExternalId.Value == authenticationOptions.Value.ProjectExternalId)
+				?.Project.Id.Value
+				?? FilterProjects.First().Project.Id.Value;
+			ProjectId = selectedProjectId;
+		}
+
+		SessionGroups = [.. FilterProjects.Where(group => group.Project.Id.Value == selectedProjectId)];
 	}
 }

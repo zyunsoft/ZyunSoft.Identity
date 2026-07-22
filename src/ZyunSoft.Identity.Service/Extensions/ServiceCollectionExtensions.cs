@@ -1,3 +1,4 @@
+using ZyunSoft.Identity.ApiClient.Extensions;
 using ZyunSoft.Identity.Service.Background.Extensions;
 using ZyunSoft.Identity.Service.Http.Extensions;
 using ZyunSoft.Identity.Service.Localization.Extensions;
@@ -22,6 +23,7 @@ public static class ServiceCollectionExtensions
 	public static IServiceCollection AddIdentityServiceDependencies(this IServiceCollection services, IConfiguration configuration)
 	{
 		return services
+			.AddZyunSoftIdentityClientFactory()
 			.AddPlatformDependencies(configuration)
 			.AddSharedKernelDependencies()
 			.AddWorkflowsDependencies()

@@ -58,8 +58,10 @@ public sealed class TelegramQrAuthenticationWorkflow(
 		AuthFlowSecret secret,
 		string telegramUserId,
 		string? totpCode,
+		ProjectExternalId identityProjectExternalId,
 		CancellationToken cancellationToken = default)
 	{
+		ArgumentNullException.ThrowIfNull(identityProjectExternalId);
 		return postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
 		{
 			AuthFlowAggregate flow = await authFlowRepository.FindByIdForUpdateAsync(flowId, transactionCancellationToken)
@@ -89,10 +91,10 @@ public sealed class TelegramQrAuthenticationWorkflow(
 			}
 
 			await userTotpAuthentication.VerifyForAuthenticationAsync(user.Id, totpCode, transactionCancellationToken);
-			var requiresBrowserCompletion = project.Data.AuthDelivery.Type == ProjectAuthDeliveryType.Disabled;
-			if (!requiresBrowserCompletion)
+			var isIdentityProject = project.Data.ExternalId == identityProjectExternalId;
+			flow.StartProjectConfirmation();
+			if (!isIdentityProject && project.Data.AuthDelivery.Type != ProjectAuthDeliveryType.Disabled)
 			{
-				flow.StartProjectConfirmation();
 				await authFlowDeliveryRepository.EnqueueAsync(
 					new AuthFlowDelivery(
 						Guid.NewGuid(),
@@ -106,7 +108,7 @@ public sealed class TelegramQrAuthenticationWorkflow(
 			}
 
 			await authFlowRepository.SaveAsync(flow, transactionCancellationToken);
-			return new TelegramQrAuthenticationResult(true, requiresBrowserCompletion, []);
+			return new TelegramQrAuthenticationResult(true, false, []);
 		}, cancellationToken);
 	}
 
