@@ -53,11 +53,11 @@
 		<div>
 			<dt class="ui-label">@Localizer["CurrentSession"]</dt>
 			<dd class="ui-value mt-1">@Model.CurrentSessionProvider</dd>
-			<dd class="ui-context-text mt-1">@Localizer["CurrentSessionExpiresAt", Model.CurrentSessionExpiresAt.ToLocalTime().ToString("g")]</dd>
+			<dd class="ui-context-text mt-1">@Localizer["CurrentSessionExpiresAt", KyivTime.Format(Model.CurrentSessionExpiresAt, "g")]</dd>
 		</div>
 		<div>
 			<dt class="ui-label">@Localizer["AccountCreatedAt"]</dt>
-			<dd class="ui-context-text mt-1">@Model.CreatedAt.ToLocalTime().ToString("g")</dd>
+			<dd class="ui-context-text mt-1">@KyivTime.Format(Model.CreatedAt, "g")</dd>
 		</div>
 		<div>
 			<dt class="ui-label">@Localizer["ClientIpAddress"]</dt>

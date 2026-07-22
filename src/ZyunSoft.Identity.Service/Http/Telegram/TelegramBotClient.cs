@@ -2,6 +2,7 @@ using System.Net;
 
 using ZyunSoft.Identity.Service.Features.User.Notifications;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Payloads;
+using ZyunSoft.Identity.Service.Platform.Time;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 
 namespace ZyunSoft.Identity.Service.Http.Telegram;
@@ -202,7 +203,7 @@ public sealed class TelegramBotClient(
 			Проєкт: {payload.ProjectName}
 			Спосіб входу: {payload.Provider}
 			IP-адреса: {payload.IpAddress}
-			Час: {payload.CreatedAt.UtcDateTime:dd.MM.yyyy HH:mm} UTC
+			Час: {KyivTime.Format(payload.CreatedAt, "dd.MM.yyyy HH:mm")} (Київ)
 
 			Якщо це були не Ви, завершіть цю сесію.
 			""";
@@ -249,7 +250,7 @@ public sealed class TelegramBotClient(
 			UserNotificationType.SessionCreated => throw new NotImplementedException(),
 			_ => throw new ArgumentOutOfRangeException(nameof(payload))
 		};
-		var text = $"Спосіб входу {GetProviderName(payload.Provider)} {action}.\n\nЧас: {payload.OccurredAt.UtcDateTime:dd.MM.yyyy HH:mm} UTC";
+		var text = $"Спосіб входу {GetProviderName(payload.Provider)} {action}.\n\nЧас: {KyivTime.Format(payload.OccurredAt, "dd.MM.yyyy HH:mm")} (Київ)";
 		await SendAsync("sendMessage", new { chat_id = chatId, text }, cancellationToken);
 	}
 
