@@ -72,6 +72,24 @@ public sealed class ProjectManagementWorkflow(
 	}
 
 	/// <summary>
+	/// Повертає власний проєкт за його зовнішнім UUID ідентифікатором.
+	/// </summary>
+	/// <param name="userId">Ідентифікатор користувача.</param>
+	/// <param name="externalId">Зовнішній UUID ідентифікатор проєкта.</param>
+	/// <param name="cancellationToken">Токен скасування операції.</param>
+	/// <returns>Власний проєкт.</returns>
+	public async Task<Project> GetOwnByExternalIdAsync(
+		UserId userId,
+		ProjectExternalId externalId,
+		CancellationToken cancellationToken = default)
+	{
+		await EnsureCanManageProjectsAsync(userId, cancellationToken);
+		Project project = await projectRepository.GetByExternalIdAsync(externalId, cancellationToken);
+		EnsureOwner(project, userId);
+		return project;
+	}
+
+	/// <summary>
 	/// Створює новий проєкт користувача.
 	/// </summary>
 	/// <param name="userId">Ідентифікатор власника.</param>

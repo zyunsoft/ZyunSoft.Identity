@@ -1,3 +1,5 @@
+using System.Globalization;
+
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -430,14 +432,18 @@ public sealed class IndexModel(
 				flow.Id,
 				project.Id,
 				cancellationToken);
-			if (!projectAuthenticationTestContext.TryGetProjectSecret(out var projectSecret))
+			if (!projectAuthenticationTestContext.TryGetProjectSecret(flow.ProjectId, out var projectSecret))
 			{
 				return BadRequest();
 			}
 
 			projectAuthenticationTestContext.SetCredentials(flow.ProjectId, result.SessionId.Value, projectSecret, result.Secret);
+			TempData["project-authentication-test-project-id"] = flow.ProjectId.Value.ToString(CultureInfo.InvariantCulture);
+			TempData["project-authentication-test-session-id"] = result.SessionId.Value.ToString("D");
+			TempData["project-authentication-test-session-secret"] = result.Secret;
+			TempData["project-authentication-test-project-secret"] = projectSecret;
 			projectAuthenticationTestContext.Clear();
-			return RedirectToPage("/Projects/Index", new { OpenApiTestProjectId = flow.ProjectId.Value });
+			return RedirectToPage("/Projects/Api", new { id = flow.ProjectId.Value });
 		}
 		catch (AuthFlowNotFoundException)
 		{

@@ -1,0 +1,133 @@
+@page "/projects/{id:long}/api"
+@model ZyunSoft.Identity.Service.Razor.Pages.Projects.ApiModel
+@using Microsoft.Extensions.Localization
+@using ZyunSoft.Identity.Service.Razor.Pages.Projects.Resources
+@inject IStringLocalizer<ProjectsResource> Localizer
+@{
+	ViewData["Title"] = Localizer["ApiTestTitle"];
+}
+
+<section class="ui-card ui-stack ui-stack--spacious mx-auto w-full max-w-6xl">
+	<div class="flex items-start gap-4">
+		<a class="ui-button ui-icon-button shrink-0" asp-page="Index" aria-label="@Localizer["BackToProjects"]" title="@Localizer["BackToProjects"]">
+			<iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
+		</a>
+		<div class="ui-hero min-w-0">
+			<h1 class="ui-hero-title">@Localizer["ApiTestTitle"]</h1>
+			<p class="ui-context-text">@Localizer["ApiTestCredentialsDescription"]</p>
+		</div>
+	</div>
+
+	@if (Model.Project is not null)
+	{
+		@if (Model.SessionId is not null && Model.SessionSecret is not null)
+		{
+			<section class="ui-success ui-stack ui-stack--compact" role="status">
+				<p class="ui-label">@Localizer["ApiTestSessionReceived"]</p>
+				<p class="ui-context-text">@Localizer["ApiTestSessionReceivedDescription"]</p>
+				<div class="grid gap-4 lg:grid-cols-2">
+					<div class="ui-field">
+						<label class="ui-label">@Localizer["ApiTestSessionId"]</label>
+						<input class="ui-input" value="@Model.SessionId" readonly />
+					</div>
+					<div class="ui-field">
+						<label class="ui-label">@Localizer["ApiTestSessionSecret"]</label>
+						<input class="ui-input" value="@Model.SessionSecret" readonly />
+					</div>
+				</div>
+				<form method="post" asp-page-handler="ClearTestSession" hx-boost="false">
+					<input asp-for="Id" type="hidden" />
+					<button class="ui-button ui-button--danger self-start" type="submit">@Localizer["ApiTestClearSession"]</button>
+				</form>
+			</section>
+		}
+
+		<form class="ui-form ui-form--roomy" method="post" asp-page-handler="ExecuteApiTest" hx-boost="false">
+				<input asp-for="Id" type="hidden" />
+			<div asp-validation-summary="ModelOnly" class="ui-error"></div>
+			@if (Model.ApiTestMessage is not null)
+			{
+				<p class="@(Model.IsApiTestError ? "ui-error" : "ui-success")" role="status">@Model.ApiTestMessage</p>
+			}
+			<section class="ui-note ui-stack ui-stack--compact">
+				<p class="ui-label">@Localizer["ProjectName"]</p>
+				<p class="ui-value">@Model.Project.Data.GetName(Model.Language)</p>
+				@if (!Model.Project.Data.GetDescription(Model.Language).IsEmpty)
+				{
+					<p class="ui-context-text">@Model.Project.Data.GetDescription(Model.Language)</p>
+				}
+			</section>
+			<section class="ui-note ui-stack ui-stack--compact">
+				<p class="ui-label">@Localizer["ApiTestConfigurationTitle"]</p>
+				<p class="ui-context-text">@Localizer["ApiTestConfigurationDescription"]</p>
+				<div class="grid gap-4 lg:grid-cols-2">
+					<div class="ui-field">
+						<label class="ui-label" asp-for="Id">@Localizer["ExternalId"]</label>
+						<input class="ui-input" value="@Model.Project.Data.ExternalId.Value" readonly />
+					</div>
+					<div class="ui-field">
+						<label class="ui-label" asp-for="ProjectSecret">@Localizer["ProjectSecret"]</label>
+						<input id="@Html.IdFor(model => model.ProjectSecret)" class="ui-input" name="ProjectSecret" value="@Model.ProjectSecret" type="password" autocomplete="off" placeholder="@Localizer["ApiTestProjectSecretPlaceholder"]" />
+					</div>
+					<div class="ui-field">
+						<label class="ui-label" for="session-id">@Localizer["ApiTestSessionId"]</label>
+						<input id="session-id" class="ui-input" asp-for="SessionId" autocomplete="off" placeholder="00000000-0000-0000-0000-000000000000" />
+					</div>
+					<div class="ui-field">
+						<label class="ui-label" for="session-secret">@Localizer["ApiTestSessionSecret"]</label>
+						<input id="session-secret" class="ui-input" name="SessionSecret" value="@Model.SessionSecret" type="password" autocomplete="off" placeholder="@Localizer["ApiTestSessionSecretPlaceholder"]" />
+					</div>
+				</div>
+			</section>
+
+			<section class="ui-note ui-stack ui-stack--compact">
+				<p class="ui-label">@Localizer["StartAuthenticationTest"]</p>
+				<p class="ui-context-text">@Localizer["ApiTestProjectDescription"]</p>
+				<button class="ui-button ui-button--primary self-start" type="submit" asp-page-handler="StartAuthentication">@Localizer["StartAuthenticationTest"]</button>
+			</section>
+
+			<div class="grid gap-5 xl:grid-cols-2">
+				<section class="ui-note ui-stack ui-stack--compact">
+					<p class="ui-label">@Localizer["ApiTestUserExistenceTitle"]</p>
+					<p class="ui-context-text">@Localizer["ApiTestUserExistenceDescription"]</p>
+					<textarea class="ui-input min-h-24" asp-for="UserExternalIds" placeholder="@Localizer["ApiTestUserExternalIdsHelp"]"></textarea>
+					<button class="ui-button self-start" type="submit" name="action" value="existence">@Localizer["ApiTestCheckUserExistence"]</button>
+				</section>
+
+				<section class="ui-note ui-stack ui-stack--compact">
+					<p class="ui-label">@Localizer["ApiTestFindUserTitle"]</p>
+					<p class="ui-context-text">@Localizer["ApiTestFindUserDescription"]</p>
+					<div class="grid gap-3 sm:grid-cols-2">
+						<select class="ui-input" asp-for="Provider"><option value="1">Discord</option><option value="2">Telegram</option><option value="4">Google</option></select>
+						<input class="ui-input" asp-for="ProviderId" autocomplete="off" placeholder="@Localizer["ApiTestProviderIdPlaceholder"]" />
+					</div>
+					<button class="ui-button self-start" type="submit" name="action" value="provider">@Localizer["ApiTestFindUser"]</button>
+				</section>
+
+				<section class="ui-note ui-stack ui-stack--compact">
+					<p class="ui-label">@Localizer["ApiTestUserRequestTitle"]</p>
+					<p class="ui-context-text">@Localizer["ApiTestUserRequestDescription"]</p>
+					<input class="ui-input" asp-for="Nickname" autocomplete="username" placeholder="ziozyun" />
+					<button class="ui-button self-start" type="submit" name="action" value="user-request">@Localizer["ApiTestUserRequestCreate"]</button>
+				</section>
+
+				<section class="ui-note ui-stack ui-stack--compact">
+					<p class="ui-label">@Localizer["ApiTestSessionTitle"]</p>
+					<p class="ui-context-text">@Localizer["ApiTestSessionDescription"]</p>
+					<div class="flex flex-wrap gap-3">
+						<button class="ui-button" type="submit" name="action" value="two-factor">@Localizer["ApiTestCheckTwoFactor"]</button>
+						<button class="ui-button" type="submit" name="action" value="user">@Localizer["ApiTestGetUserBySession"]</button>
+						<button class="ui-button ui-button--danger" type="submit" name="action" value="logout">@Localizer["ApiTestLogout"]</button>
+					</div>
+				</section>
+
+				<section class="ui-note ui-stack ui-stack--compact">
+					<p class="ui-label">@Localizer["ApiTestVerifyTotp"]</p>
+					<p class="ui-context-text">@Localizer["ApiTestVerifyTwoFactorDescription"]</p>
+					<input class="ui-input" asp-for="TwoFactorCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" />
+					<button class="ui-button self-start" type="submit" name="action" value="verify-two-factor">@Localizer["ApiTestVerifyTotp"]</button>
+				</section>
+			</div>
+		</form>
+	}
+</section>

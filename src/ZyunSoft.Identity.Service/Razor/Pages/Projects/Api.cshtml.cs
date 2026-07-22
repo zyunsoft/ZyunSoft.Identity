@@ -1,0 +1,419 @@
+using System.Globalization;
+
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Localization;
+
+using ZyunSoft.Identity.ApiClient;
+using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
+using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
+using ZyunSoft.Identity.ApiClient.Contracts.Dtos.User;
+using ZyunSoft.Identity.ApiClient.Exceptions;
+using ZyunSoft.Identity.Service.Features.AuthFlow;
+using ZyunSoft.Identity.Service.Features.Project;
+using ZyunSoft.Identity.Service.Features.Project.Exceptions;
+using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
+using ZyunSoft.Identity.Service.Platform.Cryptography;
+using ZyunSoft.Identity.Service.Razor.Constants;
+using ZyunSoft.Identity.Service.Razor.Mapping;
+using ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
+using ZyunSoft.Identity.Service.Razor.Pages.Projects.Resources;
+using ZyunSoft.Identity.Service.Razor.Services.AuthFlow;
+using ZyunSoft.Identity.Service.Razor.Services.ClientIpAddress;
+using ZyunSoft.Identity.Service.Razor.Services.ProjectApiTest;
+using ZyunSoft.Identity.Service.Razor.Services.ProjectAuthenticationTest;
+using ZyunSoft.Identity.Service.SharedKernel.Enums;
+using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
+using ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
+using ZyunSoft.Identity.Service.Workflows.ProjectManagement;
+
+namespace ZyunSoft.Identity.Service.Razor.Pages.Projects;
+
+/// <summary>Надає окремий екран для перевірки інтеграції API проєкта.</summary>
+[Authorize(AuthenticationSchemes = AuthenticationDefaults.Scheme, Policy = AuthorizationPolicies.ManageProjects)]
+public sealed class ApiModel(
+	ProjectManagementWorkflow projectManagementWorkflow,
+	StartAuthenticationWorkflow startAuthenticationWorkflow,
+	ClientIpAddressService clientIpAddressService,
+	AuthFlowBrowserContext authFlowBrowserContext,
+	ProjectAuthenticationTestContext projectAuthenticationTestContext,
+	ProjectApiTestClientFactory projectApiTestClientFactory,
+	CurrentLanguageContext currentLanguageContext,
+	IStringLocalizer<ProjectsResource> localizer) : PageModel
+{
+	/// <summary>Внутрішній ідентифікатор проєкта з маршруту.</summary>
+	[BindProperty(SupportsGet = true)]
+	public long Id { get; set; }
+
+	/// <summary>Проєкт, для якого виконується перевірка.</summary>
+	public Project? Project { get; private set; }
+
+	/// <summary>Поточна мова відображення назв проєктів.</summary>
+	public Language Language => currentLanguageContext.Current;
+
+	/// <summary>Секрет проєкта, який вводить власник.</summary>
+	[BindProperty]
+	public string? ProjectSecret { get; set; }
+
+	/// <summary>Ідентифікатор сесії для сесійних API-викликів.</summary>
+	[BindProperty]
+	public string? SessionId { get; set; }
+
+	/// <summary>Секрет сесії для сесійних API-викликів.</summary>
+	[BindProperty]
+	public string? SessionSecret { get; set; }
+
+	/// <summary>Код двоетапної автентифікації для перевірки сесії.</summary>
+	[BindProperty]
+	public string? TwoFactorCode { get; set; }
+
+	/// <summary>Спосіб входу для пошуку користувача.</summary>
+	[BindProperty]
+	public long Provider { get; set; } = 1;
+
+	/// <summary>Ідентифікатор користувача у вибраному способі входу.</summary>
+	[BindProperty]
+	public string? ProviderId { get; set; }
+
+	/// <summary>Список зовнішніх UUID користувачів для перевірки існування.</summary>
+	[BindProperty]
+	public string? UserExternalIds { get; set; }
+
+	/// <summary>Ім’я користувача для адресного запиту авторизації.</summary>
+	[BindProperty]
+	public string? Nickname { get; set; }
+
+	/// <summary>Результат останньої виконаної API-перевірки.</summary>
+	public string? ApiTestMessage { get; private set; }
+
+	/// <summary>Позначає, що результат API-перевірки є помилкою.</summary>
+	public bool IsApiTestError { get; private set; }
+
+	/// <summary>Відображає сторінку перевірки API.</summary>
+	public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
+	{
+		return await LoadProjectAsync(cancellationToken) ? Page() : NotFound();
+	}
+
+	/// <summary>Створює реальний запит авторизації для перевірки інтеграції.</summary>
+	public async Task<IActionResult> OnPostStartAuthenticationAsync(CancellationToken cancellationToken)
+	{
+		try
+		{
+			if (!await LoadProjectAsync(cancellationToken))
+			{
+				return NotFound();
+			}
+			Project project = Project ?? throw new InvalidOperationException("Проєкт не завантажено.");
+
+			if (string.IsNullOrWhiteSpace(ProjectSecret)
+				|| !project.Data.SecretHash.Matches(SecretHasher.Hash(ProjectSecret)))
+			{
+				throw new ProjectSecretInvalidException();
+			}
+
+			AuthFlow flow = await startAuthenticationWorkflow.ExecuteAsync(
+				project.Data.ExternalId,
+				clientIpAddressService.GetCurrentIpAddress(),
+				cancellationToken: cancellationToken);
+			authFlowBrowserContext.Set(flow);
+			projectAuthenticationTestContext.Set(flow);
+			projectAuthenticationTestContext.SetProjectSecret(project.Id, ProjectSecret);
+			return RedirectToPage("/Auth/Flow/Index", new { flowId = flow.Id.Value });
+		}
+		catch (DomainException exception)
+		{
+			ModelState.AddModelError(string.Empty, ProjectErrorMessageMapper.Map(exception, localizer));
+			return Page();
+		}
+	}
+
+	/// <summary>Завершує отриману тестову сесію й видаляє її дані з браузера.</summary>
+	public async Task<IActionResult> OnPostClearTestSessionAsync(CancellationToken cancellationToken)
+	{
+		if (!await LoadProjectAsync(cancellationToken))
+		{
+			return NotFound();
+		}
+
+		Project project = Project ?? throw new InvalidOperationException("Проєкт не завантажено.");
+		try
+		{
+			if (projectAuthenticationTestContext.TryGetCredentials(project.Id, out TestSessionCredentials? credentials)
+				&& credentials is not null)
+			{
+				IdentityClient client = projectApiTestClientFactory.Create(project.Data.ExternalId.Value, credentials.ProjectSecret);
+				await client.LogoutAsync(new(Guid.Parse(credentials.SessionId), credentials.SessionSecret), cancellationToken);
+			}
+		}
+		catch (SessionUnavailableException)
+		{
+			// Сесія вже завершена; дані браузера все одно потрібно очистити.
+		}
+		finally
+		{
+			projectAuthenticationTestContext.ClearCredentials(project.Id);
+			ClearTestSessionTempData();
+		}
+
+		return RedirectToPage(new { id = Id });
+	}
+
+	/// <summary>Виконує вибраний API-метод з указаними вручну даними проєкта та сесії.</summary>
+	public async Task<IActionResult> OnPostExecuteApiTestAsync(string action, CancellationToken cancellationToken)
+	{
+		try
+		{
+			if (!await LoadProjectAsync(cancellationToken))
+			{
+				return NotFound();
+			}
+
+			Project project = Project ?? throw new InvalidOperationException("Проєкт не завантажено.");
+			if (string.IsNullOrWhiteSpace(ProjectSecret))
+			{
+				SetApiTestResult(localizer["ApiTestProjectSecretRequired"], true);
+				return Page();
+			}
+
+			IdentityClient client = projectApiTestClientFactory.Create(project.Data.ExternalId.Value, ProjectSecret);
+			SessionCredentialsDto? session = CreateSessionCredentials(SessionId, SessionSecret);
+			if (action is "two-factor" or "verify-two-factor" or "user" or "logout" && session is null)
+			{
+				SetApiTestResult(localizer["ApiTestSessionCredentialsRequired"], true);
+				return Page();
+			}
+
+			switch (action)
+			{
+				case "two-factor":
+					SetApiTestResult(await client.IsSessionTwoFactorAuthenticationEnabledAsync(session!, cancellationToken)
+						? localizer["ApiTestTotpEnabled"] : localizer["ApiTestTotpDisabled"]);
+					break;
+				case "verify-two-factor":
+					ArgumentException.ThrowIfNullOrWhiteSpace(TwoFactorCode);
+					await client.VerifySessionTwoFactorAuthenticationAsync(session!, TwoFactorCode, cancellationToken);
+					SetApiTestResult(localizer["ApiTestTotpVerified"]);
+					break;
+				case "user":
+					UserDto sessionUser = await client.GetUserBySessionAsync(session!, cancellationToken);
+					SetApiTestResult(localizer["ApiTestUserFound", sessionUser.Nickname]);
+					break;
+				case "logout":
+					await client.LogoutAsync(session!, cancellationToken);
+					SessionId = null;
+					SessionSecret = null;
+					if (projectAuthenticationTestContext.TryGetCredentials(project.Id, out TestSessionCredentials? testCredentials)
+						&& testCredentials?.SessionId == session!.Id.ToString("D"))
+					{
+						projectAuthenticationTestContext.ClearCredentials(project.Id);
+						ClearTestSessionTempData();
+					}
+
+					SetApiTestResult(localizer["ApiTestLogoutSucceeded"]);
+					break;
+				case "provider":
+					ArgumentException.ThrowIfNullOrWhiteSpace(ProviderId);
+					UserDto? providerUser = await client.FindUserByProviderAsync(Provider, ProviderId, cancellationToken);
+					SetApiTestResult(providerUser is null ? localizer["ApiTestUserNotFound"] : localizer["ApiTestUserFound", providerUser.Nickname], providerUser is null);
+					break;
+				case "existence":
+					Guid[] externalIds = ParseUserExternalIds(UserExternalIds);
+					IReadOnlySet<Guid> existingExternalIds = await client.FindExistingUserExternalIdsAsync(externalIds, cancellationToken);
+					SetApiTestResult(localizer["ApiTestUserExistenceResult", existingExternalIds.Count, externalIds.Length - existingExternalIds.Count]);
+					break;
+				case "user-request":
+					if (string.IsNullOrWhiteSpace(Nickname))
+					{
+						SetApiTestResult(localizer["ApiTestUserRequestNicknameRequired"], true);
+						return Page();
+					}
+
+					AuthFlowStartDto flow = await client.StartUserAuthorizationRequestAsync(Nickname, clientIpAddressService.GetCurrentIpAddress().ToString(), cancellationToken);
+					SetApiTestResult(localizer["ApiTestUserRequestCreated", flow.FlowId]);
+					break;
+				default:
+					return BadRequest();
+			}
+
+			return Page();
+		}
+		catch (TwoFactorAuthenticationCodeInvalidException)
+		{
+			SetApiTestResult(localizer["ApiTestTotpCodeInvalid"], true);
+		}
+		catch (TwoFactorAuthenticationNotEnabledException)
+		{
+			SetApiTestResult(localizer["ApiTestTotpNotEnabled"], true);
+		}
+		catch (SessionUnavailableException)
+		{
+			SetApiTestResult(localizer["ApiTestSessionUnavailable"], true);
+		}
+		catch (ProjectAuthenticationFailedException)
+		{
+			SetApiTestResult(localizer["ApiTestProjectAuthenticationFailed"], true);
+		}
+		catch (UserAuthorizationRequestClientIpAddressInvalidException)
+		{
+			SetApiTestResult(localizer["ApiTestUserRequestClientIpAddressInvalid"], true);
+		}
+		catch (UserAuthorizationRequestNicknameEmptyException)
+		{
+			SetApiTestResult(localizer["ApiTestUserRequestNicknameRequired"], true);
+		}
+		catch (UserAuthorizationRequestNicknameTooShortException)
+		{
+			SetApiTestResult(localizer["ApiTestUserRequestNicknameTooShort"], true);
+		}
+		catch (UserAuthorizationRequestNicknameTooLongException)
+		{
+			SetApiTestResult(localizer["ApiTestUserRequestNicknameTooLong"], true);
+		}
+		catch (UserAuthorizationRequestNicknameInvalidCharactersException)
+		{
+			SetApiTestResult(localizer["ApiTestUserRequestNicknameInvalidCharacters"], true);
+		}
+		catch (UserAuthorizationRequestTargetUnavailableException)
+		{
+			SetApiTestResult(localizer["ApiTestUserRequestTargetUnavailable"], true);
+		}
+		catch (UserAuthorizationRequestProjectUnavailableException)
+		{
+			SetApiTestResult(localizer["ApiTestUserRequestProjectUnavailable"], true);
+		}
+		catch (UserAuthorizationRequestInvalidException)
+		{
+			SetApiTestResult(localizer["ApiTestUserRequestInvalid"], true);
+		}
+		catch (IdentityApiException exception)
+		{
+			SetApiTestResult(localizer["ApiTestRequestFailed", (int?)exception.StatusCode ?? StatusCodes.Status502BadGateway], true);
+		}
+		catch (HttpRequestException)
+		{
+			SetApiTestResult(localizer["ApiTestRequestFailed", StatusCodes.Status502BadGateway], true);
+		}
+		catch (ArgumentException)
+		{
+			SetApiTestResult(action switch
+			{
+				"existence" => localizer["ApiTestUserExternalIdsInvalid"],
+				"user-request" => localizer["ApiTestUserRequestNicknameRequired"],
+				_ => localizer["ApiTestSessionCredentialsRequired"]
+			}, true);
+		}
+
+		return Page();
+	}
+
+	private async Task<bool> LoadProjectAsync(CancellationToken cancellationToken)
+	{
+		try
+		{
+			Project = await projectManagementWorkflow.GetOwnAsync(
+				User.GetRequiredUserId(),
+				new ProjectId(Id),
+				cancellationToken);
+		}
+		catch (ProjectNotFoundException)
+		{
+			Project = null;
+		}
+
+		if (Project is not null
+			&& projectAuthenticationTestContext.TryGetCredentials(Project.Id, out TestSessionCredentials? credentials)
+			&& credentials is not null)
+		{
+			if (string.IsNullOrWhiteSpace(SessionId))
+			{
+				SessionId = credentials.SessionId;
+			}
+
+			if (string.IsNullOrWhiteSpace(SessionSecret))
+			{
+				SessionSecret = credentials.SessionSecret;
+			}
+
+			if (string.IsNullOrWhiteSpace(ProjectSecret))
+			{
+				ProjectSecret = credentials.ProjectSecret;
+			}
+		}
+		else if (Project is not null
+			&& (TempData["project-authentication-test-project-id"] as string) == Project.Id.Value.ToString(CultureInfo.InvariantCulture)
+			&& TempData["project-authentication-test-session-id"] is string sessionId
+			&& TempData["project-authentication-test-session-secret"] is string sessionSecret
+			&& TempData["project-authentication-test-project-secret"] is string projectSecret)
+		{
+			if (string.IsNullOrWhiteSpace(SessionId))
+			{
+				SessionId = sessionId;
+			}
+
+			if (string.IsNullOrWhiteSpace(SessionSecret))
+			{
+				SessionSecret = sessionSecret;
+			}
+
+			if (string.IsNullOrWhiteSpace(ProjectSecret))
+			{
+				ProjectSecret = projectSecret;
+			}
+		}
+
+		return Project is not null;
+	}
+
+	private static SessionCredentialsDto? CreateSessionCredentials(string? sessionId, string? sessionSecret)
+	{
+		if (string.IsNullOrWhiteSpace(sessionId) && string.IsNullOrWhiteSpace(sessionSecret))
+		{
+			return null;
+		}
+
+		if (!Guid.TryParse(sessionId, out Guid parsedSessionId) || string.IsNullOrWhiteSpace(sessionSecret))
+		{
+			throw new ArgumentException("Дані сесії нечинні.");
+		}
+
+		return new(parsedSessionId, sessionSecret);
+	}
+
+	private static Guid[] ParseUserExternalIds(string? value)
+	{
+		if (string.IsNullOrWhiteSpace(value))
+		{
+			throw new ArgumentException("Ідентифікатори користувачів не вказано.");
+		}
+
+		Guid[] externalIds = [.. value
+			.Split([' ', '\t', '\r', '\n', ',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+			.Select(value => Guid.TryParse(value, out Guid externalId)
+				? externalId
+				: throw new ArgumentException("Ідентифікатор користувача нечинний."))
+			.Distinct()];
+		if (externalIds.Length is 0 or > 500)
+		{
+			throw new ArgumentException("Кількість ідентифікаторів користувачів нечинна.");
+		}
+
+		return externalIds;
+	}
+
+	private void SetApiTestResult(string message, bool isError = false)
+	{
+		ApiTestMessage = message;
+		IsApiTestError = isError;
+	}
+
+	private void ClearTestSessionTempData()
+	{
+		_ = TempData.Remove("project-authentication-test-project-id");
+		_ = TempData.Remove("project-authentication-test-session-id");
+		_ = TempData.Remove("project-authentication-test-session-secret");
+		_ = TempData.Remove("project-authentication-test-project-secret");
+	}
+}

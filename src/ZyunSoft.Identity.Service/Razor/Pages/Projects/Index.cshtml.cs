@@ -122,11 +122,12 @@ public sealed class IndexModel(
 		ArgumentNullException.ThrowIfNull(project);
 		var projectId = project.Id.Value.ToString(CultureInfo.InvariantCulture);
 		_ = projectAuthenticationTestContext.TryGetCredentials(project.Id, out TestSessionCredentials? credentials);
+		_ = projectAuthenticationTestContext.TryGetProjectSecret(project.Id, out var projectSecret);
 		return new(
 			project,
 			ApiTestProjectId == projectId || OpenApiTestProjectId == project.Id.Value,
 			ApiTestProjectId == projectId ? ApiTestErrorMessage : null,
-			credentials?.ProjectSecret,
+			credentials?.ProjectSecret ?? projectSecret,
 			credentials?.SessionId,
 			credentials?.SessionSecret);
 	}
@@ -195,7 +196,7 @@ public sealed class IndexModel(
 				cancellationToken: cancellationToken);
 			authFlowBrowserContext.Set(flow);
 			projectAuthenticationTestContext.Set(flow);
-			projectAuthenticationTestContext.SetProjectSecret(TestProjectSecret);
+			projectAuthenticationTestContext.SetProjectSecret(project.Id, TestProjectSecret);
 			return RedirectToPage("/Auth/Flow/Index", new { flowId = flow.Id.Value });
 		}
 		catch (ProjectNotFoundException)
@@ -385,5 +386,3 @@ public sealed class IndexModel(
 		Projects = await projectManagementWorkflow.GetOwnWithUsageAsync(User.GetRequiredUserId(), cancellationToken);
 	}
 }
-
-internal sealed record ApiTestResult(bool IsSuccess, int? StatusCode, object? Value, string? ErrorCode = null);

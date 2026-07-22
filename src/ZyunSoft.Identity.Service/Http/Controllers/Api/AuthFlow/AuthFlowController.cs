@@ -73,7 +73,7 @@ public sealed class AuthFlowController(
 	{
 		if (!System.Net.IPAddress.TryParse(request.ClientIpAddress, out System.Net.IPAddress? address))
 		{
-			return BadRequest();
+			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.ClientIpAddressInvalid));
 		}
 
 		try

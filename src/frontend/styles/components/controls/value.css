@@ -2,4 +2,8 @@
 	.ui-value {
 		@apply mt-2 font-display text-2xl uppercase tracking-[0.08em] text-white;
 	}
+
+	.ui-secret {
+		@apply mt-2 font-mono text-base normal-case tracking-normal text-white;
+	}
 }

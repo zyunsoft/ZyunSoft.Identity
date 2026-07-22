@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
+using System.Text.Json;
 
 using Microsoft.AspNetCore.DataProtection;
 
@@ -15,8 +16,10 @@ public sealed class ProjectAuthenticationTestContext(
 	IHttpContextAccessor httpContextAccessor)
 {
 	private const string CookieName = "zyun.identity.project-authentication-test";
-	private const string CredentialsCookieName = "zyun.identity.project-authentication-test-credentials";
-	private const string ProjectSecretCookieName = "zyun.identity.project-authentication-test-project-secret";
+	private const string ProjectDataCookieName = "zyun.identity.project-authentication-test-data";
+	private const string LegacyCredentialsCookieName = "zyun.identity.project-authentication-test-credentials";
+	private const string LegacyProjectSecretCookieName = "zyun.identity.project-authentication-test-project-secret";
+	private const int MaximumProjectEntries = 10;
 	private readonly IDataProtector protector = dataProtectionProvider.CreateProtector("ProjectAuthenticationTestContext.v1");
 
 	internal bool HasAccess(AuthFlowAggregate flow)
@@ -40,35 +43,46 @@ public sealed class ProjectAuthenticationTestContext(
 	{
 		HttpResponse? response = httpContextAccessor.HttpContext?.Response;
 		response?.Cookies.Delete(CookieName, Options());
-		response?.Cookies.Delete(ProjectSecretCookieName, Options());
 	}
 
-	internal void SetProjectSecret(string secret)
+	/// <summary>Видаляє з браузера збережені дані тестової сесії.</summary>
+	internal void ClearCredentials(ProjectId projectId)
 	{
+		ArgumentNullException.ThrowIfNull(projectId);
+		Dictionary<long, ProjectTestData> entries = ReadProjectData();
+		if (!entries.TryGetValue(projectId.Value, out ProjectTestData? data))
+		{
+			return;
+		}
+
+		if (string.IsNullOrWhiteSpace(data.ProjectSecret))
+		{
+			_ = entries.Remove(projectId.Value);
+		}
+		else
+		{
+			entries[projectId.Value] = data with { SessionId = null, SessionSecret = null };
+		}
+
+		WriteProjectData(entries);
+	}
+
+	internal void SetProjectSecret(ProjectId projectId, string secret)
+	{
+		ArgumentNullException.ThrowIfNull(projectId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(secret);
-		HttpContext context = httpContextAccessor.HttpContext
-			?? throw new InvalidOperationException("HTTP context is not available.");
-		context.Response.Cookies.Append(ProjectSecretCookieName, protector.Protect(secret), Options());
+		Dictionary<long, ProjectTestData> entries = ReadProjectData();
+		_ = entries.TryGetValue(projectId.Value, out ProjectTestData? data);
+		entries[projectId.Value] = (data ?? new(null, null, null)) with { ProjectSecret = secret };
+		WriteProjectData(entries);
 	}
 
-	internal bool TryGetProjectSecret([NotNullWhen(true)] out string? secret)
+	internal bool TryGetProjectSecret(ProjectId projectId, [NotNullWhen(true)] out string? secret)
 	{
+		ArgumentNullException.ThrowIfNull(projectId);
 		secret = null;
-		HttpContext? context = httpContextAccessor.HttpContext;
-		if (context is null || !context.Request.Cookies.TryGetValue(ProjectSecretCookieName, out var protectedValue))
-		{
-			return false;
-		}
-
-		try
-		{
-			secret = protector.Unprotect(protectedValue);
-			return !string.IsNullOrWhiteSpace(secret);
-		}
-		catch (CryptographicException)
-		{
-			return false;
-		}
+		return ReadProjectData().TryGetValue(projectId.Value, out ProjectTestData? data)
+			&& !string.IsNullOrWhiteSpace(secret = data.ProjectSecret);
 	}
 
 	internal void SetCredentials(ProjectId projectId, Guid sessionId, string projectSecret, string sessionSecret)
@@ -76,38 +90,61 @@ public sealed class ProjectAuthenticationTestContext(
 		ArgumentNullException.ThrowIfNull(projectId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(projectSecret);
 		ArgumentException.ThrowIfNullOrWhiteSpace(sessionSecret);
-		HttpContext context = httpContextAccessor.HttpContext
-			?? throw new InvalidOperationException("HTTP context is not available.");
-		var value = protector.Protect($"{projectId.Value}.{sessionId:D}.{projectSecret}.{sessionSecret}");
-		context.Response.Cookies.Append(CredentialsCookieName, value, Options());
+		Dictionary<long, ProjectTestData> entries = ReadProjectData();
+		entries[projectId.Value] = new(projectSecret, sessionId.ToString("D"), sessionSecret);
+		WriteProjectData(entries);
 	}
 
 	internal bool TryGetCredentials(ProjectId projectId, out TestSessionCredentials? credentials)
 	{
 		ArgumentNullException.ThrowIfNull(projectId);
 		credentials = null;
-		HttpContext? context = httpContextAccessor.HttpContext;
-		if (context is null || !context.Request.Cookies.TryGetValue(CredentialsCookieName, out var protectedValue))
+		if (!ReadProjectData().TryGetValue(projectId.Value, out ProjectTestData? data)
+			|| string.IsNullOrWhiteSpace(data.ProjectSecret)
+			|| !Guid.TryParse(data.SessionId, out Guid sessionId)
+			|| string.IsNullOrWhiteSpace(data.SessionSecret))
 		{
 			return false;
+		}
+
+		credentials = new(sessionId.ToString("D"), data.ProjectSecret, data.SessionSecret);
+		return true;
+	}
+
+	private Dictionary<long, ProjectTestData> ReadProjectData()
+	{
+		HttpContext? context = httpContextAccessor.HttpContext;
+		if (context is null || !context.Request.Cookies.TryGetValue(ProjectDataCookieName, out var protectedValue))
+		{
+			return [];
 		}
 
 		try
 		{
-			var parts = protector.Unprotect(protectedValue).Split('.', 4, StringSplitOptions.None);
-			if (parts.Length != 4 || !long.TryParse(parts[0], out var storedProjectId) || !Guid.TryParse(parts[1], out Guid sessionId)
-				|| storedProjectId != projectId.Value)
-			{
-				return false;
-			}
-
-			credentials = new(sessionId.ToString("D"), parts[2], parts[3]);
-			return true;
+			return JsonSerializer.Deserialize<Dictionary<long, ProjectTestData>>(protector.Unprotect(protectedValue)) ?? [];
 		}
 		catch (CryptographicException)
 		{
-			return false;
+			return [];
 		}
+		catch (JsonException)
+		{
+			return [];
+		}
+	}
+
+	private void WriteProjectData(Dictionary<long, ProjectTestData> entries)
+	{
+		HttpContext context = httpContextAccessor.HttpContext
+			?? throw new InvalidOperationException("HTTP context is not available.");
+		while (entries.Count > MaximumProjectEntries)
+		{
+			_ = entries.Remove(entries.Keys.First());
+		}
+
+		context.Response.Cookies.Append(ProjectDataCookieName, protector.Protect(JsonSerializer.Serialize(entries)), Options());
+		context.Response.Cookies.Delete(LegacyCredentialsCookieName, Options());
+		context.Response.Cookies.Delete(LegacyProjectSecretCookieName, Options());
 	}
 
 	private bool TryGet(out Guid flowId, out ProjectId? projectId)
@@ -154,3 +191,5 @@ public sealed class ProjectAuthenticationTestContext(
 }
 
 internal sealed record TestSessionCredentials(string SessionId, string ProjectSecret, string SessionSecret);
+
+internal sealed record ProjectTestData(string? ProjectSecret, string? SessionId, string? SessionSecret);

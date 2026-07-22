@@ -34,7 +34,7 @@
 			</div>
 			<div>
 				<p class="ui-label">@Localizer["ProjectSecret"]</p>
-				<code class="ui-value break-all">@Model.CreatedSecret</code>
+				<code class="ui-secret break-all">@Model.CreatedSecret</code>
 			</div>
 		</div>
 	}
@@ -57,7 +57,10 @@
 				</a>
 				@if (!Model.IsServiceProject(project.Project))
 				{
-					<partial name="_ApiTestModal" model="Model.GetApiTestModal(project.Project)" />
+					<a class="ui-button ui-icon-button absolute top-5 right-16" asp-page="Api" asp-route-id="@project.Project.Id.Value"
+						aria-label="@Localizer["ApiTestTitle"]" title="@Localizer["ApiTestTitle"]">
+						<iconify-icon icon="solar:code-square-bold"></iconify-icon>
+					</a>
 				}
 			</article>
 		}
