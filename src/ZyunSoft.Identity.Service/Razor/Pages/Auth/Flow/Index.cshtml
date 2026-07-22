@@ -14,6 +14,7 @@
 }
 
 <section class="ui-card ui-stack ui-stack--spacious mx-auto w-full max-w-3xl" data-auth-flow-updates-url="@authFlowUpdatesUrl">
+	@Html.AntiForgeryToken()
 	@if (Model.Step is AuthenticationStep)
 	{
 		<partial name="Steps/_Authentication" model="Model" />
