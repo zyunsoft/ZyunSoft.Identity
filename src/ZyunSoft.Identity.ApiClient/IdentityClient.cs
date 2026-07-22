@@ -167,7 +167,7 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 			return null;
 		}
 
-		EnsureProjectSuccess(response);
+		await EnsureUserByProviderSuccessAsync(response, cancellationToken);
 		return await response.Content.ReadFromJsonAsync<UserDto>(cancellationToken)
 			?? throw new InvalidOperationException("Identity returned an empty user response.");
 	}
@@ -247,6 +247,29 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 		if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
 		{
 			throw new AuthFlowStartRequestInvalidException();
+		}
+
+		EnsureProjectSuccess(response);
+	}
+
+	private static async Task EnsureUserByProviderSuccessAsync(
+		HttpResponseMessage response,
+		CancellationToken cancellationToken)
+	{
+		ArgumentNullException.ThrowIfNull(response);
+		if (response.IsSuccessStatusCode)
+		{
+			return;
+		}
+
+		if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+		{
+			throw new ProjectAuthenticationFailedException();
+		}
+
+		if (await ReadErrorCodeAsync(response, cancellationToken) == IdentityApiErrorCodes.ProviderInvalid)
+		{
+			throw new UserProviderInvalidException();
 		}
 
 		EnsureProjectSuccess(response);

@@ -18,6 +18,9 @@ public static class IdentityApiErrorCodes
 	/// <summary>Нікнейм містить недопустимі символи.</summary>
 	public const string NicknameInvalidCharacters = "nickname-invalid-characters";
 
+	/// <summary>Спосіб входу не підтримується.</summary>
+	public const string ProviderInvalid = "provider-invalid";
+
 	/// <summary>Цільового користувача не знайдено.</summary>
 	public const string UserAuthorizationRequestTargetUnavailable = "user-authorization-request-target-unavailable";
 

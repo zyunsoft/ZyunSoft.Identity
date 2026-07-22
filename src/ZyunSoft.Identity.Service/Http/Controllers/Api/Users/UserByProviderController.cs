@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
+using ZyunSoft.Identity.ApiClient.Contracts.Constants;
+using ZyunSoft.Identity.ApiClient.Contracts.Dtos;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.User;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.User;
@@ -40,7 +42,7 @@ public sealed class UserByProviderController(
 			|| !Enum.IsDefined((Provider)provider)
 			|| provider == (long)Provider.None)
 		{
-			return BadRequest();
+			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.ProviderInvalid));
 		}
 
 		User? user = await userRepository.FindByProviderAsync((Provider)provider, providerId, cancellationToken);

@@ -193,7 +193,12 @@ public sealed class ApiModel(
 						? localizer["ApiTestTotpEnabled"] : localizer["ApiTestTotpDisabled"]);
 					break;
 				case "verify-two-factor":
-					ArgumentException.ThrowIfNullOrWhiteSpace(TwoFactorCode);
+					if (string.IsNullOrWhiteSpace(TwoFactorCode))
+					{
+						SetApiTestResult(localizer["ApiTestTotpCodeRequired"], true);
+						return Page();
+					}
+
 					await client.VerifySessionTwoFactorAuthenticationAsync(session!, TwoFactorCode, cancellationToken);
 					SetApiTestResult(localizer["ApiTestTotpVerified"]);
 					break;
@@ -215,11 +220,28 @@ public sealed class ApiModel(
 					SetApiTestResult(localizer["ApiTestLogoutSucceeded"]);
 					break;
 				case "provider":
-					ArgumentException.ThrowIfNullOrWhiteSpace(ProviderId);
+					if (string.IsNullOrWhiteSpace(ProviderId))
+					{
+						SetApiTestResult(localizer["ApiTestProviderIdRequired"], true);
+						return Page();
+					}
+
 					UserDto? providerUser = await client.FindUserByProviderAsync(Provider, ProviderId, cancellationToken);
 					SetApiTestResult(providerUser is null ? localizer["ApiTestUserNotFound"] : localizer["ApiTestUserFound", providerUser.Nickname], providerUser is null);
 					break;
 				case "existence":
+					if (string.IsNullOrWhiteSpace(UserExternalIds))
+					{
+						SetApiTestResult(localizer["ApiTestUserExternalIdsRequired"], true);
+						return Page();
+					}
+
+					if (SplitUserExternalIds(UserExternalIds).Length > 500)
+					{
+						SetApiTestResult(localizer["ApiTestUserExternalIdsLimit"], true);
+						return Page();
+					}
+
 					Guid[] externalIds = ParseUserExternalIds(UserExternalIds);
 					IReadOnlySet<Guid> existingExternalIds = await client.FindExistingUserExternalIdsAsync(externalIds, cancellationToken);
 					SetApiTestResult(localizer["ApiTestUserExistenceResult", existingExternalIds.Count, externalIds.Length - existingExternalIds.Count]);
@@ -288,6 +310,10 @@ public sealed class ApiModel(
 		{
 			SetApiTestResult(localizer["ApiTestUserRequestInvalid"], true);
 		}
+		catch (UserProviderInvalidException)
+		{
+			SetApiTestResult(localizer["ApiTestProviderInvalid"], true);
+		}
 		catch (IdentityApiException exception)
 		{
 			SetApiTestResult(localizer["ApiTestRequestFailed", (int?)exception.StatusCode ?? StatusCodes.Status502BadGateway], true);
@@ -301,6 +327,8 @@ public sealed class ApiModel(
 			SetApiTestResult(action switch
 			{
 				"existence" => localizer["ApiTestUserExternalIdsInvalid"],
+				"provider" => localizer["ApiTestProviderIdRequired"],
+				"verify-two-factor" => localizer["ApiTestTotpCodeRequired"],
 				"user-request" => localizer["ApiTestUserRequestNicknameRequired"],
 				_ => localizer["ApiTestSessionCredentialsRequired"]
 			}, true);
@@ -389,8 +417,7 @@ public sealed class ApiModel(
 			throw new ArgumentException("Ідентифікатори користувачів не вказано.");
 		}
 
-		Guid[] externalIds = [.. value
-			.Split([' ', '\t', '\r', '\n', ',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+		Guid[] externalIds = [.. SplitUserExternalIds(value)
 			.Select(value => Guid.TryParse(value, out Guid externalId)
 				? externalId
 				: throw new ArgumentException("Ідентифікатор користувача нечинний."))
@@ -401,6 +428,11 @@ public sealed class ApiModel(
 		}
 
 		return externalIds;
+	}
+
+	private static string[] SplitUserExternalIds(string value)
+	{
+		return value.Split([' ', '\t', '\r', '\n', ',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 	}
 
 	private void SetApiTestResult(string message, bool isError = false)

@@ -97,6 +97,8 @@
   <data name="ApiTestFoundUser" xml:space="preserve"><value>Знайдений користувач</value></data>
   <data name="ApiTestSessionCredentialsRequired" xml:space="preserve"><value>Вкажіть секрет проєкта, ID і секрет сесії</value></data>
   <data name="ApiTestProviderCredentialsRequired" xml:space="preserve"><value>Вкажіть секрет проєкта та ідентифікатор користувача</value></data>
+  <data name="ApiTestProviderIdRequired" xml:space="preserve"><value>Вкажіть ідентифікатор користувача у вибраному способі входу</value></data>
+  <data name="ApiTestProviderInvalid" xml:space="preserve"><value>Укажіть підтримуваний спосіб входу</value></data>
   <data name="ApiTestProjectSecretRequired" xml:space="preserve"><value>Вкажіть секрет проєкта</value></data>
   <data name="ApiTestUserExternalIdsRequired" xml:space="preserve"><value>Вкажіть хоча б один UUID користувача</value></data>
   <data name="ApiTestUserExternalIdsLimit" xml:space="preserve"><value>За раз можна перевірити не більше 500 UUID користувачів</value></data>
