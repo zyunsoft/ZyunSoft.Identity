@@ -11,7 +11,7 @@
 	var isHtmxRequest = string.Equals(Context.Request.Headers["HX-Request"].ToString(), "true", StringComparison.OrdinalIgnoreCase);
 }
 <nav id="main-navigation" class="ui-topbar-navigation" x-cloak x-show="menuOpen"
-	hx-boost="@(!isAuthPage ? "true" : "false")" hx-target="#page-content" hx-select="#page-content-response > *" hx-swap="innerHTML" hx-push-url="true"
+	hx-boost="@(!isAuthPage ? "true" : "false")" hx-target="#page-content" hx-select="#page-content-response > *" hx-swap="innerHTML show:window:top" hx-push-url="true"
 	hx-swap-oob="@(isHtmxRequest ? "true" : null)"
 	x-on:click.outside="menuOpen = false" x-on:keydown.escape.window="menuOpen = false" x-on:click="menuOpen = false">
 	@if (isSettingsPage)

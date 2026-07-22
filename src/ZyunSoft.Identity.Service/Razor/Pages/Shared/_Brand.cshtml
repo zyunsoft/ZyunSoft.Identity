@@ -8,7 +8,7 @@
 	var isHtmxRequest = string.Equals(Context.Request.Headers["HX-Request"].ToString(), "true", StringComparison.OrdinalIgnoreCase);
 }
 <div id="site-brand" class="ui-brand" hx-boost="@(!isAuthPage ? "true" : "false")" hx-target="#page-content" hx-select="#page-content-response > *"
-	hx-swap="innerHTML" hx-push-url="true" hx-swap-oob="@(isHtmxRequest ? "true" : null)">
+	hx-swap="innerHTML show:window:top" hx-push-url="true" hx-swap-oob="@(isHtmxRequest ? "true" : null)">
 	@if (isHomePage)
 	{
 		<span class="ui-brand-text" aria-current="page">Zyun ID</span>

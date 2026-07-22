@@ -11,7 +11,7 @@
 	var telegramBotUri = TelegramBotOptions.GetBotUri();
 }
 <footer id="site-footer" class="ui-footer" hx-boost="@(!isAuthPage ? "true" : "false")" hx-target="#page-content" hx-select="#page-content-response > *"
-	hx-swap="innerHTML" hx-push-url="true" hx-swap-oob="@(isHtmxRequest ? "true" : null)">
+	hx-swap="innerHTML show:window:top" hx-push-url="true" hx-swap-oob="@(isHtmxRequest ? "true" : null)">
 	<div class="ui-footer-inner">
 		<span>@Localizer["Copyright", DateTime.UtcNow.Year]</span>
 		<div class="ui-footer-links">

@@ -34,7 +34,7 @@
 	</header>
 
 	<main id="page-content" class="ui-main flex-1" hx-boost="@(!isAuthPage ? "true" : "false")"
-		hx-target="#page-content" hx-select="#page-content-response > *" hx-swap="innerHTML" hx-push-url="true">
+		hx-target="#page-content" hx-select="#page-content-response > *" hx-swap="innerHTML show:window:top" hx-push-url="true">
 		@RenderBody()
 	</main>
 	@await Html.PartialAsync("Shared/_Footer")
