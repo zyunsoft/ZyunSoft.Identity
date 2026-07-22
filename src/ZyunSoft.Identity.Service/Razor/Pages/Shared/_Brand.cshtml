@@ -4,9 +4,10 @@
 @{
 	var currentPage = ViewContext.ActionDescriptor.RouteValues["page"];
 	var isHomePage = string.Equals(currentPage, "/Index", StringComparison.OrdinalIgnoreCase);
+	var isAuthPage = currentPage?.StartsWith("/Auth", StringComparison.OrdinalIgnoreCase) == true;
 	var isHtmxRequest = string.Equals(Context.Request.Headers["HX-Request"].ToString(), "true", StringComparison.OrdinalIgnoreCase);
 }
-<div id="site-brand" class="ui-brand" hx-boost="true" hx-target="#page-content" hx-select="#page-content-response > *"
+<div id="site-brand" class="ui-brand" hx-boost="@(!isAuthPage ? "true" : "false")" hx-target="#page-content" hx-select="#page-content-response > *"
 	hx-swap="innerHTML" hx-push-url="true" hx-swap-oob="@(isHtmxRequest ? "true" : null)">
 	@if (isHomePage)
 	{

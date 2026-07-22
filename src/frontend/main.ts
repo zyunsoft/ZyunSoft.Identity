@@ -34,9 +34,14 @@ document.addEventListener("htmx:afterSwap", (event) => {
 
 	disableBoostForForms(target);
 	Alpine.initTree(target);
+	renderQrCodes(target);
 	const navigation = document.getElementById("main-navigation");
 	if (navigation !== null) {
 		Alpine.initTree(navigation);
 	}
 	window.scrollTo({ top: 0, behavior: "instant" });
+});
+
+document.addEventListener("htmx:historyRestore", () => {
+	requestAnimationFrame(() => renderQrCodes());
 });

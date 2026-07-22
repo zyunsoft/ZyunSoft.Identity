@@ -25,7 +25,7 @@
 			@if (Model.PendingTotpUri is not null)
 			{
 				<div class="self-start rounded-2xl bg-white p-3">
-					<canvas data-qr-code-uri="@Model.PendingTotpUri.AbsoluteUri" aria-label="@Localizer["TotpQrCode"]"></canvas>
+					<img data-qr-code-uri="@Model.PendingTotpUri.AbsoluteUri" aria-label="@Localizer["TotpQrCode"]" alt="" />
 				</div>
 				<a class="ui-button self-start" href="@Model.PendingTotpUri.AbsoluteUri">@Localizer["OpenAuthenticator"]</a>
 			}
@@ -40,13 +40,15 @@
 				<span class="text-sm text-rose-200" asp-validation-for="TotpCode"></span>
 			</div>
 			<div class="ui-actions">
-				<a class="ui-button" asp-page="/Settings/Index">@Localizer["Cancel"]</a>
+				<a class="ui-button" href="/settings" hx-get="/settings" hx-target="#page-content"
+					hx-select="#page-content-response > *" hx-swap="innerHTML" hx-push-url="true">@Localizer["Cancel"]</a>
 				<button class="ui-button ui-button--primary" type="submit">@Localizer["ConfirmTotp"]</button>
 			</div>
 		</form>
 	}
 	else
 	{
-		<a class="ui-button self-start" asp-page="/Settings/Index">@Localizer["Cancel"]</a>
+		<a class="ui-button self-start" href="/settings" hx-get="/settings" hx-target="#page-content"
+			hx-select="#page-content-response > *" hx-swap="innerHTML" hx-push-url="true">@Localizer["Cancel"]</a>
 	}
 </section>

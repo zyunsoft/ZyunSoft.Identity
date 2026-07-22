@@ -1,4 +1,6 @@
 @{
 	var isHtmxRequest = string.Equals(Context.Request.Headers["HX-Request"].ToString(), "true", StringComparison.OrdinalIgnoreCase);
-	Layout = isHtmxRequest ? "_HtmxLayout" : "_Layout";
+	var currentPage = ViewContext.ActionDescriptor.RouteValues["page"];
+	var isAuthPage = currentPage?.StartsWith("/Auth", StringComparison.OrdinalIgnoreCase) == true;
+	Layout = isHtmxRequest && !isAuthPage ? "_HtmxLayout" : "_Layout";
 }

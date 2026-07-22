@@ -12,8 +12,17 @@
 	ViewData["Title"] = title;
 }
 
-<section class="ui-card ui-stack ui-stack--compact">
-	<span class="ui-badge">@Localizer["ErrorBadge"]</span>
-	<h1 class="ui-hero-title text-2xl sm:text-3xl">@title</h1>
-	<p class="ui-context-text">@detail</p>
+<section class="ui-card ui-error-page">
+	<div class="ui-error-page__icon" aria-hidden="true">
+		<iconify-icon icon="solar:server-path-bold"></iconify-icon>
+	</div>
+	<div class="ui-error-page__content">
+		<h1 class="ui-hero-title">@title</h1>
+		<p class="ui-context-text">@detail</p>
+		<p class="ui-error-page__hint">@Localizer["ErrorHomeHint"]</p>
+	</div>
+	<a class="ui-button--primary ui-error-page__action" asp-page="/Index">
+		<iconify-icon icon="solar:home-2-bold"></iconify-icon>
+		@Localizer["ErrorHome"]
+	</a>
 </section>

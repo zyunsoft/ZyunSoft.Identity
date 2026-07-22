@@ -10,4 +10,28 @@
 	.ui-error-icon {
 		@apply block text-[1rem] leading-none;
 	}
+
+	.ui-error-page {
+		@apply mx-auto grid w-full max-w-4xl gap-5 p-6 sm:grid-cols-[auto_1fr_auto] sm:items-center sm:gap-6 sm:p-8;
+	}
+
+	.ui-error-page__icon {
+		@apply flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-400/25 bg-rose-500/10 text-rose-200 shadow-inner shadow-rose-950/30;
+	}
+
+	.ui-error-page__icon iconify-icon {
+		@apply text-3xl;
+	}
+
+	.ui-error-page__content {
+		@apply flex flex-col gap-2;
+	}
+
+	.ui-error-page__hint {
+		@apply text-sm leading-6 text-slate-400;
+	}
+
+	.ui-error-page__action {
+		@apply gap-2 self-start sm:self-center;
+	}
 }

@@ -13,16 +13,16 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="ClientErrorTitle" xml:space="preserve">
-    <value>Запит завершився з помилкою.</value>
+    <value>Щось пішло не так</value>
   </data>
   <data name="ClientErrorDetail" xml:space="preserve">
-    <value>Статус-код: {0}.</value>
+    <value>Не вдалося завершити цю дію. Спробуйте ще раз або поверніться на головну сторінку.</value>
   </data>
   <data name="ServerErrorTitle" xml:space="preserve">
-    <value>Внутрішня помилка сервера.</value>
+    <value>Щось тимчасово не спрацювало</value>
   </data>
   <data name="ServerErrorDetail" xml:space="preserve">
-    <value>Під час обробки запиту сталася неочікувана помилка.</value>
+    <value>Спробуйте повторити дію трохи пізніше або поверніться на головну сторінку.</value>
   </data>
   <data name="ErrorBadge" xml:space="preserve">
     <value>Помилка</value>
@@ -32,5 +32,41 @@
   </data>
   <data name="ForbiddenDetail" xml:space="preserve">
     <value>У Вас немає права переглядати цю сторінку.</value>
+  </data>
+  <data name="BadRequestTitle" xml:space="preserve">
+    <value>Не вдалося виконати дію</value>
+  </data>
+  <data name="BadRequestDetail" xml:space="preserve">
+    <value>Дані запиту можуть бути некоректними або вже неактуальними. Спробуйте почати дію ще раз.</value>
+  </data>
+  <data name="UnauthorizedTitle" xml:space="preserve">
+    <value>Потрібно увійти</value>
+  </data>
+  <data name="UnauthorizedDetail" xml:space="preserve">
+    <value>Увійдіть до облікового запису, щоб продовжити.</value>
+  </data>
+  <data name="NotFoundTitle" xml:space="preserve">
+    <value>Сторінку не знайдено</value>
+  </data>
+  <data name="NotFoundDetail" xml:space="preserve">
+    <value>Перевірте адресу або перейдіть на головну сторінку.</value>
+  </data>
+  <data name="GoneTitle" xml:space="preserve">
+    <value>Посилання вже не дійсне</value>
+  </data>
+  <data name="GoneDetail" xml:space="preserve">
+    <value>Час дії цього посилання завершився або дія вже була виконана.</value>
+  </data>
+  <data name="TooManyRequestsTitle" xml:space="preserve">
+    <value>Забагато спроб</value>
+  </data>
+  <data name="TooManyRequestsDetail" xml:space="preserve">
+    <value>Зачекайте трохи та повторіть спробу пізніше.</value>
+  </data>
+  <data name="ErrorHomeHint" xml:space="preserve">
+    <value>Якщо проблема повторюється, почніть з головної сторінки.</value>
+  </data>
+  <data name="ErrorHome" xml:space="preserve">
+    <value>На головну</value>
   </data>
 </root>

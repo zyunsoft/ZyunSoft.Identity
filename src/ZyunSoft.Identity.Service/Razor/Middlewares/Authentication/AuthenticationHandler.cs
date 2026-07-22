@@ -107,6 +107,13 @@ internal sealed class AuthenticationHandler(
 
 	private Task RedirectToAuthPage()
 	{
+		if (string.Equals(Request.Headers["HX-Request"].ToString(), "true", StringComparison.OrdinalIgnoreCase))
+		{
+			Response.Headers["HX-Redirect"] = "/auth";
+			Response.StatusCode = StatusCodes.Status200OK;
+			return Task.CompletedTask;
+		}
+
 		Response.Redirect("/auth");
 		return Task.CompletedTask;
 	}

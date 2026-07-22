@@ -30,7 +30,7 @@
 							<p class="ui-context-text">@Localizer["TelegramQrModalDescription"]</p>
 						</div>
 						<div class="mx-auto rounded-2xl bg-white p-3">
-							<canvas data-qr-code-uri="@Model.TelegramQrCodeValue" aria-label="@Localizer["TelegramQrTitle"]"></canvas>
+							<img data-qr-code-uri="@Model.TelegramQrCodeValue" aria-label="@Localizer["TelegramQrTitle"]" alt="" />
 						</div>
 						<div class="flex flex-wrap gap-3">
 							<button class="ui-button ui-button--primary" type="button" x-on:click="window.location.reload()">

@@ -48,13 +48,3 @@
 		<p class="ui-context-text">@Localizer["UnsupportedStepDescription"]</p>
 	}
 </section>
-
-@if (Model.Step is AuthenticationStep && Model.CanUseTelegramQr && Model.TelegramBotUri is not null)
-{
-	<div class="mx-auto mt-4 flex w-full max-w-3xl justify-center">
-		<a class="ui-footer-link inline-flex items-center gap-2" href="@Model.TelegramBotUri" target="_blank" rel="noreferrer">
-			<iconify-icon class="text-base" icon="simple-icons:telegram"></iconify-icon>
-			@Localizer["TelegramQrOpenBot"]
-		</a>
-	</div>
-}

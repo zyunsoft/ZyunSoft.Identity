@@ -11,6 +11,10 @@
 		@apply self-start text-slate-300 underline decoration-white/20 underline-offset-4 hover:text-white hover:decoration-cyan-200 sm:self-auto;
 	}
 
+	.ui-footer-links {
+		@apply flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end sm:gap-5;
+	}
+
 	.ui-privacy-list {
 		@apply grid list-disc gap-2 pl-5 text-sm leading-6 text-slate-300 sm:text-base;
 	}

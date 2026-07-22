@@ -7,10 +7,11 @@
 	var isProjectsPage = currentPage?.StartsWith("/Projects", StringComparison.OrdinalIgnoreCase) == true;
 	var isSessionsPage = currentPage?.StartsWith("/Sessions", StringComparison.OrdinalIgnoreCase) == true;
 	var isSettingsPage = currentPage?.StartsWith("/Settings", StringComparison.OrdinalIgnoreCase) == true;
+	var isAuthPage = currentPage?.StartsWith("/Auth", StringComparison.OrdinalIgnoreCase) == true;
 	var isHtmxRequest = string.Equals(Context.Request.Headers["HX-Request"].ToString(), "true", StringComparison.OrdinalIgnoreCase);
 }
 <nav id="main-navigation" class="ui-topbar-navigation" x-cloak x-show="menuOpen"
-	hx-boost="true" hx-target="#page-content" hx-select="#page-content-response > *" hx-swap="innerHTML" hx-push-url="true"
+	hx-boost="@(!isAuthPage ? "true" : "false")" hx-target="#page-content" hx-select="#page-content-response > *" hx-swap="innerHTML" hx-push-url="true"
 	hx-swap-oob="@(isHtmxRequest ? "true" : null)"
 	x-on:click.outside="menuOpen = false" x-on:keydown.escape.window="menuOpen = false" x-on:click="menuOpen = false">
 	@if (isSettingsPage)
