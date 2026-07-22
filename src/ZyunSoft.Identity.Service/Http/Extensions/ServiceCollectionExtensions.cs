@@ -5,7 +5,6 @@ using ZyunSoft.Identity.Service.Http.AuthFlow.Extensions;
 using ZyunSoft.Identity.Service.Http.SessionUpdates.Extensions;
 using ZyunSoft.Identity.Service.Http.Telegram.Extensions;
 using ZyunSoft.Identity.Service.Http.Turnstile.Extensions;
-using ZyunSoft.Identity.Service.Http.UserAuthorizationRequests.Extensions;
 
 namespace ZyunSoft.Identity.Service.Http.Extensions;
 
@@ -42,7 +41,6 @@ internal static class ServiceCollectionExtensions
 		return services
 			.AddAuthFlowWebSocketDependencies()
 			.AddSessionWebSocketDependencies()
-			.AddUserAuthorizationRequestWebSocketDependencies()
 			.AddHttpAuthenticationDependencies()
 			.AddTelegramDependencies(configuration)
 			.AddTurnstileDependencies(configuration);

@@ -32,25 +32,23 @@
 	}
 	@if (Model.HasOtherSessions)
 	{
-		<div>
-			<template x-teleport="body">
-				<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
-					x-show="deleteOthersOpen" x-on:keydown.escape.window="deleteOthersOpen = false"
-					x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-					x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
-					<div class="ui-card ui-stack ui-stack--compact w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
-						aria-labelledby="delete-other-sessions-title" x-on:click.outside="deleteOthersOpen = false">
-						<h2 id="delete-other-sessions-title" class="ui-value">@Localizer["ConfirmOtherSessionsTitle"]</h2>
-						<p class="ui-context-text">@Localizer["ConfirmOtherSessionsDescription"]</p>
-						<form class="ui-actions" method="post" asp-page-handler="DeleteOthers">
-							<input type="hidden" name="ProjectId" value="@Model.ProjectId" />
-							<button class="ui-button" type="button" x-on:click="deleteOthersOpen = false">@Localizer["Cancel"]</button>
-							<button class="ui-button ui-button--danger" type="submit">@Localizer["ConfirmDeletion"]</button>
-						</form>
-					</div>
+		<template x-teleport="body">
+			<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+				x-show="deleteOthersOpen" x-on:keydown.escape.window="deleteOthersOpen = false"
+				x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+				x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+				<div class="ui-card ui-stack ui-stack--compact w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
+					aria-labelledby="delete-other-sessions-title" x-on:click.outside="deleteOthersOpen = false">
+					<h2 id="delete-other-sessions-title" class="ui-value">@Localizer["ConfirmOtherSessionsTitle"]</h2>
+					<p class="ui-context-text">@Localizer["ConfirmOtherSessionsDescription"]</p>
+					<form class="ui-actions" method="post" asp-page-handler="DeleteOthers">
+						<input type="hidden" name="ProjectId" value="@Model.ProjectId" />
+						<button class="ui-button" type="button" x-on:click="deleteOthersOpen = false">@Localizer["Cancel"]</button>
+						<button class="ui-button ui-button--danger" type="submit">@Localizer["ConfirmDeletion"]</button>
+					</form>
 				</div>
-			</template>
-		</div>
+			</div>
+		</template>
 	}
 
 	<div class="ui-stack ui-stack--roomy">

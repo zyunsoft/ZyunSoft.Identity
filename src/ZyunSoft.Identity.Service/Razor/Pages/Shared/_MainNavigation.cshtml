@@ -21,7 +21,8 @@
 	}
 	else
 	{
-		<a href="/settings" class="ui-navigation-link">@Localizer["Settings"]</a>
+		<a href="/settings" class="ui-navigation-link" hx-get="/settings" hx-target="#page-content"
+			hx-select="#page-content-response > *" hx-swap="innerHTML show:window:top" hx-push-url="true">@Localizer["Settings"]</a>
 	}
 	@if (isSessionsPage)
 	{
@@ -29,7 +30,8 @@
 	}
 	else
 	{
-		<a href="/sessions" class="ui-navigation-link">@Localizer["Sessions"]</a>
+		<a href="/sessions" class="ui-navigation-link" hx-get="/sessions" hx-target="#page-content"
+			hx-select="#page-content-response > *" hx-swap="innerHTML show:window:top" hx-push-url="true">@Localizer["Sessions"]</a>
 	}
 	@if (isAuthorizationRequestsPage)
 	{
@@ -37,7 +39,8 @@
 	}
 	else
 	{
-		<a href="/authorization-requests" class="ui-navigation-link" hx-boost="false">@Localizer["AuthorizationRequests"]</a>
+		<a href="/authorization-requests" class="ui-navigation-link" hx-get="/authorization-requests" hx-target="#page-content"
+			hx-select="section.ui-card" hx-swap="innerHTML show:window:top" hx-push-url="true">@Localizer["AuthorizationRequests"]</a>
 	}
 	@if (User.HasClaim(AuthenticationClaimNames.ManageProjects, bool.TrueString))
 	{
@@ -47,7 +50,8 @@
 		}
 		else
 		{
-			<a href="/projects" class="ui-navigation-link">@Localizer["Projects"]</a>
+			<a href="/projects" class="ui-navigation-link" hx-get="/projects" hx-target="#page-content"
+				hx-select="#page-content-response > *" hx-swap="innerHTML show:window:top" hx-push-url="true">@Localizer["Projects"]</a>
 		}
 	}
 	<div class="ui-navigation-signout" x-data="{ signOutOpen: false }">

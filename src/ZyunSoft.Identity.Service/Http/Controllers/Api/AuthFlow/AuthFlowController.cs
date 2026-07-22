@@ -6,7 +6,6 @@ using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Http.Authentication.Project;
-using ZyunSoft.Identity.Service.Http.UserAuthorizationRequests;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
@@ -22,7 +21,6 @@ namespace ZyunSoft.Identity.Service.Http.Controllers.Api.AuthFlow;
 public sealed class AuthFlowController(
 	StartAuthenticationWorkflow startAuthenticationWorkflow,
 	StartUserAuthorizationRequestWorkflow startUserAuthorizationRequestWorkflow,
-	UserAuthorizationRequestWebSocketNotifier userAuthorizationRequestWebSocketNotifier,
 	IOptions<AuthenticationEnvironmentOptions> authenticationOptions) : ControllerBase
 {
 	/// <summary>Створює flow і повертає одноразовий browser bootstrap-secret.</summary>
@@ -79,13 +77,6 @@ public sealed class AuthFlowController(
 				new Nickname(request.Nickname),
 				new IpAddress(address),
 				cancellationToken);
-			if (result.IsCreated)
-			{
-				await userAuthorizationRequestWebSocketNotifier.NotifyCreatedAsync(result.Flow.Step is Features.AuthFlow.Steps.UserApproval.UserApprovalStep step
-					? step.UserId.Value
-					: throw new InvalidOperationException("Цільового користувача запиту не знайдено."), cancellationToken);
-			}
-
 			return Ok(new AuthFlowStartDto(result.Flow.Id.Value, result.Flow.Secret.Value));
 		}
 		catch (UserNotFoundException)
