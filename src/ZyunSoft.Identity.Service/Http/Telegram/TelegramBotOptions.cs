@@ -42,6 +42,14 @@ public sealed class TelegramBotOptions
 		return GetUri(WebAppUrl, "/api/telegram/webapp");
 	}
 
+	/// <summary>Повертає адресу Mini App для конкретного адресного запиту.</summary>
+	public Uri GetAuthorizationRequestWebAppUri(Guid flowId)
+	{
+		Uri uri = GetUri(WebAppUrl, "/api/telegram/webapp/authorization-request");
+		var separator = string.IsNullOrEmpty(uri.Query) ? "?" : "&";
+		return new Uri($"{uri.AbsoluteUri}{separator}flowId={flowId:D}", UriKind.Absolute);
+	}
+
 	/// <summary>Повертає публічну адресу діалогу з ботом, якщо задано його ім'я.</summary>
 	/// <returns>Адреса бота або <c>null</c>, якщо публічне ім'я не налаштовано.</returns>
 	public Uri? GetBotUri()

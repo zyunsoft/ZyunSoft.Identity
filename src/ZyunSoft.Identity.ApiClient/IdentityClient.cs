@@ -24,6 +24,24 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 			?? throw new InvalidOperationException("Identity returned an empty auth flow response.");
 	}
 
+	/// <summary>
+	/// Створює адресний запит авторизації, який з'являється в обліковому записі користувача з вказаним нікнеймом.
+	/// Повторний виклик для того самого активного запиту повертає той самий flow.
+	/// </summary>
+	public async Task<AuthFlowStartDto> StartUserAuthorizationRequestAsync(
+		string nickname,
+		string clientIpAddress,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(nickname);
+		using HttpRequestMessage request = CreateRequest(HttpMethod.Post, "api/auth-flows/user-requests");
+		request.Content = JsonContent.Create(new StartUserAuthorizationRequestDto(nickname, clientIpAddress));
+		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+		EnsureAuthFlowStartSuccess(response);
+		return await response.Content.ReadFromJsonAsync<AuthFlowStartDto>(cancellationToken)
+			?? throw new InvalidOperationException("Identity returned an empty user authorization request response.");
+	}
+
 	/// <summary>Підтверджує доставлений flow і створює сесію цільового проєкта.</summary>
 	public async Task<SessionCredentialsDto> ConfirmAuthFlowAsync(Guid flowId, CancellationToken cancellationToken = default)
 	{

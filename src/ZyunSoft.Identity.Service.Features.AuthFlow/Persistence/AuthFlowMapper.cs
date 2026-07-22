@@ -3,6 +3,7 @@ using System.Text.Json;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.Registration;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.UserApproval;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
@@ -17,6 +18,7 @@ namespace ZyunSoft.Identity.Service.Features.AuthFlow.Persistence;
 internal static class AuthFlowMapper
 {
 	private const string Authentication = "authentication";
+	private const string UserApproval = "user_approval";
 	private const string Registration = "registration";
 	private const string AddProvider = "add_provider";
 	private const string AuthenticationConfirmation = "authentication_confirmation";
@@ -38,6 +40,10 @@ internal static class AuthFlowMapper
 			case AuthenticationStep:
 				type = Authentication;
 				data = EmptyPayload.Instance;
+				break;
+			case UserApprovalStep step:
+				type = UserApproval;
+				data = new UserApprovalPayload(step.UserId.Value);
 				break;
 			case RegistrationStep step:
 				type = Registration;
@@ -83,6 +89,7 @@ internal static class AuthFlowMapper
 		{
 			Id = flow.Id.Value,
 			ProjectId = flow.ProjectId.Value,
+			TargetUserId = flow.TargetUserId?.Value,
 			IpAddress = flow.IpAddress.Address,
 			Secret = flow.Secret.Value,
 			CreatedAt = flow.CreatedAt,
@@ -100,6 +107,7 @@ internal static class AuthFlowMapper
 		AuthFlowStep step = model.StepType switch
 		{
 			Authentication => new AuthenticationStep(),
+			UserApproval => new UserApprovalStep(new UserId(data.GetProperty("UserId").GetInt64())),
 			Registration => new RegistrationStep(new RegistrationStepData(
 				new Nickname(data.GetProperty("Nickname").GetString()!))),
 			AddProvider => new AddProviderStep(new AddProviderStepData(
@@ -117,6 +125,7 @@ internal static class AuthFlowMapper
 		return AuthFlow.Restore(
 			new AuthFlowId(model.Id),
 			new ProjectId(model.ProjectId),
+			model.TargetUserId is { } targetUserId ? new UserId(targetUserId) : null,
 			new IpAddress(model.IpAddress),
 			new AuthFlowSecret(model.Secret),
 			model.CreatedAt,
@@ -178,6 +187,8 @@ internal static class AuthFlowMapper
 	{
 		public static EmptyPayload Instance { get; } = new();
 	}
+
+	private sealed record UserApprovalPayload(long UserId);
 
 	private sealed record RegistrationPayload(string Nickname);
 

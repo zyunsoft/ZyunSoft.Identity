@@ -9,11 +9,15 @@ internal static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 
 		_ = services.AddScoped<StartAuthenticationWorkflow>();
+		_ = services.AddScoped<StartUserAuthorizationRequestWorkflow>();
 		_ = services.AddScoped<CompleteAuthenticationWorkflow>();
 		_ = services.AddScoped<ContinueAuthenticatedAuthFlowWorkflow>();
 		_ = services.AddScoped<GetAuthFlowConfirmationStatusWorkflow>();
 		_ = services.AddScoped<ConfirmIdentityAuthenticationWorkflow>();
 		_ = services.AddScoped<ConfirmAuthenticationWorkflow>();
+		_ = services.AddScoped<GetUserAuthorizationRequestsWorkflow>();
+		_ = services.AddScoped<ApproveUserAuthorizationRequestWorkflow>();
+		_ = services.AddScoped<RejectUserAuthorizationRequestWorkflow>();
 
 		return services;
 	}

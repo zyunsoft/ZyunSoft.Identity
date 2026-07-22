@@ -11,6 +11,8 @@ internal sealed record AuthFlowModel
 
 	public long ProjectId { get; init; }
 
+	public long? TargetUserId { get; init; }
+
 	public IPAddress IpAddress { get; init; } = IPAddress.Loopback;
 
 	public string Secret { get; init; } = string.Empty;

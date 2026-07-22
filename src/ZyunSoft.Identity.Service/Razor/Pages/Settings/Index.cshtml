@@ -209,6 +209,11 @@
 					<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
 					@Localizer["NotifyProviderChanged"]
 				</label>
+				<label class="ui-checkbox self-start" aria-disabled="@(!Model.TelegramNotificationsAvailable)">
+					<input asp-for="TelegramAuthorizationRequestNotifications" disabled="@(!Model.TelegramNotificationsAvailable)" />
+					<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
+					@Localizer["NotifyAuthorizationRequest"]
+				</label>
 				@if (!Model.TelegramNotificationsAvailable)
 				{
 					<p class="ui-context-text">@Localizer["TelegramNotificationsUnavailable"]</p>

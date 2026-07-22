@@ -1,4 +1,5 @@
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 namespace ZyunSoft.Identity.Service.Features.AuthFlow;
 
@@ -46,5 +47,16 @@ public abstract class AuthFlowRepository
 	/// <param name="cancellationToken">Токен скасування.</param>
 	public abstract Task DeleteExpiredAsync(
 		DateTimeOffset now,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>Повертає чинні адресні запити авторизації користувача.</summary>
+	public abstract Task<IReadOnlyCollection<AuthFlow>> GetUserApprovalAsync(
+		UserId userId,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>Знаходить чинний адресний запит конкретного проєкта до користувача.</summary>
+	public abstract Task<AuthFlow?> FindUserApprovalAsync(
+		ProjectId projectId,
+		UserId userId,
 		CancellationToken cancellationToken = default);
 }

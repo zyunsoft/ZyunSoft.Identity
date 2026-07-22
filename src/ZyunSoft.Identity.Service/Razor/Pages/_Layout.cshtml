@@ -18,7 +18,8 @@
 	@RenderSection("PageStyles", required: false)
 </head>
 <body class="flex min-h-full flex-col font-sans antialiased text-slate-100"
-	data-session-updates-url="@(User.Identity?.IsAuthenticated == true ? "/session/updates" : null)">
+	data-session-updates-url="@(User.Identity?.IsAuthenticated == true ? "/session/updates" : null)"
+	data-authorization-request-updates-url="@(User.Identity?.IsAuthenticated == true ? "/authorization-requests/updates" : null)">
 	<header class="ui-topbar" x-data="{ menuOpen: false }">
 		<div class="ui-topbar-inner">
 			@await Html.PartialAsync("Shared/_Brand")

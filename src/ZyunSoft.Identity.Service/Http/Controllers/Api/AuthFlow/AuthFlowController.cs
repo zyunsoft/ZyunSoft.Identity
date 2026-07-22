@@ -1,9 +1,16 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
+using ZyunSoft.Identity.Service.Features.Project;
+using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Http.Authentication.Project;
+using ZyunSoft.Identity.Service.Http.UserAuthorizationRequests;
+using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
+using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 
 namespace ZyunSoft.Identity.Service.Http.Controllers.Api.AuthFlow;
@@ -13,7 +20,10 @@ namespace ZyunSoft.Identity.Service.Http.Controllers.Api.AuthFlow;
 [Authorize(AuthenticationSchemes = ProjectAuthenticationDefaults.Scheme)]
 [Route("api/auth-flows")]
 public sealed class AuthFlowController(
-	StartAuthenticationWorkflow startAuthenticationWorkflow) : ControllerBase
+	StartAuthenticationWorkflow startAuthenticationWorkflow,
+	StartUserAuthorizationRequestWorkflow startUserAuthorizationRequestWorkflow,
+	UserAuthorizationRequestWebSocketNotifier userAuthorizationRequestWebSocketNotifier,
+	IOptions<AuthenticationEnvironmentOptions> authenticationOptions) : ControllerBase
 {
 	/// <summary>Створює flow і повертає одноразовий browser bootstrap-secret.</summary>
 	[HttpPost]
@@ -23,6 +33,10 @@ public sealed class AuthFlowController(
 	public async Task<ActionResult<AuthFlowStartDto>> StartAsync(StartAuthFlowRequestDto request, CancellationToken cancellationToken)
 	{
 		if (!System.Net.IPAddress.TryParse(request.ClientIpAddress, out System.Net.IPAddress? address))
+		{
+			return BadRequest();
+		}
+		if (User.GetAuthenticatedProjectExternalId() == new ProjectExternalId(authenticationOptions.Value.ProjectExternalId))
 		{
 			return BadRequest();
 		}
@@ -42,5 +56,45 @@ public sealed class AuthFlowController(
 			flow.Id.Value,
 			flow.Secret.Value,
 			authorizationUrl ?? throw new InvalidOperationException("Auth flow URL cannot be generated.")));
+	}
+
+	/// <summary>Створює адресний запит авторизації, який побачить лише користувач із вказаним нікнеймом.</summary>
+	[HttpPost("user-requests")]
+	[ProducesResponseType<AuthFlowStartDto>(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest)]
+	[ProducesResponseType(StatusCodes.Status404NotFound)]
+	public async Task<ActionResult<AuthFlowStartDto>> StartUserRequestAsync(
+		StartUserAuthorizationRequestDto request,
+		CancellationToken cancellationToken)
+	{
+		if (!System.Net.IPAddress.TryParse(request.ClientIpAddress, out System.Net.IPAddress? address))
+		{
+			return BadRequest();
+		}
+
+		try
+		{
+			UserAuthorizationRequestStartResult result = await startUserAuthorizationRequestWorkflow.ExecuteAsync(
+				User.GetAuthenticatedProjectExternalId(),
+				new Nickname(request.Nickname),
+				new IpAddress(address),
+				cancellationToken);
+			if (result.IsCreated)
+			{
+				await userAuthorizationRequestWebSocketNotifier.NotifyCreatedAsync(result.Flow.Step is Features.AuthFlow.Steps.UserApproval.UserApprovalStep step
+					? step.UserId.Value
+					: throw new InvalidOperationException("Цільового користувача запиту не знайдено."), cancellationToken);
+			}
+
+			return Ok(new AuthFlowStartDto(result.Flow.Id.Value, result.Flow.Secret.Value));
+		}
+		catch (UserNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (DomainException)
+		{
+			return BadRequest();
+		}
 	}
 }

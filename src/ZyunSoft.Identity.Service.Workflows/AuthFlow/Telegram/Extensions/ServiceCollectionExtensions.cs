@@ -10,6 +10,7 @@ internal static class ServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 		_ = services.AddScoped<TelegramQrAuthenticationWorkflow>();
+		_ = services.AddScoped<TelegramUserAuthorizationRequestWorkflow>();
 		return services;
 	}
 }

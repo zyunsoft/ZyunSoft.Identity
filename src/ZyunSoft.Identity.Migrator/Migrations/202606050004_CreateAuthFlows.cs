@@ -19,6 +19,7 @@ public sealed class CreateAuthFlows : Migration
 		_ = Create.Table(DatabaseTableNames.AuthFlows)
 			.WithColumn("id").AsGuid().PrimaryKey()
 			.WithColumn("project_id").AsInt64().NotNullable()
+			.WithColumn("target_user_id").AsInt64().Nullable()
 			.WithColumn("ip_address").AsString(45).NotNullable()
 			.WithColumn("secret").AsString(int.MaxValue).NotNullable()
 			.WithColumn("created_at").AsDateTimeOffset().NotNullable()
@@ -30,8 +31,14 @@ public sealed class CreateAuthFlows : Migration
 			.FromTable(DatabaseTableNames.AuthFlows).ForeignColumn("project_id")
 			.ToTable(DatabaseTableNames.Projects).PrimaryColumn("id")
 			.OnDelete(System.Data.Rule.Cascade);
+		_ = Create.ForeignKey("fk_auth_flows_target_users")
+			.FromTable(DatabaseTableNames.AuthFlows).ForeignColumn("target_user_id")
+			.ToTable(DatabaseTableNames.Users).PrimaryColumn("id")
+			.OnDelete(System.Data.Rule.Cascade);
 		_ = Create.Index("ix_auth_flows_expires_at")
 			.OnTable(DatabaseTableNames.AuthFlows).OnColumn("expires_at").Ascending();
+		_ = Create.Index("ix_auth_flows_target_user_id")
+			.OnTable(DatabaseTableNames.AuthFlows).OnColumn("target_user_id").Ascending();
 	}
 
 	/// <inheritdoc />

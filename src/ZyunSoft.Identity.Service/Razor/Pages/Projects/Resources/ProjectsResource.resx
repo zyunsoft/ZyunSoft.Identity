@@ -127,4 +127,10 @@
   <data name="ApiTestTotpCodeInvalid" xml:space="preserve"><value>Код із застосунку-автентифікатора нечинний</value></data>
   <data name="ApiTestTotpNotEnabled" xml:space="preserve"><value>Для користувача цієї сесії двоетапну автентифікацію не увімкнено</value></data>
   <data name="ApiTestUserExternalIdsInvalid" xml:space="preserve"><value>Кожне значення має бути коректним UUID користувача</value></data>
+  <data name="ApiTestUserRequestTitle" xml:space="preserve"><value>Запит користувачу</value></data>
+  <data name="ApiTestUserRequestDescription" xml:space="preserve"><value>Створіть адресний запит на авторизацію за нікнеймом. Користувач схвалить або відхилить його у своєму обліковому записі</value></data>
+  <data name="ApiTestUserRequestNickname" xml:space="preserve"><value>Ім’я користувача</value></data>
+  <data name="ApiTestUserRequestNicknameRequired" xml:space="preserve"><value>Вкажіть ім’я користувача</value></data>
+  <data name="ApiTestUserRequestCreate" xml:space="preserve"><value>Створити запит</value></data>
+  <data name="ApiTestUserRequestCreated" xml:space="preserve"><value>Запит створено. ID flow: {0}</value></data>
 </root>

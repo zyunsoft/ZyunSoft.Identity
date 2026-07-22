@@ -14,6 +14,7 @@
 	provider: '1',
 	providerId: '',
 	userExternalIds: '',
+	userNickname: '',
 	results: {},
 	configurationAction: null,
 	setResult(action, message, isError = false) {
@@ -53,6 +54,7 @@
 		data.append('provider', this.provider);
 		data.append('providerId', this.providerId.trim());
 		data.append('userExternalIds', this.userExternalIds);
+		data.append('nickname', this.userNickname.trim());
 		const response = await fetch('?handler=ExecuteApiTest', { method: 'POST', body: data, credentials: 'same-origin' });
 		const result = await response.json();
 		if (!response.ok || !result.isSuccess) {
@@ -93,6 +95,11 @@
 		if (existingExternalIds === null) return;
 		this.setResult('existence', '@Localizer["ApiTestUserExistenceResult", "__existing__", "__missing__"]'.replace('__existing__', existingExternalIds.length).replace('__missing__', externalIds.length - existingExternalIds.length));
 	},
+	async createUserRequest() {
+		if (!this.validProject('user-request') || !this.userNickname.trim()) { this.setResult('user-request', '@Localizer["ApiTestUserRequestNicknameRequired"]', true); return; }
+		const flow = await this.request('user-request');
+		if (flow !== null) this.setResult('user-request', '@Localizer["ApiTestUserRequestCreated", "__flow__"]'.replace('__flow__', flow.flowId));
+	},
 	async logout() {
 		if (!this.validSession('logout')) return;
 		const result = await this.request('logout');
@@ -106,6 +113,7 @@
 		this.provider = '1';
 		this.providerId = '';
 		this.userExternalIds = '';
+		this.userNickname = '';
 		this.results = {};
 		this.configurationAction = null;
 	}
@@ -198,12 +206,22 @@
 						<input id="api-two-factor-code-@Model.Project.Id.Value" class="ui-input" inputmode="numeric" autocomplete="one-time-code" x-model="twoFactorCode" placeholder="123456" />
 						<button class="ui-button self-start" type="button" x-on:click="verifyTwoFactor()">@Localizer["ApiTestVerifyTotp"]</button>
 					</section>
-					<section class="ui-note ui-stack ui-stack--compact col-span-full">
+					<section class="ui-note ui-stack ui-stack--compact">
 						<p class="ui-label">@Localizer["ApiTestUserExistenceTitle"]</p>
 						<p class="ui-context-text">@Localizer["ApiTestUserExistenceDescription"]</p>
 						<p x-cloak x-show="results.existence" x-bind:class="results.existence?.isError ? 'ui-error' : 'ui-success'" x-text="results.existence?.message" role="status"></p>
 						<textarea id="api-user-external-ids-@Model.Project.Id.Value" class="ui-input min-h-24" x-model="userExternalIds" placeholder="@Localizer["ApiTestUserExternalIdsHelp"]"></textarea>
 						<button class="ui-button self-start" type="button" x-on:click="findExistingUsers()">@Localizer["ApiTestCheckUserExistence"]</button>
+					</section>
+					<section class="ui-note ui-stack ui-stack--compact">
+						<p class="ui-label">@Localizer["ApiTestUserRequestTitle"]</p>
+						<p class="ui-context-text">@Localizer["ApiTestUserRequestDescription"]</p>
+						<p x-cloak x-show="results['user-request']" x-bind:class="results['user-request']?.isError ? 'ui-error' : 'ui-success'" x-text="results['user-request']?.message" role="status"></p>
+						<div class="ui-field">
+							<label class="ui-label" for="api-user-request-nickname-@Model.Project.Id.Value">@Localizer["ApiTestUserRequestNickname"]</label>
+							<input id="api-user-request-nickname-@Model.Project.Id.Value" class="ui-input" autocomplete="username" x-model="userNickname" placeholder="ziozyun" />
+						</div>
+						<button class="ui-button self-start" type="button" x-on:click="createUserRequest()">@Localizer["ApiTestUserRequestCreate"]</button>
 					</section>
 				</div>
 				<button class="ui-button self-start" type="button" x-on:click="open = false">@Localizer["Cancel"]</button>

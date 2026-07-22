@@ -76,6 +76,10 @@ public sealed class IndexModel(
 	[BindProperty]
 	public bool TelegramProviderChangedNotifications { get; set; }
 
+	/// <summary>Чи увімкнені Telegram-сповіщення про адресні запити авторизації.</summary>
+	[BindProperty]
+	public bool TelegramAuthorizationRequestNotifications { get; set; }
+
 	/// <summary>Провайдер, відв'язування якого зараз підтверджується.</summary>
 	public Provider? ProviderPendingRemoval { get; private set; }
 
@@ -339,6 +343,13 @@ public sealed class IndexModel(
 					UserNotificationChannel.Telegram,
 					UserNotificationType.ProviderUnlinked));
 			}
+			if (TelegramAuthorizationRequestNotifications)
+			{
+				subscriptions.Add(new UserNotificationSubscription(
+					userId,
+					UserNotificationChannel.Telegram,
+					UserNotificationType.AuthorizationRequestReceived));
+			}
 			await notificationSubscriptionManager.UpdateAsync(userId, subscriptions, cancellationToken);
 			SuccessMessage = localizer["NotificationsSaved"].Value;
 			return RedirectToPage();
@@ -410,6 +421,9 @@ public sealed class IndexModel(
 		TelegramProviderChangedNotifications = subscriptions.Any(subscription =>
 			subscription.Channel == UserNotificationChannel.Telegram
 			&& subscription.Type == UserNotificationType.ProviderLinked);
+		TelegramAuthorizationRequestNotifications = subscriptions.Any(subscription =>
+			subscription.Channel == UserNotificationChannel.Telegram
+			&& subscription.Type == UserNotificationType.AuthorizationRequestReceived);
 	}
 
 	private Uri GetCallbackUri(Provider provider)

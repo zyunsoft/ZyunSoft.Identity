@@ -4,6 +4,7 @@ namespace ZyunSoft.Identity.Service.Features.AuthFlow.Persistence;
 internal sealed record AuthFlowDataModel(
 	Guid Id,
 	long ProjectId,
+	long? TargetUserId,
 	string IpAddress,
 	string Secret,
 	DateTime CreatedAt,

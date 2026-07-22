@@ -4,6 +4,7 @@ using Npgsql;
 
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 namespace ZyunSoft.Identity.Service.Features.AuthFlow.Persistence;
 
@@ -17,6 +18,7 @@ internal sealed class AuthFlowPersistence(
 		SELECT
 			id AS Id,
 			project_id AS ProjectId,
+			target_user_id AS TargetUserId,
 			ip_address AS IpAddress,
 			secret AS Secret,
 			created_at AS CreatedAt,
@@ -29,13 +31,14 @@ internal sealed class AuthFlowPersistence(
 
 	private const string UpsertSql = """
 		INSERT INTO auth_flows (
-			id, project_id, ip_address, secret, created_at, expires_at, step_type, step_data
+			id, project_id, target_user_id, ip_address, secret, created_at, expires_at, step_type, step_data
 		)
 		VALUES (
-			@Id, @ProjectId, @IpAddress, @Secret, @CreatedAt, @ExpiresAt, @StepType, @StepData
+			@Id, @ProjectId, @TargetUserId, @IpAddress, @Secret, @CreatedAt, @ExpiresAt, @StepType, @StepData
 		)
 		ON CONFLICT (id) DO UPDATE SET
 			project_id = EXCLUDED.project_id,
+			target_user_id = COALESCE(EXCLUDED.target_user_id, auth_flows.target_user_id),
 			ip_address = EXCLUDED.ip_address,
 			secret = EXCLUDED.secret,
 			created_at = EXCLUDED.created_at,
@@ -48,6 +51,7 @@ internal sealed class AuthFlowPersistence(
 		SELECT
 			id AS Id,
 			project_id AS ProjectId,
+			target_user_id AS TargetUserId,
 			ip_address AS IpAddress,
 			secret AS Secret,
 			created_at AS CreatedAt,
@@ -127,6 +131,82 @@ internal sealed class AuthFlowPersistence(
 	public override async Task DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
 	{
 		await ExecuteAsync("DELETE FROM auth_flows WHERE expires_at <= @Now;", new { Now = now.UtcDateTime }, cancellationToken);
+	}
+
+	public override async Task<IReadOnlyCollection<AuthFlow>> GetUserApprovalAsync(
+		UserId userId,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(userId);
+		const string sql = """
+			SELECT id AS Id, project_id AS ProjectId, target_user_id AS TargetUserId,
+				ip_address AS IpAddress, secret AS Secret, created_at AS CreatedAt,
+				expires_at AS ExpiresAt, step_type AS StepType, step_data AS StepData
+			FROM auth_flows
+			WHERE target_user_id = @UserId
+				AND step_type NOT IN ('project_confirmation_pending', 'project_confirmation_completed', 'expired')
+				AND expires_at > @Now
+			ORDER BY created_at DESC;
+			""";
+
+		IEnumerable<AuthFlowDataModel> models;
+		var parameters = new { UserId = userId.Value, Now = DateTimeOffset.UtcNow.UtcDateTime };
+		if (transaction.Connection is { } transactionConnection)
+		{
+			models = await transactionConnection.QueryAsync<AuthFlowDataModel>(
+				new CommandDefinition(sql, parameters, transaction.Transaction, cancellationToken: cancellationToken));
+		}
+		else
+		{
+			await using NpgsqlConnection connection = dataSource.CreateConnection();
+			models = await connection.QueryAsync<AuthFlowDataModel>(
+				new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
+		}
+
+		return [.. models
+			.Select(AuthFlowPersistenceMapper.ToModel)
+			.Select(AuthFlowMapper.ToDomain)];
+	}
+
+	public override async Task<AuthFlow?> FindUserApprovalAsync(
+		ProjectId projectId,
+		UserId userId,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(projectId);
+		ArgumentNullException.ThrowIfNull(userId);
+		const string sql = """
+			SELECT id AS Id, project_id AS ProjectId, target_user_id AS TargetUserId,
+				ip_address AS IpAddress, secret AS Secret, created_at AS CreatedAt,
+				expires_at AS ExpiresAt, step_type AS StepType, step_data AS StepData
+			FROM auth_flows
+			WHERE project_id = @ProjectId
+				AND target_user_id = @UserId
+				AND step_type NOT IN ('project_confirmation_pending', 'project_confirmation_completed', 'expired')
+				AND expires_at > @Now
+			LIMIT 1;
+			""";
+
+		var parameters = new
+		{
+			ProjectId = projectId.Value,
+			UserId = userId.Value,
+			Now = DateTimeOffset.UtcNow.UtcDateTime
+		};
+		AuthFlowDataModel? dataModel;
+		if (transaction.Connection is { } transactionConnection)
+		{
+			dataModel = await transactionConnection.QuerySingleOrDefaultAsync<AuthFlowDataModel>(
+				new CommandDefinition(sql, parameters, transaction.Transaction, cancellationToken: cancellationToken));
+		}
+		else
+		{
+			await using NpgsqlConnection connection = dataSource.CreateConnection();
+			dataModel = await connection.QuerySingleOrDefaultAsync<AuthFlowDataModel>(
+				new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
+		}
+
+		return dataModel is null ? null : AuthFlowMapper.ToDomain(AuthFlowPersistenceMapper.ToModel(dataModel));
 	}
 
 	private async Task<AuthFlowDataModel?> QueryAsync(string sql, Guid id, CancellationToken cancellationToken)

@@ -231,6 +231,47 @@ public sealed class TelegramBotClient(
 			cancellationToken);
 	}
 
+	/// <summary>Надсилає адресний запит на авторизацію до Telegram Mini App.</summary>
+	public async Task SendAuthorizationRequestNotificationAsync(
+		long chatId,
+		AuthorizationRequestReceivedNotificationPayload payload,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(payload);
+		if (!options.IsConfigured)
+		{
+			return;
+		}
+
+		var text = $"""
+			Новий запит на авторизацію
+
+			Проєкт: {payload.ProjectName}
+			{payload.ProjectDescription}
+			IP-адреса: {payload.IpAddress}
+
+			Підтвердьте або відхиліть запит у Mini App.
+			""";
+		await SendAsync(
+			"sendMessage",
+			new
+			{
+				chat_id = chatId,
+				text,
+				reply_markup = new
+				{
+					inline_keyboard = new[]
+					{
+						new[]
+						{
+							new { text = "Переглянути запит", web_app = new { url = options.GetAuthorizationRequestWebAppUri(payload.FlowId).AbsoluteUri } }
+						}
+					}
+				}
+			},
+			cancellationToken);
+	}
+
 	/// <summary>Надсилає сповіщення про зміну способу входу.</summary>
 	public async Task SendProviderChangedNotificationAsync(
 		long chatId,
@@ -248,6 +289,7 @@ public sealed class TelegramBotClient(
 			UserNotificationType.ProviderLinked => "підключено",
 			UserNotificationType.ProviderUnlinked => "відв’язано",
 			UserNotificationType.SessionCreated => throw new NotImplementedException(),
+			UserNotificationType.AuthorizationRequestReceived => throw new NotImplementedException(),
 			_ => throw new ArgumentOutOfRangeException(nameof(payload))
 		};
 		var text = $"Спосіб входу {GetProviderName(payload.Provider)} {action}.\n\nЧас: {KyivTime.Format(payload.OccurredAt, "dd.MM.yyyy HH:mm")} (Київ)";

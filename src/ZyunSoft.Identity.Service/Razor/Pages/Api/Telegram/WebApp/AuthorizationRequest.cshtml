@@ -1,0 +1,49 @@
+@page "/api/telegram/webapp/authorization-request"
+@using System.Globalization
+@{
+	Layout = null;
+}
+<!DOCTYPE html>
+<html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Запит на авторизацію</title>
+	<link rel="stylesheet" vite-href="~/src/frontend/main.ts" />
+	<script src="https://telegram.org/js/telegram-web-app.js?63"></script>
+</head>
+<body class="font-sans">
+	<main class="mx-auto flex min-h-screen w-full max-w-xl items-center p-4">
+		<section class="ui-card ui-stack ui-stack--spacious w-full"
+			data-telegram-authorization-request
+			data-flow-id="@Request.Query["flowId"]"
+			data-preview-url="/api/telegram/webapp/authorization-requests/preview"
+			data-confirm-url="/api/telegram/webapp/authorization-requests/confirm"
+			data-reject-url="/api/telegram/webapp/authorization-requests/reject">
+			<div class="ui-hero">
+				<h1 class="ui-hero-title">Запит на авторизацію</h1>
+				<p class="ui-context-text">Перевірте проєкт і підтвердьте дію лише якщо Ви її очікуєте.</p>
+			</div>
+			<div class="ui-error" data-telegram-request-error hidden role="alert"></div>
+			<div class="ui-success" data-telegram-request-success hidden role="status"></div>
+			<div class="ui-note ui-stack ui-stack--compact" data-telegram-request-details hidden>
+				<div>
+					<p class="ui-label">Проєкт</p>
+					<p class="ui-value" data-telegram-request-project></p>
+					<p class="ui-context-text" data-telegram-request-description></p>
+				</div>
+			</div>
+			<div class="ui-field" data-telegram-request-totp hidden>
+				<label class="ui-label" for="telegram-request-totp">Код із застосунку-автентифікатора</label>
+				<input id="telegram-request-totp" class="ui-input" data-telegram-request-totp-input inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="123456" />
+			</div>
+			<div class="ui-actions" data-telegram-request-actions hidden>
+				<button class="ui-button ui-button--primary" data-telegram-request-confirm type="button">Підтвердити</button>
+				<button class="ui-button ui-button--danger" data-telegram-request-reject type="button">Відхилити</button>
+				<button class="ui-button ui-button--primary" data-telegram-request-continue type="button" hidden>Продовжити у браузері</button>
+			</div>
+		</section>
+	</main>
+	<script type="module" vite-src="~/src/frontend/main.ts"></script>
+</body>
+</html>

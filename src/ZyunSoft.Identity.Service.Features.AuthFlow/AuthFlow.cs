@@ -2,6 +2,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.Registration;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.UserApproval;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
@@ -20,6 +21,7 @@ public sealed class AuthFlow
 	private AuthFlow(
 		AuthFlowId id,
 		ProjectId projectId,
+		UserId? targetUserId,
 		IpAddress ipAddress,
 		AuthFlowSecret secret,
 		DateTimeOffset createdAt,
@@ -39,6 +41,7 @@ public sealed class AuthFlow
 
 		Id = id;
 		ProjectId = projectId;
+		TargetUserId = targetUserId;
 		IpAddress = ipAddress;
 		Secret = secret;
 		CreatedAt = createdAt;
@@ -51,6 +54,9 @@ public sealed class AuthFlow
 
 	/// <summary>Ідентифікатор проєкту.</summary>
 	public ProjectId ProjectId { get; }
+
+	/// <summary>Користувач, якому адресований flow, якщо його створено за нікнеймом.</summary>
+	public UserId? TargetUserId { get; }
 
 	/// <summary>IP-адреса, з якої розпочато flow.</summary>
 	public IpAddress IpAddress { get; }
@@ -70,13 +76,14 @@ public sealed class AuthFlow
 	internal static AuthFlow Restore(
 		AuthFlowId id,
 		ProjectId projectId,
+		UserId? targetUserId,
 		IpAddress ipAddress,
 		AuthFlowSecret secret,
 		DateTimeOffset createdAt,
 		DateTimeOffset expiresAt,
 		AuthFlowStep step)
 	{
-		return new AuthFlow(id, projectId, ipAddress, secret, createdAt, expiresAt, step);
+		return new AuthFlow(id, projectId, targetUserId, ipAddress, secret, createdAt, expiresAt, step);
 	}
 
 	/// <summary>Створює flow автентифікації.</summary>
@@ -128,6 +135,19 @@ public sealed class AuthFlow
 			actualCreatedAt);
 	}
 
+	/// <summary>Створює адресний запит на авторизацію для конкретного користувача.</summary>
+	public static AuthFlow CreateUserApproval(
+		ProjectId projectId,
+		IpAddress ipAddress,
+		UserId userId,
+		DateTimeOffset? createdAt = null)
+	{
+		ArgumentNullException.ThrowIfNull(userId);
+		DateTimeOffset actualCreatedAt = createdAt ?? DateTimeOffset.UtcNow;
+
+		return Create(projectId, ipAddress, new UserApprovalStep(userId), actualCreatedAt, userId);
+	}
+
 	/// <summary>Переходить до кроку реєстрації.</summary>
 	public void StartRegistration(Nickname nickname)
 	{
@@ -162,6 +182,14 @@ public sealed class AuthFlow
 		ArgumentNullException.ThrowIfNull(providerIdentity);
 		_ = EnsureStep<AuthenticationStep>();
 		Step = new AuthenticationConfirmationStep(userId, providerIdentity);
+	}
+
+	/// <summary>Підтверджує адресний запит авторизації від імені його одержувача.</summary>
+	public void ApproveUserAuthorization(ProviderIdentity providerIdentity)
+	{
+		ArgumentNullException.ThrowIfNull(providerIdentity);
+		UserApprovalStep step = EnsureStep<UserApprovalStep>();
+		Step = new AuthenticationConfirmationStep(step.UserId, providerIdentity);
 	}
 
 	/// <summary>
@@ -240,11 +268,13 @@ public sealed class AuthFlow
 		ProjectId projectId,
 		IpAddress ipAddress,
 		AuthFlowStep step,
-		DateTimeOffset createdAt)
+		DateTimeOffset createdAt,
+		UserId? targetUserId = null)
 	{
 		return new AuthFlow(
 			AuthFlowId.NewId(),
 			projectId,
+			targetUserId,
 			ipAddress,
 			AuthFlowSecret.NewSecret(),
 			createdAt,

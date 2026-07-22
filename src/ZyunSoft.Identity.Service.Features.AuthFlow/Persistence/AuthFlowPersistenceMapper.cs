@@ -11,6 +11,7 @@ internal static class AuthFlowPersistenceMapper
 		return new AuthFlowDataModel(
 			model.Id,
 			model.ProjectId,
+			model.TargetUserId,
 			model.IpAddress.ToString(),
 			model.Secret,
 			model.CreatedAt.UtcDateTime,
@@ -26,6 +27,7 @@ internal static class AuthFlowPersistenceMapper
 		{
 			Id = model.Id,
 			ProjectId = model.ProjectId,
+			TargetUserId = model.TargetUserId,
 			IpAddress = IPAddress.Parse(model.IpAddress),
 			Secret = model.Secret,
 			CreatedAt = new DateTimeOffset(DateTime.SpecifyKind(model.CreatedAt, DateTimeKind.Utc)),

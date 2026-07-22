@@ -221,6 +221,7 @@ public sealed class IndexModel(
 		long? provider,
 		string? providerId,
 		string? userExternalIds,
+		string? nickname,
 		CancellationToken cancellationToken)
 	{
 		try
@@ -244,6 +245,10 @@ public sealed class IndexModel(
 					cancellationToken))),
 				"existence" => new JsonResult(new ApiTestResult(true, null, await client.FindExistingUserExternalIdsAsync(
 					ParseUserExternalIds(userExternalIds),
+					cancellationToken))),
+				"user-request" => new JsonResult(new ApiTestResult(true, null, await client.StartUserAuthorizationRequestAsync(
+					nickname ?? throw new ArgumentException("Nickname is required."),
+					clientIpAddressService.GetCurrentIpAddress().ToString(),
 					cancellationToken))),
 				_ => BadRequest(new ApiTestResult(false, StatusCodes.Status400BadRequest, null))
 			};

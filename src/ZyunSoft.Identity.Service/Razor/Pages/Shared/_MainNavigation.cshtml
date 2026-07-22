@@ -6,6 +6,7 @@
 	var currentPage = ViewContext.ActionDescriptor.RouteValues["page"];
 	var isProjectsPage = currentPage?.StartsWith("/Projects", StringComparison.OrdinalIgnoreCase) == true;
 	var isSessionsPage = currentPage?.StartsWith("/Sessions", StringComparison.OrdinalIgnoreCase) == true;
+	var isAuthorizationRequestsPage = currentPage?.StartsWith("/AuthorizationRequests", StringComparison.OrdinalIgnoreCase) == true;
 	var isSettingsPage = currentPage?.StartsWith("/Settings", StringComparison.OrdinalIgnoreCase) == true;
 	var isAuthPage = currentPage?.StartsWith("/Auth", StringComparison.OrdinalIgnoreCase) == true;
 	var isHtmxRequest = string.Equals(Context.Request.Headers["HX-Request"].ToString(), "true", StringComparison.OrdinalIgnoreCase);
@@ -29,6 +30,14 @@
 	else
 	{
 		<a href="/sessions" class="ui-navigation-link">@Localizer["Sessions"]</a>
+	}
+	@if (isAuthorizationRequestsPage)
+	{
+		<span class="ui-navigation-current" aria-current="page">@Localizer["AuthorizationRequests"]</span>
+	}
+	else
+	{
+		<a href="/authorization-requests" class="ui-navigation-link" hx-boost="false">@Localizer["AuthorizationRequests"]</a>
 	}
 	@if (User.HasClaim(AuthenticationClaimNames.ManageProjects, bool.TrueString))
 	{

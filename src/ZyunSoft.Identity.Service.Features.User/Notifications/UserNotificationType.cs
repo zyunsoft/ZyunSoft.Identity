@@ -10,5 +10,8 @@ public enum UserNotificationType : long
 	ProviderLinked = 2,
 
 	/// <summary>Від облікового запису відв'язано спосіб входу.</summary>
-	ProviderUnlinked = 3
+	ProviderUnlinked = 3,
+
+	/// <summary>Надійшов адресний запит на авторизацію.</summary>
+	AuthorizationRequestReceived = 4
 }

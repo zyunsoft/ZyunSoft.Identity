@@ -47,6 +47,16 @@ internal sealed class TelegramUserNotificationSender(
 					providerChangedPayload,
 					cancellationToken);
 				return;
+			case UserNotificationType.AuthorizationRequestReceived:
+				AuthorizationRequestReceivedNotificationPayload authorizationRequestPayload = JsonSerializer.Deserialize<AuthorizationRequestReceivedNotificationPayload>(
+					delivery.Payload,
+					jsonSerializerOptions)
+					?? throw new JsonException("Payload сповіщення про запит на авторизацію порожній.");
+				await telegramBotClient.SendAuthorizationRequestNotificationAsync(
+					GetTelegramChatId(user),
+					authorizationRequestPayload,
+					cancellationToken);
+				return;
 			default:
 				throw new InvalidOperationException($"Тип сповіщення {delivery.Type} не підтримується Telegram.");
 		}
