@@ -7,19 +7,17 @@
 	ViewData["Title"] = Localizer["Title"];
 }
 
-<section class="ui-card ui-stack ui-stack--spacious mx-auto w-full max-w-6xl"
+<section class="ui-card ui-stack ui-stack--spacious relative mx-auto w-full max-w-6xl"
 	x-data="{ createOpen: @(Model.IsCreateOpen ? "true" : "false") }">
-	<div class="flex items-center justify-between gap-4">
-		<div class="ui-hero">
-			<h1 class="ui-hero-title">@Localizer["Heading"]</h1>
-			<p class="ui-context-text">@Localizer["Description"]</p>
-		</div>
-		<button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="createOpen = true"
-			x-bind:aria-expanded="createOpen" aria-controls="create-project-form" aria-label="@Localizer["CreateProject"]"
-			title="@Localizer["CreateProject"]">
-			<iconify-icon icon="solar:add-circle-bold"></iconify-icon>
-		</button>
+	<div class="ui-hero pr-14">
+		<h1 class="ui-hero-title">@Localizer["Heading"]</h1>
+		<p class="ui-context-text">@Localizer["Description"]</p>
 	</div>
+	<button class="ui-button ui-icon-button absolute top-5 right-5" type="button" x-on:click="createOpen = true"
+		x-bind:aria-expanded="createOpen" aria-controls="create-project-form" aria-label="@Localizer["CreateProject"]"
+		title="@Localizer["CreateProject"]">
+		<iconify-icon icon="solar:add-circle-bold"></iconify-icon>
+	</button>
 	@if (Model.SuccessMessage is not null)
 	{
 		<div class="ui-success" role="status">@Model.SuccessMessage</div>
