@@ -13,6 +13,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.Registration;
 using ZyunSoft.Identity.Service.Features.Project;
+using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Enums;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
@@ -106,6 +107,9 @@ public sealed class IndexModel(
 
 	/// <summary>Чи створено flow через перевірку інтеграції власного проєкта.</summary>
 	public bool IsProjectAuthenticationTest { get; private set; }
+
+	/// <summary>Чи налаштовано доставку результату авторизації до цільового проєкта.</summary>
+	public bool IsProjectAuthenticationDeliveryEnabled { get; private set; }
 
 	/// <summary>Ідентифікатор сесії, створеної під час перевірки інтеграції.</summary>
 	public string? TestSessionId => TempData["project-authentication-test-session-id"] as string;
@@ -306,7 +310,6 @@ public sealed class IndexModel(
 		try
 		{
 			AuthFlow flow = await GetActiveFlowAsync(authFlowId, cancellationToken);
-			var isProjectAuthenticationTest = projectAuthenticationTestContext.HasAccess(flow);
 			if (await IsServiceProjectFlowAsync(flow, cancellationToken))
 			{
 				return RedirectToPage("/Index");
@@ -330,7 +333,6 @@ public sealed class IndexModel(
 				flow,
 				identityProject.Id,
 				await HasExistingIdentitySessionAsync(),
-				allowDisabledProjectDelivery: isProjectAuthenticationTest,
 				cancellationToken: cancellationToken);
 			if (result.CreatedSession is not null)
 			{
@@ -382,12 +384,16 @@ public sealed class IndexModel(
 				flow,
 				identityProject.Id,
 				await HasExistingIdentitySessionAsync(),
-				allowDisabledProjectDelivery: true,
 				allowProjectConfirmationStep: true,
 				cancellationToken: cancellationToken);
 			if (result.CreatedSession is not null)
 			{
 				SetSessionCookie(result.CreatedSession);
+			}
+
+			if (result.RequiresProjectConfirmation)
+			{
+				return new StatusCodeResult(StatusCodes.Status202Accepted);
 			}
 
 			authFlowBrowserContext.Clear();
@@ -484,6 +490,11 @@ public sealed class IndexModel(
 			{
 				return BadRequest();
 			}
+			Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
+			if (project.Data.AuthDelivery.Type == ProjectAuthDeliveryType.Disabled)
+			{
+				return RedirectToPage(new { flowId });
+			}
 
 			await enqueueProjectAuthenticationDeliveryWorkflow.ExecuteAsync(flow, cancellationToken);
 			await authFlowDeliveryRepository.RequeueAsync(flow.Id, DateTimeOffset.UtcNow, cancellationToken);
@@ -578,6 +589,8 @@ public sealed class IndexModel(
 			Step = flow.Step;
 			IsServiceProjectFlow = await IsIdentityProjectFlowAsync(flow, cancellationToken);
 			IsProjectAuthenticationTest = projectAuthenticationTestContext.HasAccess(flow);
+			Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
+			IsProjectAuthenticationDeliveryEnabled = project.Data.AuthDelivery.Type != ProjectAuthDeliveryType.Disabled;
 			TelegramQrCodeValue = flow.Step is AuthenticationStep
 				? AuthFlowQrCode.Create(new AuthFlowStartDto(flow.Id.Value, flow.Secret.Value))
 				: null;

@@ -26,7 +26,6 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 	/// <param name="flow">Підтверджений flow авторизації.</param>
 	/// <param name="identityProjectId">Ідентифікатор системного Identity-проєкта.</param>
 	/// <param name="hasExistingIdentitySession">Чи має браузер чинну сесію Identity.</param>
-	/// <param name="allowDisabledProjectDelivery">Чи дозволено завершити flow проєкта без налаштованої доставки.</param>
 	/// <param name="allowProjectConfirmationStep">Чи дозволено завершити вже підтверджений сервісний flow.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Результат підтвердження та, за потреби, нова сесія.</returns>
@@ -34,22 +33,11 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 		AuthFlowAggregate flow,
 		ProjectId identityProjectId,
 		bool hasExistingIdentitySession,
-		bool allowDisabledProjectDelivery = false,
 		bool allowProjectConfirmationStep = false,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(flow);
 		ArgumentNullException.ThrowIfNull(identityProjectId);
-		if (flow.ProjectId != identityProjectId)
-		{
-			Project targetProject = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
-			if (targetProject.Data.AuthDelivery.Type == ProjectAuthDeliveryType.Disabled
-				&& !allowDisabledProjectDelivery)
-			{
-				throw new AuthFlowInvalidTransitionException();
-			}
-		}
-
 		return await postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
 		{
 			flow = await authFlowRepository.FindByIdForUpdateAsync(flow.Id, transactionCancellationToken)

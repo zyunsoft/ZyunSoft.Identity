@@ -21,7 +21,7 @@ public sealed class ProjectApiTestClientFactory(
 		ArgumentException.ThrowIfNullOrWhiteSpace(projectSecret);
 		HttpRequest request = httpContextAccessor.HttpContext?.Request
 			?? throw new InvalidOperationException("HTTP context is not available.");
-		Uri baseAddress = new Uri($"{request.Scheme}://{request.Host}{request.PathBase}/", UriKind.Absolute);
+		Uri baseAddress = new($"{request.Scheme}://{request.Host}{request.PathBase}/", UriKind.Absolute);
 		return identityClientFactory.Create(new IdentityClientOptions
 		{
 			BaseAddress = baseAddress,
