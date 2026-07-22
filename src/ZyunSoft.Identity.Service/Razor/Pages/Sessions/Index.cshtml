@@ -15,10 +15,11 @@
 		</div>
 		@if (Model.FilterProjects.Count > 0)
 		{
-			<form class="w-full lg:w-auto" method="get">
+			<form class="w-full lg:w-auto" method="get" data-hx-navigation-form hx-boost="true" hx-target="#page-content"
+				hx-select="#page-content-response > *" hx-swap="innerHTML" hx-push-url="true">
 				<div class="ui-field w-full sm:min-w-64 sm:flex-1 lg:w-72 lg:flex-none">
 					<label class="ui-label" asp-for="ProjectId">@Localizer["ProjectFilter"]</label>
-					<select class="ui-input" asp-for="ProjectId" onchange="this.form.submit()">
+					<select class="ui-input" asp-for="ProjectId" onchange="this.form.requestSubmit()">
 						<option value="">@Localizer["AllProjects"]</option>
 						@foreach (var group in Model.FilterProjects)
 						{

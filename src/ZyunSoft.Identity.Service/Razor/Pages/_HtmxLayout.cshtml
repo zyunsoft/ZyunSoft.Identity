@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<title>@ViewData["Title"] - Identity Service</title>
+@if (User.Identity?.IsAuthenticated == true)
+{
+	@await Html.PartialAsync("Shared/_Brand")
+	@await Html.PartialAsync("Shared/_MainNavigation")
+}
+<div id="page-content-response">
+	@RenderBody()
+</div>
+@await Html.PartialAsync("Shared/_Footer")

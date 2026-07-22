@@ -57,8 +57,7 @@
 			</button>
 		</div>
 
-		<div id="ukrainian-translation" class="ui-stack ui-stack--compact" role="tabpanel" x-cloak x-show="language === 'uk'"
-			x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
+		<div id="ukrainian-translation" class="ui-stack ui-stack--compact" role="tabpanel" x-cloak x-show="language === 'uk'">
 			<div class="ui-field">
 				<label class="ui-label" asp-for="UkrainianName">@Localizer["ProjectName"]</label>
 				<input class="ui-input" asp-for="UkrainianName" maxlength="120" required />
@@ -69,8 +68,7 @@
 			</div>
 		</div>
 
-		<div id="english-translation" class="ui-stack ui-stack--compact" role="tabpanel" x-cloak x-show="language === 'en'"
-			x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100">
+		<div id="english-translation" class="ui-stack ui-stack--compact" role="tabpanel" x-cloak x-show="language === 'en'">
 			<p class="ui-context-text">@Localizer["EnglishTranslationHelp"]</p>
 			<div class="ui-field">
 				<label class="ui-label" asp-for="EnglishName">@Localizer["ProjectName"]</label>

@@ -1,3 +1,5 @@
+using System.Net;
+
 using ZyunSoft.Identity.Service.Features.User.Notifications;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Payloads;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
@@ -138,7 +140,7 @@ public sealed class TelegramBotClient(
 		Guid sessionId,
 		CancellationToken cancellationToken = default)
 	{
-		return SendAsync(
+		return SendInteractionUpdateAsync(
 			"editMessageReplyMarkup",
 			new
 			{
@@ -166,7 +168,7 @@ public sealed class TelegramBotClient(
 		Guid sessionId,
 		CancellationToken cancellationToken = default)
 	{
-		return SendAsync(
+		return SendInteractionUpdateAsync(
 			"editMessageReplyMarkup",
 			new
 			{
@@ -200,7 +202,7 @@ public sealed class TelegramBotClient(
 		var text = string.IsNullOrWhiteSpace(currentText)
 			? "Сесія не активна."
 			: $"{currentText.TrimEnd()}\n\nСесія не активна.";
-		return SendAsync(
+		return SendInteractionUpdateAsync(
 			"editMessageText",
 			new
 			{
@@ -218,7 +220,23 @@ public sealed class TelegramBotClient(
 		string? text = null,
 		CancellationToken cancellationToken = default)
 	{
-		return SendAsync("answerCallbackQuery", new { callback_query_id = callbackQueryId, text }, cancellationToken);
+		return SendInteractionUpdateAsync("answerCallbackQuery", new { callback_query_id = callbackQueryId, text }, cancellationToken);
+	}
+
+	/// <summary>
+	/// Виконує зміну повідомлення або завершує callback без падіння webhook для вже зміненого повідомлення.
+	/// </summary>
+	private async Task SendInteractionUpdateAsync(string method, object body, CancellationToken cancellationToken)
+	{
+		try
+		{
+			await SendAsync(method, body, cancellationToken);
+		}
+		catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.BadRequest)
+		{
+			// Telegram повертає 400, якщо повідомлення вже змінене, видалене або callback застарів.
+			// Стан сесії на цей момент уже збережено, тому повторна доставка webhook не має завершуватися 500.
+		}
 	}
 
 	private async Task SendAsync(string method, object body, CancellationToken cancellationToken)

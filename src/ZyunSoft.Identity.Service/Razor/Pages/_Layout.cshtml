@@ -2,18 +2,13 @@
 @using System.Globalization
 @using Microsoft.Extensions.Localization
 @using ZyunSoft.Identity.Service.Http.Turnstile
-@using ZyunSoft.Identity.Service.Razor.Constants
 @using ZyunSoft.Identity.Service.Razor.Pages.Resources
 @inject IStringLocalizer<PagesResource> Localizer
 @inject TurnstileOptions TurnstileOptions
 <html lang="@CultureInfo.CurrentUICulture.TwoLetterISOLanguageName" class="h-full">
 @{
 	var currentPage = ViewContext.ActionDescriptor.RouteValues["page"];
-	var isHomePage = string.Equals(currentPage, "/Index", StringComparison.OrdinalIgnoreCase);
-	var isProjectsPage = currentPage?.StartsWith("/Projects", StringComparison.OrdinalIgnoreCase) == true;
-	var isSessionsPage = currentPage?.StartsWith("/Sessions", StringComparison.OrdinalIgnoreCase) == true;
-	var isSettingsPage = currentPage?.StartsWith("/Settings", StringComparison.OrdinalIgnoreCase) == true;
-	var isPrivacyPage = currentPage?.StartsWith("/Privacy", StringComparison.OrdinalIgnoreCase) == true;
+	var isAuthPage = currentPage?.StartsWith("/Auth", StringComparison.OrdinalIgnoreCase) == true;
 }
 <head>
 	<meta charset="utf-8" />
@@ -26,79 +21,23 @@
 	data-session-updates-url="@(User.Identity?.IsAuthenticated == true ? "/session/updates" : null)">
 	<header class="ui-topbar" x-data="{ menuOpen: false }">
 		<div class="ui-topbar-inner">
-			<div class="ui-brand">
-				@if (isHomePage)
-				{
-					<span class="ui-brand-text" aria-current="page">Zyun ID</span>
-				}
-				else
-				{
-					<a asp-page="/Index" class="ui-brand-text">Zyun ID</a>
-				}
-			</div>
+			@await Html.PartialAsync("Shared/_Brand")
 			@if (User.Identity?.IsAuthenticated == true)
 			{
 				<button class="ui-topbar-toggle" type="button" x-on:click="menuOpen = !menuOpen"
 					x-bind:aria-expanded="menuOpen" aria-controls="main-navigation" aria-label="@Localizer["OpenNavigation"]">
 					<iconify-icon icon="solar:hamburger-menu-linear"></iconify-icon>
 				</button>
-				<nav id="main-navigation" class="ui-topbar-navigation" x-cloak x-show="menuOpen"
-					x-on:click.outside="menuOpen = false" x-on:keydown.escape.window="menuOpen = false" x-on:click="menuOpen = false">
-					@if (isSettingsPage)
-					{
-						<span class="ui-navigation-current" aria-current="page">@Localizer["Settings"]</span>
-					}
-					else
-					{
-						<a href="/settings" class="ui-navigation-link">@Localizer["Settings"]</a>
-					}
-					@if (isSessionsPage)
-					{
-						<span class="ui-navigation-current" aria-current="page">@Localizer["Sessions"]</span>
-					}
-					else
-					{
-						<a href="/sessions" class="ui-navigation-link">@Localizer["Sessions"]</a>
-					}
-					@if (User.HasClaim(AuthenticationClaimNames.ManageProjects, bool.TrueString))
-					{
-						@if (isProjectsPage)
-						{
-							<span class="ui-navigation-current" aria-current="page">@Localizer["Projects"]</span>
-						}
-						else
-						{
-							<a href="/projects" class="ui-navigation-link">@Localizer["Projects"]</a>
-						}
-					}
-					<form class="ui-navigation-signout" method="post" asp-page="/Auth/Logout">
-						<button class="ui-button lg:h-10 lg:min-h-0 lg:w-10 lg:rounded-xl lg:p-0" type="submit"
-							aria-label="@Localizer["SignOut"]" title="@Localizer["SignOut"]">
-							<span class="lg:hidden">@Localizer["SignOut"]</span>
-							<iconify-icon class="hidden text-[1.25rem] leading-none lg:block" icon="solar:logout-2-bold"></iconify-icon>
-						</button>
-					</form>
-				</nav>
+				@await Html.PartialAsync("Shared/_MainNavigation")
 			}
 		</div>
 	</header>
 
-	<main class="ui-main flex-1">
+	<main id="page-content" class="ui-main flex-1" hx-boost="@(!isAuthPage ? "true" : "false")"
+		hx-target="#page-content" hx-select="#page-content-response > *" hx-swap="innerHTML" hx-push-url="true">
 		@RenderBody()
 	</main>
-	<footer class="ui-footer">
-		<div class="ui-footer-inner">
-			<span>@Localizer["Copyright", DateTime.UtcNow.Year]</span>
-			@if (isPrivacyPage)
-			{
-				<span class="text-slate-200" aria-current="page">@Localizer["PrivacyPolicy"]</span>
-			}
-			else
-			{
-				<a class="ui-footer-link" asp-page="/Privacy/Index">@Localizer["PrivacyPolicy"]</a>
-			}
-		</div>
-	</footer>
+	@await Html.PartialAsync("Shared/_Footer")
 
 	<script type="module" vite-src="~/src/frontend/main.ts"></script>
 	@if (TurnstileOptions.Enabled)

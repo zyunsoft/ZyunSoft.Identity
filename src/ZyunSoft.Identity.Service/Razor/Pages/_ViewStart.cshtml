@@ -1,3 +1,4 @@
 @{
-	Layout = "_Layout";
+	var isHtmxRequest = string.Equals(Context.Request.Headers["HX-Request"].ToString(), "true", StringComparison.OrdinalIgnoreCase);
+	Layout = isHtmxRequest ? "_HtmxLayout" : "_Layout";
 }
