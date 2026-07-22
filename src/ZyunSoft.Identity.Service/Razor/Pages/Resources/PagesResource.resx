@@ -19,6 +19,10 @@
   <data name="CurrentSessionExpiresAt" xml:space="preserve"><value>Дійсний до {0}</value></data>
   <data name="AccountCreatedAt" xml:space="preserve"><value>Обліковий запис створено</value></data>
   <data name="SignOut" xml:space="preserve"><value>Вийти</value></data>
+  <data name="ConfirmSignOutTitle" xml:space="preserve"><value>Вийти з облікового запису?</value></data>
+  <data name="ConfirmSignOutDescription" xml:space="preserve"><value>Поточну сесію буде завершено на цьому пристрої.</value></data>
+  <data name="ConfirmSignOut" xml:space="preserve"><value>Так, вийти</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Скасувати</value></data>
   <data name="ClientIpAddress" xml:space="preserve"><value>IP-адреса клієнта</value></data>
   <data name="Projects" xml:space="preserve"><value>Мої проєкти</value></data>
   <data name="Sessions" xml:space="preserve"><value>Мої сесії</value></data>

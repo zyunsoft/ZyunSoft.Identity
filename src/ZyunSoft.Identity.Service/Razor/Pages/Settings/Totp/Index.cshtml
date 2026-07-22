@@ -20,7 +20,8 @@
 
 	@if (!string.IsNullOrWhiteSpace(Model.PendingTotpSecret))
 	{
-		<form class="ui-form ui-form--roomy" method="post" asp-page-handler="Enable">
+		<form class="ui-form ui-form--roomy" method="post" asp-page-handler="Enable" hx-post="/settings/totp?handler=Enable"
+			hx-target="#page-content" hx-select="#page-content-response > *" hx-swap="innerHTML">
 			<p class="ui-context-text">@Localizer["TotpSetupDescription"]</p>
 			@if (Model.PendingTotpUri is not null)
 			{

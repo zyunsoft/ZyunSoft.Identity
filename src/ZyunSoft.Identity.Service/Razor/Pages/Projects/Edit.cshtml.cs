@@ -144,11 +144,10 @@ public sealed class EditModel(
 	/// <summary>
 	/// Перше повідомлення помилки поточної форми.
 	/// </summary>
-	public string? ErrorMessage => ModelState.TryGetValue(string.Empty, out ModelStateEntry? entry)
-		? entry.Errors
+	public string? ErrorMessage => ModelState.Values
+		.SelectMany(entry => entry.Errors)
 		.Select(error => error.ErrorMessage)
-		.FirstOrDefault(message => !string.IsNullOrWhiteSpace(message))
-		: null;
+		.FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
 
 	/// <summary>Чи потрібно після відповіді сервера повторно відкрити форму перевірки авторизації.</summary>
 	public bool IsAuthenticationTestOpen => ModelState.TryGetValue(nameof(TestProjectSecret), out ModelStateEntry? entry)

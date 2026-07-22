@@ -37,7 +37,7 @@
 	}
 
 	.ui-navigation-signout {
-		@apply relative mt-2 border-t border-white/10 pt-3 md:mt-0 md:ml-1 md:flex md:self-stretch md:items-center md:border-0 md:pl-2 md:pt-0 md:before:absolute md:before:-inset-y-1 md:before:left-0 md:before:w-px md:before:bg-white/10 md:before:content-[''];
+		@apply mt-2 border-t border-white/10 pt-3 md:mt-0 md:flex md:self-stretch md:items-center md:border-0 md:pt-0;
 	}
 
 	.ui-navigation-signout .ui-button {

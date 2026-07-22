@@ -14,4 +14,27 @@
 	.ui-tab--active::after {
 		@apply scale-x-100 opacity-100;
 	}
+
+	.ui-translation-tabs > input {
+		@apply sr-only;
+	}
+
+	.ui-translation-panel {
+		@apply hidden;
+	}
+
+	.ui-translation-tabs:has(#project-language-uk:checked) #ukrainian-translation,
+	.ui-translation-tabs:has(#project-language-en:checked) #english-translation {
+		@apply flex;
+	}
+
+	.ui-translation-tabs:has(#project-language-uk:checked) label[for="project-language-uk"],
+	.ui-translation-tabs:has(#project-language-en:checked) label[for="project-language-en"] {
+		@apply -translate-y-px border-cyan-300/50 bg-cyan-300/15 text-cyan-100 shadow-sm shadow-cyan-950/40;
+	}
+
+	.ui-translation-tabs:has(#project-language-uk:checked) label[for="project-language-uk"]::after,
+	.ui-translation-tabs:has(#project-language-en:checked) label[for="project-language-en"]::after {
+		@apply scale-x-100 opacity-100;
+	}
 }

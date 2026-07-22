@@ -42,41 +42,36 @@
 		<div class="ui-error" role="alert">@Model.ErrorMessage</div>
 	}
 
-	<form class="ui-form ui-form--roomy" method="post" asp-page-handler="Save"
-		x-data="{ language: 'uk', delivery: '@Model.AuthDeliveryType' }">
-		<div class="flex gap-2 border-b border-white/10 pb-3" role="tablist" aria-label="@Localizer["Translations"]">
-			<button class="ui-button ui-tab" type="button" role="tab" aria-controls="ukrainian-translation"
-				x-on:click="language = 'uk'" x-bind:aria-selected="language === 'uk'"
-				x-bind:class="{ 'ui-tab--active': language === 'uk' }">
-				@Localizer["Ukrainian"]
-			</button>
-			<button class="ui-button ui-tab" type="button" role="tab" aria-controls="english-translation"
-				x-on:click="language = 'en'" x-bind:aria-selected="language === 'en'"
-				x-bind:class="{ 'ui-tab--active': language === 'en' }">
-				@Localizer["English"]
-			</button>
-		</div>
+	<form class="ui-form ui-form--roomy" method="post" asp-page-handler="Save" x-data="{ delivery: '@Model.AuthDeliveryType' }">
+		<div class="ui-translation-tabs">
+			<input id="project-language-uk" type="radio" name="project-language" checked />
+			<input id="project-language-en" type="radio" name="project-language" />
+			<div class="flex gap-2 border-b border-white/10 pb-3" aria-label="@Localizer["Translations"]">
+				<label class="ui-button ui-tab" for="project-language-uk">@Localizer["Ukrainian"]</label>
+				<label class="ui-button ui-tab" for="project-language-en">@Localizer["English"]</label>
+			</div>
 
-		<div id="ukrainian-translation" class="ui-stack ui-stack--compact" role="tabpanel" x-cloak x-show="language === 'uk'">
-			<div class="ui-field">
-				<label class="ui-label" asp-for="UkrainianName">@Localizer["ProjectName"]</label>
-				<input class="ui-input" asp-for="UkrainianName" maxlength="120" required />
+			<div id="ukrainian-translation" class="ui-translation-panel ui-stack ui-stack--compact">
+				<div class="ui-field">
+					<label class="ui-label" asp-for="UkrainianName">@Localizer["ProjectName"]</label>
+					<input class="ui-input" asp-for="UkrainianName" maxlength="120" required />
+				</div>
+				<div class="ui-field">
+					<label class="ui-label" asp-for="UkrainianDescription">@Localizer["ProjectDescription"]</label>
+					<textarea class="ui-input min-h-28" asp-for="UkrainianDescription" maxlength="500"></textarea>
+				</div>
 			</div>
-			<div class="ui-field">
-				<label class="ui-label" asp-for="UkrainianDescription">@Localizer["ProjectDescription"]</label>
-				<textarea class="ui-input min-h-28" asp-for="UkrainianDescription" maxlength="500"></textarea>
-			</div>
-		</div>
 
-		<div id="english-translation" class="ui-stack ui-stack--compact" role="tabpanel" x-cloak x-show="language === 'en'">
-			<p class="ui-context-text">@Localizer["EnglishTranslationHelp"]</p>
-			<div class="ui-field">
-				<label class="ui-label" asp-for="EnglishName">@Localizer["ProjectName"]</label>
-				<input class="ui-input" asp-for="EnglishName" maxlength="120" />
-			</div>
-			<div class="ui-field">
-				<label class="ui-label" asp-for="EnglishDescription">@Localizer["ProjectDescription"]</label>
-				<textarea class="ui-input min-h-28" asp-for="EnglishDescription" maxlength="500"></textarea>
+			<div id="english-translation" class="ui-translation-panel ui-stack ui-stack--compact">
+				<p class="ui-context-text">@Localizer["EnglishTranslationHelp"]</p>
+				<div class="ui-field">
+					<label class="ui-label" asp-for="EnglishName">@Localizer["ProjectName"]</label>
+					<input class="ui-input" asp-for="EnglishName" maxlength="120" />
+				</div>
+				<div class="ui-field">
+					<label class="ui-label" asp-for="EnglishDescription">@Localizer["ProjectDescription"]</label>
+					<textarea class="ui-input min-h-28" asp-for="EnglishDescription" maxlength="500"></textarea>
+				</div>
 			</div>
 		</div>
 
@@ -141,7 +136,6 @@
 				<input class="ui-input max-w-xs" asp-for="SaveTotpCode" inputmode="numeric" autocomplete="one-time-code"
 					maxlength="6" placeholder="123456" required />
 				<p class="ui-context-text">@Localizer["TotpConfirmationDescription"]</p>
-				<span class="text-sm text-rose-200" asp-validation-for="SaveTotpCode"></span>
 			</div>
 		}
 		<div class="ui-actions"><button class="ui-button ui-button--primary" type="submit">@Localizer["Save"]</button></div>
@@ -419,7 +413,7 @@
 					x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
 					x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
 					<form class="ui-card ui-form ui-form--roomy w-full max-w-xl bg-slate-900/95" method="post"
-						asp-page-handler="StartAuthenticationTest" role="dialog" aria-modal="true" aria-labelledby="test-authentication-title"
+						asp-page-handler="StartAuthenticationTest" hx-boost="false" role="dialog" aria-modal="true" aria-labelledby="test-authentication-title"
 						x-on:click.outside="authenticationTestOpen = false">
 						<h2 id="test-authentication-title" class="ui-value">@Localizer["TestAuthentication"]</h2>
 						<p class="ui-context-text">@Localizer["TestAuthenticationSecretDescription"]</p>

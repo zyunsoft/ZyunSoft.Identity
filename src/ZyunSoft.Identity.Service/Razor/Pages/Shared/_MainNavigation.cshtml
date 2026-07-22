@@ -41,11 +41,27 @@
 			<a href="/projects" class="ui-navigation-link">@Localizer["Projects"]</a>
 		}
 	}
-	<form class="ui-navigation-signout" method="post" asp-page="/Auth/Logout" hx-boost="false">
-		<button class="ui-button lg:h-10 lg:min-h-0 lg:w-10 lg:rounded-xl lg:p-0" type="submit"
+	<div class="ui-navigation-signout" x-data="{ signOutOpen: false }">
+		<button class="ui-button lg:h-10 lg:min-h-0 lg:w-10 lg:rounded-xl lg:p-0" type="button" x-on:click="signOutOpen = true"
 			aria-label="@Localizer["SignOut"]" title="@Localizer["SignOut"]">
 			<span class="lg:hidden">@Localizer["SignOut"]</span>
 			<iconify-icon class="hidden text-[1.25rem] leading-none lg:block" icon="solar:logout-2-bold"></iconify-icon>
 		</button>
-	</form>
+		<template x-teleport="body">
+			<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+				x-show="signOutOpen" x-on:keydown.escape.window="signOutOpen = false"
+				x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+				x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+				<form class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" method="post" asp-page="/Auth/Logout"
+					hx-boost="false" role="dialog" aria-modal="true" aria-labelledby="sign-out-title" x-on:click.outside="signOutOpen = false">
+					<h2 id="sign-out-title" class="ui-value">@Localizer["ConfirmSignOutTitle"]</h2>
+					<p class="ui-context-text">@Localizer["ConfirmSignOutDescription"]</p>
+					<div class="ui-actions">
+						<button class="ui-button" type="button" x-on:click="signOutOpen = false">@Localizer["Cancel"]</button>
+						<button class="ui-button ui-button--danger" type="submit">@Localizer["ConfirmSignOut"]</button>
+					</div>
+				</form>
+			</div>
+		</template>
+	</div>
 </nav>

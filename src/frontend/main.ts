@@ -13,18 +13,23 @@ import Alpine from "alpinejs";
 
 window.Alpine = Alpine;
 
-function disableBoostForForms(root: ParentNode): void {
-	for (const form of root.querySelectorAll<HTMLFormElement>("form:not([data-hx-navigation-form])")) {
-		form.setAttribute("hx-boost", "false");
-	}
+function scrollToPageStart(): void {
+	document.documentElement.scrollTop = 0;
+	document.body.scrollTop = 0;
 }
 
-disableBoostForForms(document);
 Alpine.start();
 renderQrCodes();
 initializeAuthFlowUpdates();
 initializeSessionUpdates();
 initializeTelegramWebApp();
+
+document.addEventListener("htmx:beforeSwap", (event) => {
+	const target = (event as CustomEvent<{ target: Element }>).detail.target;
+	if (target instanceof HTMLElement) {
+		Alpine.destroyTree(target);
+	}
+});
 
 document.addEventListener("htmx:afterSwap", (event) => {
 	const target = (event as CustomEvent<{ target: Element }>).detail.target;
@@ -32,16 +37,19 @@ document.addEventListener("htmx:afterSwap", (event) => {
 		return;
 	}
 
-	disableBoostForForms(target);
 	Alpine.initTree(target);
 	renderQrCodes(target);
-	const navigation = document.getElementById("main-navigation");
-	if (navigation !== null) {
-		Alpine.initTree(navigation);
-	}
-	window.scrollTo({ top: 0, behavior: "instant" });
+});
+
+document.addEventListener("htmx:afterSettle", () => {
+	requestAnimationFrame(() => {
+		requestAnimationFrame(scrollToPageStart);
+	});
 });
 
 document.addEventListener("htmx:historyRestore", () => {
-	requestAnimationFrame(() => renderQrCodes());
+	requestAnimationFrame(() => {
+		renderQrCodes();
+		scrollToPageStart();
+	});
 });
