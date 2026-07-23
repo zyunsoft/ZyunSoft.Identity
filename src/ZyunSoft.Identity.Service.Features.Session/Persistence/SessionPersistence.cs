@@ -85,6 +85,14 @@ internal sealed class SessionPersistence(
 		);
 		""";
 
+	private const string SelectExistingActiveIdsByProjectIdSql = """
+		SELECT id
+		FROM sessions
+		WHERE project_id = @ProjectId
+			AND id = ANY(@Ids)
+			AND expires_at > @Now;
+		""";
+
 	private const string InsertSql = """
 		INSERT INTO sessions (
 			id,
@@ -197,6 +205,45 @@ internal sealed class SessionPersistence(
 				HasActiveForUserAndProjectSql,
 				new { UserId = userId.Value, ProjectId = projectId.Value, Now = DateTimeOffset.UtcNow.UtcDateTime },
 				cancellationToken: cancellationToken));
+	}
+
+	/// <inheritdoc />
+	public override async Task<IReadOnlySet<SessionId>> FindExistingActiveIdsByProjectIdAsync(
+		IReadOnlyCollection<SessionId> ids,
+		ProjectId projectId,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(ids);
+		ArgumentNullException.ThrowIfNull(projectId);
+		if (ids.Count == 0)
+		{
+			return new HashSet<SessionId>();
+		}
+
+		var parameters = new
+		{
+			Ids = ids.Select(id => id.Value).Distinct().ToArray(),
+			ProjectId = projectId.Value,
+			Now = DateTimeOffset.UtcNow.UtcDateTime
+		};
+		IEnumerable<Guid> existingIds;
+		if (transaction.Connection is { } transactionConnection)
+		{
+			existingIds = await transactionConnection.QueryAsync<Guid>(
+				new CommandDefinition(
+					SelectExistingActiveIdsByProjectIdSql,
+					parameters,
+					transaction.Transaction,
+					cancellationToken: cancellationToken));
+		}
+		else
+		{
+			await using NpgsqlConnection connection = dataSource.CreateConnection();
+			existingIds = await connection.QueryAsync<Guid>(
+				new CommandDefinition(SelectExistingActiveIdsByProjectIdSql, parameters, cancellationToken: cancellationToken));
+		}
+
+		return existingIds.Select(id => new SessionId(id)).ToHashSet();
 	}
 
 	/// <inheritdoc />

@@ -112,30 +112,37 @@
 				@if (Model.IsSessionTwoFactorAuthenticationEnabled is true)
 				{
 					<section class="ui-note ui-stack ui-stack--compact">
-						<p class="ui-label">@Localizer["ApiTestUserExistenceTitle"]</p>
-						<p class="ui-context-text">@Localizer["ApiTestUserExistenceDescription"]</p>
-						<textarea class="ui-input min-h-24" asp-for="UserExternalIds" placeholder="@Localizer["ApiTestUserExternalIdsHelp"]"></textarea>
-						<button class="ui-button self-start" type="submit" name="action" value="existence">@Localizer["ApiTestCheckUserExistence"]</button>
+						<p class="ui-label">@Localizer["ApiTestVerifyTotp"]</p>
+						<p class="ui-context-text">@Localizer["ApiTestVerifyTwoFactorDescription"]</p>
+						<input class="ui-input" asp-for="TwoFactorCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" />
+						<button class="ui-button self-start" type="submit" name="action" value="verify-two-factor">@Localizer["ApiTestVerifyTotp"]</button>
+					</section>
+				}
+
+				<section class="ui-note ui-stack ui-stack--compact">
+					<p class="ui-label">@Localizer["ApiTestUserExistenceTitle"]</p>
+					<p class="ui-context-text">@Localizer["ApiTestUserExistenceDescription"]</p>
+					<textarea class="ui-input min-h-24" asp-for="UserExternalIds" placeholder="@Localizer["ApiTestUserExternalIdsHelp"]"></textarea>
+					<button class="ui-button self-start" type="submit" name="action" value="existence">@Localizer["ApiTestCheckUserExistence"]</button>
+				</section>
+
+				@if (Model.IsSessionTwoFactorAuthenticationEnabled is true)
+				{
+					<section class="ui-note ui-stack ui-stack--compact xl:col-span-2">
+						<p class="ui-label">@Localizer["ApiTestSessionExistenceTitle"]</p>
+						<p class="ui-context-text">@Localizer["ApiTestSessionExistenceDescription"]</p>
+						<textarea class="ui-input min-h-24" asp-for="SessionIds" placeholder="@Localizer["ApiTestSessionIdsHelp"]"></textarea>
+						<button class="ui-button self-start" type="submit" name="action" value="session-existence">@Localizer["ApiTestCheckSessionExistence"]</button>
 					</section>
 				}
 				else
 				{
-					<section class="ui-note ui-stack ui-stack--compact xl:col-span-2">
-						<p class="ui-label">@Localizer["ApiTestUserExistenceTitle"]</p>
-						<p class="ui-context-text">@Localizer["ApiTestUserExistenceDescription"]</p>
-						<textarea class="ui-input min-h-24" asp-for="UserExternalIds" placeholder="@Localizer["ApiTestUserExternalIdsHelp"]"></textarea>
-						<button class="ui-button self-start" type="submit" name="action" value="existence">@Localizer["ApiTestCheckUserExistence"]</button>
+					<section class="ui-note ui-stack ui-stack--compact">
+						<p class="ui-label">@Localizer["ApiTestSessionExistenceTitle"]</p>
+						<p class="ui-context-text">@Localizer["ApiTestSessionExistenceDescription"]</p>
+						<textarea class="ui-input min-h-24" asp-for="SessionIds" placeholder="@Localizer["ApiTestSessionIdsHelp"]"></textarea>
+						<button class="ui-button self-start" type="submit" name="action" value="session-existence">@Localizer["ApiTestCheckSessionExistence"]</button>
 					</section>
-				}
-
-				@if (Model.IsSessionTwoFactorAuthenticationEnabled is true)
-				{
-				<section class="ui-note ui-stack ui-stack--compact">
-					<p class="ui-label">@Localizer["ApiTestVerifyTotp"]</p>
-					<p class="ui-context-text">@Localizer["ApiTestVerifyTwoFactorDescription"]</p>
-					<input class="ui-input" asp-for="TwoFactorCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" />
-					<button class="ui-button self-start" type="submit" name="action" value="verify-two-factor">@Localizer["ApiTestVerifyTotp"]</button>
-				</section>
 				}
 			</div>
 		</form>

@@ -64,6 +64,18 @@ public abstract class SessionRepository
 		CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Повертає ідентифікатори активних сесій, що належать указаному проєкту.
+	/// </summary>
+	/// <param name="ids">Ідентифікатори сесій для перевірки.</param>
+	/// <param name="projectId">Ідентифікатор проєкта-власника.</param>
+	/// <param name="cancellationToken">Токен скасування операції.</param>
+	/// <returns>Ідентифікатори сесій, які досі активні у проєкті.</returns>
+	public abstract Task<IReadOnlySet<SessionId>> FindExistingActiveIdsByProjectIdAsync(
+		IReadOnlyCollection<SessionId> ids,
+		ProjectId projectId,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Рахує унікальних користувачів з активними сесіями для заданих проєктів.
 	/// </summary>
 	/// <param name="projectIds">Ідентифікатори проєктів.</param>

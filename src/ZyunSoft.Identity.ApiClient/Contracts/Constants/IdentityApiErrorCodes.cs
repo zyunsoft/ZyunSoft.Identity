@@ -29,4 +29,7 @@ public static class IdentityApiErrorCodes
 
 	/// <summary>Запит авторизації має нечинні дані, для яких немає окремого коду.</summary>
 	public const string UserAuthorizationRequestInvalid = "user-authorization-request-invalid";
+
+	/// <summary>Запит пакетної перевірки сесій має нечинні дані.</summary>
+	public const string SessionExistenceRequestInvalid = "session-existence-request-invalid";
 }

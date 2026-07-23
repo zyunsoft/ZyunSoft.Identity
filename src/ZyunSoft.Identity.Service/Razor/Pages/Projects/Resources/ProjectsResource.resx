@@ -106,6 +106,14 @@
   <data name="ApiTestUserExternalIdsRequired" xml:space="preserve"><value>Вкажіть хоча б один UUID користувача</value></data>
   <data name="ApiTestUserExternalIdsLimit" xml:space="preserve"><value>За раз можна перевірити не більше 500 UUID користувачів</value></data>
   <data name="ApiTestUserExistenceResult" xml:space="preserve"><value>Існує: {0}. Не знайдено: {1}</value></data>
+  <data name="ApiTestSessionExistenceTitle" xml:space="preserve"><value>Перевірити сесії</value></data>
+  <data name="ApiTestSessionExistenceDescription" xml:space="preserve"><value>Перевірте, які локальні сесії ще активні у цьому проєкті</value></data>
+  <data name="ApiTestSessionIdsHelp" xml:space="preserve"><value>Вкажіть до 500 UUID — по одному в рядку, через кому або пробіл</value></data>
+  <data name="ApiTestCheckSessionExistence" xml:space="preserve"><value>Перевірити сесії</value></data>
+  <data name="ApiTestSessionIdsRequired" xml:space="preserve"><value>Вкажіть хоча б один UUID сесії</value></data>
+  <data name="ApiTestSessionIdsLimit" xml:space="preserve"><value>За раз можна перевірити не більше 500 UUID сесій</value></data>
+  <data name="ApiTestSessionIdsInvalid" xml:space="preserve"><value>Кожне значення має бути коректним UUID сесії</value></data>
+  <data name="ApiTestSessionExistenceResult" xml:space="preserve"><value>Активні: {0}. Не знайдено або не належать проєкту: {1}</value></data>
   <data name="ApiTestTotpCodeRequired" xml:space="preserve"><value>Вкажіть чинний шестизначний код</value></data>
   <data name="ApiTestTotpEnabled" xml:space="preserve"><value>Двоетапну автентифікацію увімкнено</value></data>
   <data name="ApiTestTotpDisabled" xml:space="preserve"><value>Двоетапну автентифікацію не ввімкнено</value></data>

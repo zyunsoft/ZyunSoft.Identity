@@ -57,6 +57,17 @@ IReadOnlySet<Guid> existingUserIds = await identityClient.FindExistingUserExtern
 IEnumerable<Guid> deletedUserIds = localUserIds.Where(id => !existingUserIds.Contains(id));
 ```
 
+## Фонова перевірка сесій
+
+`FindExistingSessionIdsAsync` повертає лише активні сесії, що належать саме
+поточному проєкту. Це дає змогу безпечно очистити локальні дані про завершені,
+прострочені або чужі сесії. За один запит можна передати до 500 UUID.
+
+```csharp
+IReadOnlySet<Guid> activeSessionIds = await identityClient.FindExistingSessionIdsAsync(localSessionIds);
+IEnumerable<Guid> expiredOrTerminatedSessionIds = localSessionIds.Where(id => !activeSessionIds.Contains(id));
+```
+
 ## QR-підтвердження авторизації
 
 Після створення auth flow закодуйте у QR значення, яке повертає

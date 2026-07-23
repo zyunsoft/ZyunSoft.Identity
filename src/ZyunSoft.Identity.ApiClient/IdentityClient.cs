@@ -14,6 +14,7 @@ namespace ZyunSoft.Identity.ApiClient;
 public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId, string projectSecret)
 {
 	private const int MaximumUserExistenceCheckSize = 500;
+	private const int MaximumSessionExistenceCheckSize = 500;
 
 	/// <summary>Створює auth flow для браузерного клієнта.</summary>
 	public async Task<AuthFlowStartDto> StartAuthFlowAsync(string clientIpAddress, CancellationToken cancellationToken = default)
@@ -201,6 +202,35 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 		return result.ExistingExternalIds.ToHashSet();
 	}
 
+	/// <summary>
+	/// Повертає ідентифікатори активних сесій, які належать поточному проєкту.
+	/// Використовуйте результат для очищення локальних даних про завершені або прострочені сесії.
+	/// </summary>
+	/// <param name="sessionIds">Ідентифікатори сесій для перевірки; за один запит — до 500 значень.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Ідентифікатори активних сесій поточного проєкта.</returns>
+	public async Task<IReadOnlySet<Guid>> FindExistingSessionIdsAsync(
+		IReadOnlyCollection<Guid> sessionIds,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(sessionIds);
+		Guid[] uniqueSessionIds = [.. sessionIds.Distinct()];
+		if (uniqueSessionIds.Length > MaximumSessionExistenceCheckSize)
+		{
+			throw new ArgumentOutOfRangeException(
+				nameof(sessionIds),
+				$"At most {MaximumSessionExistenceCheckSize} session IDs can be checked at once.");
+		}
+
+		using HttpRequestMessage request = CreateRequest(HttpMethod.Post, "api/sessions/existence");
+		request.Content = JsonContent.Create(new SessionExistenceRequestDto(uniqueSessionIds));
+		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+		await EnsureSessionExistenceSuccessAsync(response, cancellationToken);
+		SessionExistenceDto result = await response.Content.ReadFromJsonAsync<SessionExistenceDto>(cancellationToken)
+			?? throw new InvalidOperationException("Identity returned an empty session existence response.");
+		return result.ExistingSessionIds.ToHashSet();
+	}
+
 	/// <summary>Формує URL першого відкриття flow у браузері.</summary>
 	public Uri CreateAuthFlowUri(AuthFlowStartDto flow)
 	{
@@ -316,6 +346,29 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 		if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
 		{
 			throw new UserAuthorizationRequestInvalidException();
+		}
+
+		EnsureProjectSuccess(response);
+	}
+
+	private static async Task EnsureSessionExistenceSuccessAsync(
+		HttpResponseMessage response,
+		CancellationToken cancellationToken)
+	{
+		ArgumentNullException.ThrowIfNull(response);
+		if (response.IsSuccessStatusCode)
+		{
+			return;
+		}
+
+		if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+		{
+			throw new ProjectAuthenticationFailedException();
+		}
+
+		if (await ReadErrorCodeAsync(response, cancellationToken) == IdentityApiErrorCodes.SessionExistenceRequestInvalid)
+		{
+			throw new SessionExistenceRequestInvalidException();
 		}
 
 		EnsureProjectSuccess(response);

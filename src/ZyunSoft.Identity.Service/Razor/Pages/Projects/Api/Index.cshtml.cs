@@ -81,6 +81,10 @@ public sealed class IndexModel(
 	[BindProperty]
 	public string? UserExternalIds { get; set; }
 
+	/// <summary>Список UUID сесій поточного проєкта для перевірки існування.</summary>
+	[BindProperty]
+	public string? SessionIds { get; set; }
+
 	/// <summary>Ім’я користувача для адресного запиту авторизації.</summary>
 	[BindProperty]
 	public string? Nickname { get; set; }
@@ -238,6 +242,23 @@ public sealed class IndexModel(
 					IReadOnlySet<Guid> existingExternalIds = await client.FindExistingUserExternalIdsAsync(externalIds, cancellationToken);
 					SetApiTestResult(localizer["ApiTestUserExistenceResult", existingExternalIds.Count, externalIds.Length - existingExternalIds.Count]);
 					break;
+				case "session-existence":
+					if (string.IsNullOrWhiteSpace(SessionIds))
+					{
+						SetApiTestResult(localizer["ApiTestSessionIdsRequired"], true);
+						return Page();
+					}
+
+					if (SplitUserExternalIds(SessionIds).Length > 500)
+					{
+						SetApiTestResult(localizer["ApiTestSessionIdsLimit"], true);
+						return Page();
+					}
+
+					Guid[] sessionIds = ParseUserExternalIds(SessionIds);
+					IReadOnlySet<Guid> existingSessionIds = await client.FindExistingSessionIdsAsync(sessionIds, cancellationToken);
+					SetApiTestResult(localizer["ApiTestSessionExistenceResult", existingSessionIds.Count, sessionIds.Length - existingSessionIds.Count]);
+					break;
 				case "user-request":
 					if (string.IsNullOrWhiteSpace(Nickname))
 					{
@@ -265,6 +286,10 @@ public sealed class IndexModel(
 		catch (SessionUnavailableException)
 		{
 			SetApiTestResult(localizer["ApiTestSessionUnavailable"], true);
+		}
+		catch (SessionExistenceRequestInvalidException)
+		{
+			SetApiTestResult(localizer["ApiTestSessionIdsInvalid"], true);
 		}
 		catch (ProjectAuthenticationFailedException)
 		{
@@ -319,6 +344,7 @@ public sealed class IndexModel(
 			SetApiTestResult(action switch
 			{
 				"existence" => localizer["ApiTestUserExternalIdsInvalid"],
+				"session-existence" => localizer["ApiTestSessionIdsInvalid"],
 				"provider" => localizer["ApiTestProviderIdRequired"],
 				"verify-two-factor" => localizer["ApiTestTotpCodeRequired"],
 				"user-request" => localizer["ApiTestUserRequestNicknameRequired"],
