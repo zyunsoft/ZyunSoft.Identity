@@ -14,15 +14,6 @@
 <nav id="main-navigation" class="ui-topbar-navigation"
 	hx-boost="@(!isAuthPage ? "true" : "false")" hx-target="#page-content" hx-select="#page-content-response > *" hx-swap="innerHTML show:window:top" hx-push-url="true"
 	hx-swap-oob="@(isHtmxRequest ? "true" : null)">
-	@if (isSettingsPage)
-	{
-		<span class="ui-navigation-current" aria-current="page">@Localizer["Settings"]</span>
-	}
-	else
-	{
-		<a href="/settings" class="ui-navigation-link" hx-get="/settings" hx-target="#page-content"
-			hx-select="#page-content-response > *" hx-swap="innerHTML show:window:top" hx-push-url="true">@Localizer["Settings"]</a>
-	}
 	@if (isSessionsPage)
 	{
 		<span class="ui-navigation-current" aria-current="page">@Localizer["Sessions"]</span>
@@ -52,6 +43,15 @@
 			<a href="/projects" class="ui-navigation-link" hx-get="/projects" hx-target="#page-content"
 				hx-select="#page-content-response > *" hx-swap="innerHTML show:window:top" hx-push-url="true">@Localizer["Projects"]</a>
 		}
+	}
+	@if (isSettingsPage)
+	{
+		<span class="ui-navigation-current" aria-current="page">@Localizer["Settings"]</span>
+	}
+	else
+	{
+		<a href="/settings" class="ui-navigation-link" hx-get="/settings" hx-target="#page-content"
+			hx-select="#page-content-response > *" hx-swap="innerHTML show:window:top" hx-push-url="true">@Localizer["Settings"]</a>
 	}
 	<div class="ui-navigation-signout" x-data="{ signOutOpen: false }">
 		<button class="ui-button lg:h-10 lg:min-h-0 lg:w-10 lg:rounded-xl lg:p-0" type="button" x-on:click="signOutOpen = true"
