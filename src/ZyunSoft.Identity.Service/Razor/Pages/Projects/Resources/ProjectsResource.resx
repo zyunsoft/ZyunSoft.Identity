@@ -123,7 +123,7 @@
   <data name="ApiTestLogoutSucceeded" xml:space="preserve"><value>Сесію завершено. Повторна перевірка підтвердила, що вона більше не активна</value></data>
   <data name="ApiTestLogoutVerificationFailed" xml:space="preserve"><value>Сесія залишилася активною після завершення</value></data>
   <data name="Project" xml:space="preserve"><value>Проєкт</value></data>
-  <data name="ApiTestProjectDescription" xml:space="preserve"><value>Створюйте запит авторизації та перевіряйте наявність користувачів</value></data>
+  <data name="ApiTestProjectDescription" xml:space="preserve"><value>Створіть запит авторизації, щоб отримати тестову сесію проєкту</value></data>
   <data name="ApiTestFindUserDescription" xml:space="preserve"><value>Знайдіть користувача за ідентифікатором його способу входу</value></data>
   <data name="ProjectCredentials" xml:space="preserve"><value>Credentials проєкта</value></data>
   <data name="ApiTestProjectCredentialsDescription" xml:space="preserve"><value>Ці дані потрібні для кожного запиту API цього проєкта</value></data>
