@@ -33,9 +33,15 @@ public sealed class ProjectAuthenticationTestContext(
 	internal void Set(AuthFlowAggregate flow)
 	{
 		ArgumentNullException.ThrowIfNull(flow);
+		Set(flow.Id.Value, flow.ProjectId);
+	}
+
+	internal void Set(Guid flowId, ProjectId projectId)
+	{
+		ArgumentNullException.ThrowIfNull(projectId);
 		HttpContext context = httpContextAccessor.HttpContext
 			?? throw new InvalidOperationException("HTTP context is not available.");
-		var value = protector.Protect($"{flow.Id.Value:D}.{flow.ProjectId.Value}");
+		var value = protector.Protect($"{flowId:D}.{projectId.Value}");
 		context.Response.Cookies.Append(CookieName, value, Options());
 	}
 

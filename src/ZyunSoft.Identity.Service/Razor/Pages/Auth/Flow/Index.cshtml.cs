@@ -7,7 +7,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 
+using ZyunSoft.Identity.ApiClient;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
+using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
+using ZyunSoft.Identity.ApiClient.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
@@ -28,6 +31,7 @@ using ZyunSoft.Identity.Service.Razor.Mapping;
 using ZyunSoft.Identity.Service.Razor.Pages.Auth.Resources;
 using ZyunSoft.Identity.Service.Razor.Services.AuthFlow;
 using ZyunSoft.Identity.Service.Razor.Services.ExternalAuthentication;
+using ZyunSoft.Identity.Service.Razor.Services.ProjectApiTest;
 using ZyunSoft.Identity.Service.Razor.Services.ProjectAuthenticationTest;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
@@ -52,7 +56,6 @@ public sealed class IndexModel(
 	ContinueAuthenticatedAuthFlowWorkflow continueAuthenticatedAuthFlowWorkflow,
 	GetAuthFlowConfirmationStatusWorkflow getAuthFlowConfirmationStatusWorkflow,
 	ConfirmIdentityAuthenticationWorkflow confirmIdentityAuthenticationWorkflow,
-	ConfirmAuthenticationWorkflow confirmAuthenticationWorkflow,
 	EnqueueProjectAuthenticationDeliveryWorkflow enqueueProjectAuthenticationDeliveryWorkflow,
 	AuthFlowDeliveryRepository authFlowDeliveryRepository,
 	CancelAuthFlowWorkflow cancelAuthFlowWorkflow,
@@ -66,6 +69,7 @@ public sealed class IndexModel(
 	UserTotpAuthentication userTotpAuthentication,
 	TelegramBotOptions telegramBotOptions,
 	ProjectAuthenticationTestContext projectAuthenticationTestContext,
+	ProjectApiTestClientFactory projectApiTestClientFactory,
 	IAuthenticationService authenticationService,
 	TurnstileVerificationService turnstileVerificationService,
 	IStringLocalizer<AuthResource> localizer) : PageModel
@@ -427,23 +431,21 @@ public sealed class IndexModel(
 				return NotFound();
 			}
 
-			Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
-			ConfirmAuthenticationResult result = await confirmAuthenticationWorkflow.ExecuteAsync(
-				flow.Id,
-				project.Id,
-				cancellationToken);
 			if (!projectAuthenticationTestContext.TryGetProjectSecret(flow.ProjectId, out var projectSecret))
 			{
 				return BadRequest();
 			}
 
-			projectAuthenticationTestContext.SetCredentials(flow.ProjectId, result.SessionId.Value, projectSecret, result.Secret);
+			Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
+			IdentityClient client = projectApiTestClientFactory.Create(project.Data.ExternalId.Value, projectSecret);
+			SessionCredentialsDto result = await client.ConfirmAuthFlowAsync(flow.Id.Value, cancellationToken);
+			projectAuthenticationTestContext.SetCredentials(flow.ProjectId, result.Id, projectSecret, result.Secret);
 			TempData["project-authentication-test-project-id"] = flow.ProjectId.Value.ToString(CultureInfo.InvariantCulture);
-			TempData["project-authentication-test-session-id"] = result.SessionId.Value.ToString("D");
+			TempData["project-authentication-test-session-id"] = result.Id.ToString("D");
 			TempData["project-authentication-test-session-secret"] = result.Secret;
 			TempData["project-authentication-test-project-secret"] = projectSecret;
 			projectAuthenticationTestContext.Clear();
-			return RedirectToPage("/Projects/Api", new { id = flow.ProjectId.Value });
+			return RedirectToPage("/Projects/Api", new { id = flow.ProjectId.Value, sessionSource = "test" });
 		}
 		catch (AuthFlowNotFoundException)
 		{
@@ -456,6 +458,18 @@ public sealed class IndexModel(
 		catch (AuthFlowInvalidTransitionException)
 		{
 			return BadRequest();
+		}
+		catch (AuthFlowUnavailableException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowConfirmationUnavailableException)
+		{
+			return StatusCode(StatusCodes.Status409Conflict);
+		}
+		catch (ProjectAuthenticationFailedException)
+		{
+			return Unauthorized();
 		}
 	}
 

@@ -69,6 +69,9 @@
   <data name="ApiTestCredentialsTitle" xml:space="preserve"><value>Дані для перевірки API</value></data>
   <data name="ApiTestCredentialsDescription" xml:space="preserve"><value>Вкажіть секрет проєкта та credentials сесії для перевірки API-методів</value></data>
   <data name="ApiTestCredentialsSave" xml:space="preserve"><value>Готово</value></data>
+  <data name="ApiTestSaveSessionCredentials" xml:space="preserve"><value>Завантажити дані сесії</value></data>
+  <data name="ApiTestUseTestSession" xml:space="preserve"><value>Використати тестову сесію</value></data>
+  <data name="ApiTestUseManualSession" xml:space="preserve"><value>Ввести сесію вручну</value></data>
   <data name="ApiTestSessionTitle" xml:space="preserve"><value>Перевірити сесію</value></data>
   <data name="ApiTestSessionReceived" xml:space="preserve"><value>Тестову сесію отримано</value></data>
   <data name="ApiTestSessionReceivedDescription" xml:space="preserve"><value>Збережіть ці дані. Вони потрібні для перевірки API-методів сесії</value></data>
@@ -107,6 +110,7 @@
   <data name="ApiTestTotpEnabled" xml:space="preserve"><value>Двоетапну автентифікацію увімкнено</value></data>
   <data name="ApiTestTotpDisabled" xml:space="preserve"><value>Двоетапну автентифікацію не ввімкнено</value></data>
   <data name="ApiTestTotpVerified" xml:space="preserve"><value>Код успішно підтверджено</value></data>
+  <data name="ApiTestSessionOwner" xml:space="preserve"><value>Користувач сесії: {0}</value></data>
   <data name="ApiTestUserFound" xml:space="preserve"><value>Користувача знайдено</value></data>
   <data name="ApiTestUserNotFound" xml:space="preserve"><value>Користувача не знайдено або він не має активної сесії у цьому проєкті</value></data>
   <data name="ApiTestRequestFailed" xml:space="preserve"><value>Запит не виконано (HTTP {0}). Перевірте credentials сесії та секрет проєкта</value></data>

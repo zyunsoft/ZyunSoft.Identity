@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,6 @@ using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.User;
 using ZyunSoft.Identity.ApiClient.Exceptions;
-using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Project.Exceptions;
 using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
@@ -19,14 +19,12 @@ using ZyunSoft.Identity.Service.Razor.Constants;
 using ZyunSoft.Identity.Service.Razor.Mapping;
 using ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
 using ZyunSoft.Identity.Service.Razor.Pages.Projects.Resources;
-using ZyunSoft.Identity.Service.Razor.Services.AuthFlow;
 using ZyunSoft.Identity.Service.Razor.Services.ClientIpAddress;
 using ZyunSoft.Identity.Service.Razor.Services.ProjectApiTest;
 using ZyunSoft.Identity.Service.Razor.Services.ProjectAuthenticationTest;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
-using ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 using ZyunSoft.Identity.Service.Workflows.ProjectManagement;
 
 namespace ZyunSoft.Identity.Service.Razor.Pages.Projects;
@@ -35,9 +33,7 @@ namespace ZyunSoft.Identity.Service.Razor.Pages.Projects;
 [Authorize(AuthenticationSchemes = AuthenticationDefaults.Scheme, Policy = AuthorizationPolicies.ManageProjects)]
 public sealed class ApiModel(
 	ProjectManagementWorkflow projectManagementWorkflow,
-	StartAuthenticationWorkflow startAuthenticationWorkflow,
 	ClientIpAddressService clientIpAddressService,
-	AuthFlowBrowserContext authFlowBrowserContext,
 	ProjectAuthenticationTestContext projectAuthenticationTestContext,
 	ProjectApiTestClientFactory projectApiTestClientFactory,
 	CurrentLanguageContext currentLanguageContext,
@@ -46,6 +42,10 @@ public sealed class ApiModel(
 	/// <summary>Внутрішній ідентифікатор проєкта з маршруту.</summary>
 	[BindProperty(SupportsGet = true)]
 	public long Id { get; set; }
+
+	/// <summary>Джерело credentials сесії для API-перевірок.</summary>
+	[BindProperty(SupportsGet = true)]
+	public string SessionSource { get; set; } = ManualSessionSource;
 
 	/// <summary>Проєкт, для якого виконується перевірка.</summary>
 	public Project? Project { get; private set; }
@@ -91,6 +91,21 @@ public sealed class ApiModel(
 	/// <summary>Позначає, що результат API-перевірки є помилкою.</summary>
 	public bool IsApiTestError { get; private set; }
 
+	/// <summary>Визначає, чи має проєкт збережену тестову сесію.</summary>
+	public bool HasTestSession { get; private set; }
+
+	/// <summary>Визначає, чи обрано збережену тестову сесію.</summary>
+	public bool IsUsingTestSession => string.Equals(SessionSource, TestSessionSource, StringComparison.Ordinal);
+
+	/// <summary>Користувач, якому належить вказана сесія.</summary>
+	public UserDto? SessionUser { get; private set; }
+
+	/// <summary>Визначає, чи увімкнено двоетапну перевірку для сесії.</summary>
+	public bool? IsSessionTwoFactorAuthenticationEnabled { get; private set; }
+
+	/// <summary>Помилка автоматичної перевірки credentials сесії.</summary>
+	public string? SessionInspectionError { get; private set; }
+
 	/// <summary>Відображає сторінку перевірки API.</summary>
 	public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
 	{
@@ -108,24 +123,39 @@ public sealed class ApiModel(
 			}
 			Project project = Project ?? throw new InvalidOperationException("Проєкт не завантажено.");
 
+			ApplyTestSessionCredentials(project);
 			if (string.IsNullOrWhiteSpace(ProjectSecret)
 				|| !project.Data.SecretHash.Matches(SecretHasher.Hash(ProjectSecret)))
 			{
 				throw new ProjectSecretInvalidException();
 			}
 
-			AuthFlow flow = await startAuthenticationWorkflow.ExecuteAsync(
-				project.Data.ExternalId,
-				clientIpAddressService.GetCurrentIpAddress(),
-				cancellationToken: cancellationToken);
-			authFlowBrowserContext.Set(flow);
-			projectAuthenticationTestContext.Set(flow);
+			IdentityClient client = projectApiTestClientFactory.Create(project.Data.ExternalId.Value, ProjectSecret);
+			AuthFlowStartDto flow = await client.StartAuthFlowAsync(
+				clientIpAddressService.GetCurrentIpAddress().ToString(),
+				cancellationToken);
+			projectAuthenticationTestContext.Set(flow.FlowId, project.Id);
 			projectAuthenticationTestContext.SetProjectSecret(project.Id, ProjectSecret);
-			return RedirectToPage("/Auth/Flow/Index", new { flowId = flow.Id.Value });
+			return Redirect(client.CreateAuthFlowUri(flow).AbsoluteUri);
 		}
 		catch (DomainException exception)
 		{
 			ModelState.AddModelError(string.Empty, ProjectErrorMessageMapper.Map(exception, localizer));
+			return Page();
+		}
+		catch (ProjectAuthenticationFailedException)
+		{
+			ModelState.AddModelError(string.Empty, localizer["ApiTestProjectAuthenticationFailed"]);
+			return Page();
+		}
+		catch (IdentityApiException exception)
+		{
+			ModelState.AddModelError(string.Empty, localizer["ApiTestRequestFailed", (int)(exception.StatusCode ?? HttpStatusCode.InternalServerError)]);
+			return Page();
+		}
+		catch (HttpRequestException)
+		{
+			ModelState.AddModelError(string.Empty, localizer["ApiTestRequestFailed", StatusCodes.Status502BadGateway]);
 			return Page();
 		}
 	}
@@ -158,7 +188,7 @@ public sealed class ApiModel(
 			ClearTestSessionTempData();
 		}
 
-		return RedirectToPage(new { id = Id });
+		return RedirectToPage(new { id = Id, sessionSource = ManualSessionSource });
 	}
 
 	/// <summary>Виконує вибраний API-метод з указаними вручну даними проєкта та сесії.</summary>
@@ -172,6 +202,7 @@ public sealed class ApiModel(
 			}
 
 			Project project = Project ?? throw new InvalidOperationException("Проєкт не завантажено.");
+			ApplyTestSessionCredentials(project);
 			if (string.IsNullOrWhiteSpace(ProjectSecret))
 			{
 				SetApiTestResult(localizer["ApiTestProjectSecretRequired"], true);
@@ -180,7 +211,7 @@ public sealed class ApiModel(
 
 			IdentityClient client = projectApiTestClientFactory.Create(project.Data.ExternalId.Value, ProjectSecret);
 			SessionCredentialsDto? session = CreateSessionCredentials(SessionId, SessionSecret);
-			if (action is "two-factor" or "verify-two-factor" or "user" or "logout" && session is null)
+			if (action is "save-session" or "verify-two-factor" or "logout" && session is null)
 			{
 				SetApiTestResult(localizer["ApiTestSessionCredentialsRequired"], true);
 				return Page();
@@ -188,10 +219,9 @@ public sealed class ApiModel(
 
 			switch (action)
 			{
-				case "two-factor":
-					SetApiTestResult(await client.IsSessionTwoFactorAuthenticationEnabledAsync(session!, cancellationToken)
-						? localizer["ApiTestTotpEnabled"] : localizer["ApiTestTotpDisabled"]);
-					break;
+				case "save-session":
+					projectAuthenticationTestContext.SetCredentials(project.Id, session!.Id, ProjectSecret, SessionSecret!);
+					return RedirectToPage(new { id = Id, sessionSource = TestSessionSource });
 				case "verify-two-factor":
 					if (string.IsNullOrWhiteSpace(TwoFactorCode))
 					{
@@ -201,10 +231,6 @@ public sealed class ApiModel(
 
 					await client.VerifySessionTwoFactorAuthenticationAsync(session!, TwoFactorCode, cancellationToken);
 					SetApiTestResult(localizer["ApiTestTotpVerified"]);
-					break;
-				case "user":
-					UserDto sessionUser = await client.GetUserBySessionAsync(session!, cancellationToken);
-					SetApiTestResult(localizer["ApiTestUserFound", sessionUser.Nickname]);
 					break;
 				case "logout":
 					await client.LogoutAsync(session!, cancellationToken);
@@ -355,12 +381,13 @@ public sealed class ApiModel(
 			&& projectAuthenticationTestContext.TryGetCredentials(Project.Id, out TestSessionCredentials? credentials)
 			&& credentials is not null)
 		{
-			if (string.IsNullOrWhiteSpace(SessionId))
+			HasTestSession = true;
+			if (IsUsingTestSession && string.IsNullOrWhiteSpace(SessionId))
 			{
 				SessionId = credentials.SessionId;
 			}
 
-			if (string.IsNullOrWhiteSpace(SessionSecret))
+			if (IsUsingTestSession && string.IsNullOrWhiteSpace(SessionSecret))
 			{
 				SessionSecret = credentials.SessionSecret;
 			}
@@ -390,9 +417,85 @@ public sealed class ApiModel(
 			{
 				ProjectSecret = projectSecret;
 			}
+
+			HasTestSession = true;
+			if (IsUsingTestSession)
+			{
+				SessionId = sessionId;
+				SessionSecret = sessionSecret;
+			}
+		}
+
+		if (Project is not null)
+		{
+			await RefreshSessionStateAsync(Project, cancellationToken);
 		}
 
 		return Project is not null;
+	}
+
+	private void ApplyTestSessionCredentials(Project project)
+	{
+		if (!IsUsingTestSession
+			|| !projectAuthenticationTestContext.TryGetCredentials(project.Id, out TestSessionCredentials? credentials)
+			|| credentials is null)
+		{
+			return;
+		}
+
+		ProjectSecret = credentials.ProjectSecret;
+		SessionId = credentials.SessionId;
+		SessionSecret = credentials.SessionSecret;
+	}
+
+	private async Task RefreshSessionStateAsync(Project project, CancellationToken cancellationToken)
+	{
+		if (string.IsNullOrWhiteSpace(ProjectSecret))
+		{
+			return;
+		}
+
+		SessionCredentialsDto? session;
+		try
+		{
+			session = CreateSessionCredentials(SessionId, SessionSecret);
+		}
+		catch (ArgumentException)
+		{
+			SessionInspectionError = localizer["ApiTestSessionCredentialsRequired"];
+			return;
+		}
+
+		if (session is null)
+		{
+			return;
+		}
+
+		try
+		{
+			IdentityClient client = projectApiTestClientFactory.Create(project.Data.ExternalId.Value, ProjectSecret);
+			Task<UserDto> userTask = client.GetUserBySessionAsync(session, cancellationToken);
+			Task<bool> twoFactorTask = client.IsSessionTwoFactorAuthenticationEnabledAsync(session, cancellationToken);
+			await Task.WhenAll(userTask, twoFactorTask);
+			SessionUser = await userTask;
+			IsSessionTwoFactorAuthenticationEnabled = await twoFactorTask;
+		}
+		catch (SessionUnavailableException)
+		{
+			SessionInspectionError = localizer["ApiTestSessionUnavailable"];
+		}
+		catch (ProjectAuthenticationFailedException)
+		{
+			SessionInspectionError = localizer["ApiTestProjectAuthenticationFailed"];
+		}
+		catch (IdentityApiException exception)
+		{
+			SessionInspectionError = localizer["ApiTestRequestFailed", (int?)exception.StatusCode ?? StatusCodes.Status502BadGateway];
+		}
+		catch (HttpRequestException)
+		{
+			SessionInspectionError = localizer["ApiTestRequestFailed", StatusCodes.Status502BadGateway];
+		}
 	}
 
 	private static SessionCredentialsDto? CreateSessionCredentials(string? sessionId, string? sessionSecret)
@@ -448,4 +551,7 @@ public sealed class ApiModel(
 		_ = TempData.Remove("project-authentication-test-session-secret");
 		_ = TempData.Remove("project-authentication-test-project-secret");
 	}
+
+	private const string ManualSessionSource = "manual";
+	private const string TestSessionSource = "test";
 }

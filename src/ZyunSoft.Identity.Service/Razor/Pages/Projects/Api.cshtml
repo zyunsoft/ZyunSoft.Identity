@@ -20,30 +20,9 @@
 
 	@if (Model.Project is not null)
 	{
-		@if (Model.SessionId is not null && Model.SessionSecret is not null)
-		{
-			<section class="ui-success ui-stack ui-stack--compact" role="status">
-				<p class="ui-label">@Localizer["ApiTestSessionReceived"]</p>
-				<p class="ui-context-text">@Localizer["ApiTestSessionReceivedDescription"]</p>
-				<div class="grid gap-4 lg:grid-cols-2">
-					<div class="ui-field">
-						<label class="ui-label">@Localizer["ApiTestSessionId"]</label>
-						<input class="ui-input" value="@Model.SessionId" readonly />
-					</div>
-					<div class="ui-field">
-						<label class="ui-label">@Localizer["ApiTestSessionSecret"]</label>
-						<input class="ui-input" value="@Model.SessionSecret" readonly />
-					</div>
-				</div>
-				<form method="post" asp-page-handler="ClearTestSession" hx-boost="false">
-					<input asp-for="Id" type="hidden" />
-					<button class="ui-button ui-button--danger self-start" type="submit">@Localizer["ApiTestClearSession"]</button>
-				</form>
-			</section>
-		}
-
 		<form class="ui-form ui-form--roomy" method="post" asp-page-handler="ExecuteApiTest" hx-boost="false">
 				<input asp-for="Id" type="hidden" />
+				<input asp-for="SessionSource" type="hidden" />
 			<div asp-validation-summary="ModelOnly" class="ui-error"></div>
 			@if (Model.ApiTestMessage is not null)
 			{
@@ -60,6 +39,19 @@
 			<section class="ui-note ui-stack ui-stack--compact">
 				<p class="ui-label">@Localizer["ApiTestConfigurationTitle"]</p>
 				<p class="ui-context-text">@Localizer["ApiTestConfigurationDescription"]</p>
+				@if (Model.HasTestSession)
+				{
+					<div class="flex flex-wrap gap-3">
+						<a class="ui-button @(Model.IsUsingTestSession ? "ui-button--primary" : string.Empty)" asp-route-id="@Model.Id" asp-route-sessionSource="test">@Localizer["ApiTestUseTestSession"]</a>
+						<a class="ui-button @(!Model.IsUsingTestSession ? "ui-button--primary" : string.Empty)" asp-route-id="@Model.Id" asp-route-sessionSource="manual">@Localizer["ApiTestUseManualSession"]</a>
+						@if (Model.IsUsingTestSession)
+						{
+							<button class="ui-button ui-button--danger" type="submit" formaction="@Url.Page(null, null, new { handler = "ClearTestSession", id = Model.Id }, null)" formmethod="post">@Localizer["ApiTestClearSession"]</button>
+						}
+					</div>
+				}
+				@if (!Model.IsUsingTestSession)
+				{
 				<div class="grid gap-4 lg:grid-cols-2">
 					<div class="ui-field">
 						<label class="ui-label" asp-for="Id">@Localizer["ExternalId"]</label>
@@ -78,13 +70,29 @@
 						<input id="session-secret" class="ui-input" name="SessionSecret" value="@Model.SessionSecret" type="password" autocomplete="off" placeholder="@Localizer["ApiTestSessionSecretPlaceholder"]" />
 					</div>
 				</div>
+				<button class="ui-button self-start" type="submit" name="action" value="save-session">@Localizer["ApiTestSaveSessionCredentials"]</button>
+				}
 			</section>
+			@if (Model.SessionInspectionError is not null)
+			{
+				<p class="ui-error" role="status">@Model.SessionInspectionError</p>
+			}
+			else if (Model.SessionUser is not null && Model.IsSessionTwoFactorAuthenticationEnabled is not null)
+			{
+				<section class="ui-success ui-stack ui-stack--compact" role="status">
+					<p>@Localizer["ApiTestSessionOwner", Model.SessionUser.Nickname]</p>
+					<p>@(Model.IsSessionTwoFactorAuthenticationEnabled.Value ? Localizer["ApiTestTotpEnabled"] : Localizer["ApiTestTotpDisabled"])</p>
+				</section>
+			}
 
-			<section class="ui-note ui-stack ui-stack--compact">
-				<p class="ui-label">@Localizer["StartAuthenticationTest"]</p>
-				<p class="ui-context-text">@Localizer["ApiTestProjectDescription"]</p>
-				<button class="ui-button ui-button--primary self-start" type="submit" asp-page-handler="StartAuthentication">@Localizer["StartAuthenticationTest"]</button>
-			</section>
+			@if (Model.SessionUser is null)
+			{
+				<section class="ui-note ui-stack ui-stack--compact">
+					<p class="ui-label">@Localizer["StartAuthenticationTest"]</p>
+					<p class="ui-context-text">@Localizer["ApiTestProjectDescription"]</p>
+					<button class="ui-button ui-button--primary self-start" type="submit" asp-page-handler="StartAuthentication">@Localizer["StartAuthenticationTest"]</button>
+				</section>
+			}
 
 			<div class="grid gap-5 xl:grid-cols-2">
 				<section class="ui-note ui-stack ui-stack--compact">
@@ -111,22 +119,15 @@
 					<button class="ui-button self-start" type="submit" name="action" value="user-request">@Localizer["ApiTestUserRequestCreate"]</button>
 				</section>
 
-				<section class="ui-note ui-stack ui-stack--compact">
-					<p class="ui-label">@Localizer["ApiTestSessionTitle"]</p>
-					<p class="ui-context-text">@Localizer["ApiTestSessionDescription"]</p>
-					<div class="flex flex-wrap gap-3">
-						<button class="ui-button" type="submit" name="action" value="two-factor">@Localizer["ApiTestCheckTwoFactor"]</button>
-						<button class="ui-button" type="submit" name="action" value="user">@Localizer["ApiTestGetUserBySession"]</button>
-						<button class="ui-button ui-button--danger" type="submit" name="action" value="logout">@Localizer["ApiTestLogout"]</button>
-					</div>
-				</section>
-
+				@if (Model.IsSessionTwoFactorAuthenticationEnabled is true)
+				{
 				<section class="ui-note ui-stack ui-stack--compact">
 					<p class="ui-label">@Localizer["ApiTestVerifyTotp"]</p>
 					<p class="ui-context-text">@Localizer["ApiTestVerifyTwoFactorDescription"]</p>
 					<input class="ui-input" asp-for="TwoFactorCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" />
 					<button class="ui-button self-start" type="submit" name="action" value="verify-two-factor">@Localizer["ApiTestVerifyTotp"]</button>
 				</section>
+				}
 			</div>
 		</form>
 	}
