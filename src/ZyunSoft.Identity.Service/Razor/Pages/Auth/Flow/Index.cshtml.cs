@@ -445,7 +445,7 @@ public sealed class IndexModel(
 			TempData["project-authentication-test-session-secret"] = result.Secret;
 			TempData["project-authentication-test-project-secret"] = projectSecret;
 			projectAuthenticationTestContext.Clear();
-			return RedirectToPage("/Projects/Api", new { id = flow.ProjectId.Value, sessionSource = "test" });
+			return RedirectToPage("/Projects/Api/Index", new { id = flow.ProjectId.Value, sessionSource = "test" });
 		}
 		catch (AuthFlowNotFoundException)
 		{

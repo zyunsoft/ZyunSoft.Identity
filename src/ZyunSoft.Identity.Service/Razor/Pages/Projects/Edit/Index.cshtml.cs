@@ -27,13 +27,13 @@ using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.Workflows.ProjectManagement;
 
-namespace ZyunSoft.Identity.Service.Razor.Pages.Projects;
+namespace ZyunSoft.Identity.Service.Razor.Pages.Projects.Edit;
 
 /// <summary>
 /// Редагує власний проєкт користувача.
 /// </summary>
 [Authorize(AuthenticationSchemes = AuthenticationDefaults.Scheme, Policy = AuthorizationPolicies.ManageProjects)]
-public sealed class EditModel(
+public sealed class IndexModel(
 	ProjectManagementWorkflow projectManagementWorkflow,
 	UserTotpAuthentication userTotpAuthentication,
 	IStringLocalizer<ProjectsResource> localizer,

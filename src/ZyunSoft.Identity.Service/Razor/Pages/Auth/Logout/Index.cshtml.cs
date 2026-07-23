@@ -6,13 +6,13 @@ using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.Session.Logout;
 using ZyunSoft.Identity.Service.Razor.Constants;
 
-namespace ZyunSoft.Identity.Service.Razor.Pages.Auth;
+namespace ZyunSoft.Identity.Service.Razor.Pages.Auth.Logout;
 
 /// <summary>
 /// Завершує поточну сесію користувача.
 /// </summary>
 [Authorize(AuthenticationSchemes = AuthenticationDefaults.Scheme)]
-public sealed class LogoutModel(LogoutSession logoutSession) : PageModel
+public sealed class IndexModel(LogoutSession logoutSession) : PageModel
 {
 	/// <summary>Не дозволяє виконувати logout через GET-запит.</summary>
 	/// <returns>Перенаправлення на сторінку авторизації.</returns>

@@ -51,13 +51,13 @@
 					}
 					<p class="ui-context-text">@Localizer["ActiveUsers", project.ActiveUserCount]</p>
 				</div>
-				<a class="ui-button ui-icon-button absolute top-5 right-5" asp-page="Edit" asp-route-id="@project.Project.Id.Value"
+				<a class="ui-button ui-icon-button absolute top-5 right-5" asp-page="/Projects/Edit/Index" asp-route-id="@project.Project.Id.Value"
 					aria-label="@Localizer["Edit"]" title="@Localizer["Edit"]">
 					<iconify-icon icon="solar:settings-bold"></iconify-icon>
 				</a>
 				@if (!Model.IsServiceProject(project.Project))
 				{
-					<a class="ui-button ui-icon-button absolute top-5 right-16" asp-page="Api" asp-route-id="@project.Project.Id.Value"
+					<a class="ui-button ui-icon-button absolute top-5 right-16" asp-page="/Projects/Api/Index" asp-route-id="@project.Project.Id.Value"
 						aria-label="@Localizer["ApiTestTitle"]" title="@Localizer["ApiTestTitle"]">
 						<iconify-icon icon="solar:code-square-bold"></iconify-icon>
 					</a>

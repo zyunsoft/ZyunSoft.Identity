@@ -64,7 +64,7 @@
 				x-show="signOutOpen" x-on:keydown.escape.window="signOutOpen = false"
 				x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
 				x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
-				<form class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" method="post" asp-page="/Auth/Logout"
+				<form class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" method="post" asp-page="/Auth/Logout/Index"
 					hx-boost="false" role="dialog" aria-modal="true" aria-labelledby="sign-out-title" x-on:click.outside="signOutOpen = false">
 					<h2 id="sign-out-title" class="ui-value">@Localizer["ConfirmSignOutTitle"]</h2>
 					<p class="ui-context-text">@Localizer["ConfirmSignOutDescription"]</p>

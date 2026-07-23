@@ -27,11 +27,11 @@ using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.Workflows.ProjectManagement;
 
-namespace ZyunSoft.Identity.Service.Razor.Pages.Projects;
+namespace ZyunSoft.Identity.Service.Razor.Pages.Projects.Api;
 
 /// <summary>Надає окремий екран для перевірки інтеграції API проєкта.</summary>
 [Authorize(AuthenticationSchemes = AuthenticationDefaults.Scheme, Policy = AuthorizationPolicies.ManageProjects)]
-public sealed class ApiModel(
+public sealed class IndexModel(
 	ProjectManagementWorkflow projectManagementWorkflow,
 	ClientIpAddressService clientIpAddressService,
 	ProjectAuthenticationTestContext projectAuthenticationTestContext,
