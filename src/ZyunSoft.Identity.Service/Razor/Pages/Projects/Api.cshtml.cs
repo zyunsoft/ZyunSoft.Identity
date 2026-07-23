@@ -160,37 +160,6 @@ public sealed class ApiModel(
 		}
 	}
 
-	/// <summary>Завершує отриману тестову сесію й видаляє її дані з браузера.</summary>
-	public async Task<IActionResult> OnPostClearTestSessionAsync(CancellationToken cancellationToken)
-	{
-		if (!await LoadProjectAsync(cancellationToken))
-		{
-			return NotFound();
-		}
-
-		Project project = Project ?? throw new InvalidOperationException("Проєкт не завантажено.");
-		try
-		{
-			if (projectAuthenticationTestContext.TryGetCredentials(project.Id, out TestSessionCredentials? credentials)
-				&& credentials is not null)
-			{
-				IdentityClient client = projectApiTestClientFactory.Create(project.Data.ExternalId.Value, credentials.ProjectSecret);
-				await client.LogoutAsync(new(Guid.Parse(credentials.SessionId), credentials.SessionSecret), cancellationToken);
-			}
-		}
-		catch (SessionUnavailableException)
-		{
-			// Сесія вже завершена; дані браузера все одно потрібно очистити.
-		}
-		finally
-		{
-			projectAuthenticationTestContext.ClearCredentials(project.Id);
-			ClearTestSessionTempData();
-		}
-
-		return RedirectToPage(new { id = Id, sessionSource = ManualSessionSource });
-	}
-
 	/// <summary>Виконує вибраний API-метод з указаними вручну даними проєкта та сесії.</summary>
 	public async Task<IActionResult> OnPostExecuteApiTestAsync(string action, CancellationToken cancellationToken)
 	{
@@ -234,8 +203,6 @@ public sealed class ApiModel(
 					break;
 				case "logout":
 					await client.LogoutAsync(session!, cancellationToken);
-					SessionId = null;
-					SessionSecret = null;
 					if (projectAuthenticationTestContext.TryGetCredentials(project.Id, out TestSessionCredentials? testCredentials)
 						&& testCredentials?.SessionId == session!.Id.ToString("D"))
 					{
@@ -243,8 +210,7 @@ public sealed class ApiModel(
 						ClearTestSessionTempData();
 					}
 
-					SetApiTestResult(localizer["ApiTestLogoutSucceeded"]);
-					break;
+					return RedirectToPage(new { id = Id, sessionSource = ManualSessionSource });
 				case "provider":
 					if (string.IsNullOrWhiteSpace(ProviderId))
 					{

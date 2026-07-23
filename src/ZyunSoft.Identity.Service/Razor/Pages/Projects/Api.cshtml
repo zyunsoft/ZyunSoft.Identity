@@ -44,10 +44,6 @@
 					<div class="flex flex-wrap gap-3">
 						<a class="ui-button @(Model.IsUsingTestSession ? "ui-button--primary" : string.Empty)" asp-route-id="@Model.Id" asp-route-sessionSource="test">@Localizer["ApiTestUseTestSession"]</a>
 						<a class="ui-button @(!Model.IsUsingTestSession ? "ui-button--primary" : string.Empty)" asp-route-id="@Model.Id" asp-route-sessionSource="manual">@Localizer["ApiTestUseManualSession"]</a>
-						@if (Model.IsUsingTestSession)
-						{
-							<button class="ui-button ui-button--danger" type="submit" formaction="@Url.Page(null, null, new { handler = "ClearTestSession", id = Model.Id }, null)" formmethod="post">@Localizer["ApiTestClearSession"]</button>
-						}
 					</div>
 				}
 				@if (!Model.IsUsingTestSession)
@@ -82,6 +78,7 @@
 				<section class="ui-success ui-stack ui-stack--compact" role="status">
 					<p>@Localizer["ApiTestSessionOwner", Model.SessionUser.Nickname]</p>
 					<p>@(Model.IsSessionTwoFactorAuthenticationEnabled.Value ? Localizer["ApiTestTotpEnabled"] : Localizer["ApiTestTotpDisabled"])</p>
+					<button class="ui-button ui-button--danger self-start" type="submit" name="action" value="logout">@Localizer["ApiTestLogout"]</button>
 				</section>
 			}
 

@@ -116,7 +116,7 @@
   <data name="ApiTestRequestFailed" xml:space="preserve"><value>Запит не виконано (HTTP {0}). Перевірте credentials сесії та секрет проєкта</value></data>
   <data name="ApiTestLogoutTitle" xml:space="preserve"><value>Завершення сесії</value></data>
   <data name="ApiTestLogoutDescription" xml:space="preserve"><value>Перевірте завершення реальної сесії через клієнтський logout</value></data>
-  <data name="ApiTestLogout" xml:space="preserve"><value>Перевірити logout</value></data>
+  <data name="ApiTestLogout" xml:space="preserve"><value>Завершити сесію</value></data>
   <data name="ApiTestLogoutConfirmationTitle" xml:space="preserve"><value>Завершити тестову сесію?</value></data>
   <data name="ApiTestLogoutConfirmationDescription" xml:space="preserve"><value>Вказані credentials перестануть працювати. Цю дію неможливо скасувати</value></data>
   <data name="ApiTestLogoutConfirm" xml:space="preserve"><value>Завершити сесію</value></data>
