@@ -79,7 +79,7 @@ public sealed class ProjectAuthenticationTestContext(
 		ArgumentException.ThrowIfNullOrWhiteSpace(secret);
 		Dictionary<long, ProjectTestData> entries = ReadProjectData();
 		_ = entries.TryGetValue(projectId.Value, out ProjectTestData? data);
-		entries[projectId.Value] = (data ?? new(null, null, null)) with { ProjectSecret = secret };
+		entries[projectId.Value] = (data ?? new(null, null, null, null, null, null)) with { ProjectSecret = secret };
 		WriteProjectData(entries);
 	}
 
@@ -97,7 +97,72 @@ public sealed class ProjectAuthenticationTestContext(
 		ArgumentException.ThrowIfNullOrWhiteSpace(projectSecret);
 		ArgumentException.ThrowIfNullOrWhiteSpace(sessionSecret);
 		Dictionary<long, ProjectTestData> entries = ReadProjectData();
-		entries[projectId.Value] = new(projectSecret, sessionId.ToString("D"), sessionSecret);
+		_ = entries.TryGetValue(projectId.Value, out ProjectTestData? data);
+		entries[projectId.Value] = (data ?? new(null, null, null, null, null, null)) with
+		{
+			ProjectSecret = projectSecret,
+			SessionId = sessionId.ToString("D"),
+			SessionSecret = sessionSecret,
+			PendingAuthFlowId = null
+		};
+		WriteProjectData(entries);
+	}
+
+	/// <summary>Зберігає сесію, отриману після адресного запиту авторизації, окремо від тестової.</summary>
+	internal void SetUserRequestSessionCredentials(ProjectId projectId, Guid sessionId, string projectSecret, string sessionSecret)
+	{
+		ArgumentNullException.ThrowIfNull(projectId);
+		ArgumentException.ThrowIfNullOrWhiteSpace(projectSecret);
+		ArgumentException.ThrowIfNullOrWhiteSpace(sessionSecret);
+		Dictionary<long, ProjectTestData> entries = ReadProjectData();
+		_ = entries.TryGetValue(projectId.Value, out ProjectTestData? data);
+		entries[projectId.Value] = (data ?? new(null, null, null, null, null, null)) with
+		{
+			ProjectSecret = projectSecret,
+			UserRequestSessionId = sessionId.ToString("D"),
+			UserRequestSessionSecret = sessionSecret,
+			PendingAuthFlowId = null
+		};
+		WriteProjectData(entries);
+	}
+
+	/// <summary>Зберігає останній auth flow тесту, для якого ще потрібно отримати сесію.</summary>
+	internal void SetPendingAuthFlow(ProjectId projectId, Guid flowId, string projectSecret)
+	{
+		ArgumentNullException.ThrowIfNull(projectId);
+		ArgumentOutOfRangeException.ThrowIfEqual(flowId, Guid.Empty);
+		ArgumentException.ThrowIfNullOrWhiteSpace(projectSecret);
+
+		Dictionary<long, ProjectTestData> entries = ReadProjectData();
+		_ = entries.TryGetValue(projectId.Value, out ProjectTestData? data);
+		entries[projectId.Value] = (data ?? new(null, null, null, null, null, null)) with
+		{
+			ProjectSecret = projectSecret,
+			PendingAuthFlowId = flowId.ToString("D")
+		};
+		WriteProjectData(entries);
+	}
+
+	/// <summary>Повертає останній auth flow тесту, для якого ще не створено сесію.</summary>
+	internal bool TryGetPendingAuthFlow(ProjectId projectId, out Guid flowId)
+	{
+		ArgumentNullException.ThrowIfNull(projectId);
+		flowId = default;
+		return ReadProjectData().TryGetValue(projectId.Value, out ProjectTestData? data)
+			&& Guid.TryParse(data.PendingAuthFlowId, out flowId);
+	}
+
+	/// <summary>Очищає збережений auth flow тесту після створення сесії.</summary>
+	internal void ClearPendingAuthFlow(ProjectId projectId)
+	{
+		ArgumentNullException.ThrowIfNull(projectId);
+		Dictionary<long, ProjectTestData> entries = ReadProjectData();
+		if (!entries.TryGetValue(projectId.Value, out ProjectTestData? data))
+		{
+			return;
+		}
+
+		entries[projectId.Value] = data with { PendingAuthFlowId = null };
 		WriteProjectData(entries);
 	}
 
@@ -208,4 +273,10 @@ public sealed class ProjectAuthenticationTestContext(
 
 internal sealed record TestSessionCredentials(string SessionId, string ProjectSecret, string SessionSecret);
 
-internal sealed record ProjectTestData(string? ProjectSecret, string? SessionId, string? SessionSecret);
+internal sealed record ProjectTestData(
+	string? ProjectSecret,
+	string? SessionId,
+	string? SessionSecret,
+	string? PendingAuthFlowId,
+	string? UserRequestSessionId,
+	string? UserRequestSessionSecret);

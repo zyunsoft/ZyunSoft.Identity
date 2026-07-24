@@ -6,4 +6,12 @@
 	.ui-card--compact {
 		@apply p-5 sm:p-6;
 	}
+
+	/* Усі модальні картки залишаються в межах видимої частини екрана.
+	 * Вміст прокручується всередині, а не виходить за межі viewport на телефоні. */
+	[role="dialog"] {
+		max-height: calc(100dvh - 2rem);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
 }

@@ -20,9 +20,7 @@
 
 	@if (Model.Project is not null)
 	{
-		<form class="ui-form ui-form--roomy" method="post" asp-page-handler="ExecuteApiTest" hx-boost="false">
-				<input asp-for="Id" type="hidden" />
-				<input asp-for="SessionSource" type="hidden" />
+		<div class="ui-form ui-form--roomy">
 			<div asp-validation-summary="ModelOnly" class="ui-error"></div>
 			@if (Model.ApiTestMessage is not null)
 			{
@@ -63,7 +61,9 @@
 			</section>
 			@if (Model.SessionUser is null)
 			{
-				<section class="ui-note ui-stack ui-stack--compact">
+				<form class="ui-note ui-stack ui-stack--compact" method="post" asp-page-handler="ExecuteApiTest">
+					<input asp-for="Id" type="hidden" />
+					<input asp-for="SessionSource" type="hidden" />
 					<p class="ui-label">@Localizer["ApiTestConfigurationTitle"]</p>
 					<p class="ui-context-text">@Localizer["ApiTestConfigurationDescription"]</p>
 					@if (Model.HasTestSession)
@@ -93,9 +93,12 @@
 								<input id="session-secret" class="ui-input" name="SessionSecret" value="@Model.SessionSecret" type="password" autocomplete="off" placeholder="@Localizer["ApiTestSessionSecretPlaceholder"]" />
 							</div>
 						</div>
-						<button class="ui-button self-start" type="submit" name="action" value="save-session">@Localizer["ApiTestSaveSessionCredentials"]</button>
+						<div class="flex flex-wrap gap-3">
+							<button class="ui-button self-start" type="submit" name="action" value="save-project">@Localizer["ApiTestSaveProjectCredentials"]</button>
+							<button class="ui-button self-start" type="submit" name="action" value="save-session">@Localizer["ApiTestSaveSessionCredentials"]</button>
+						</div>
 					}
-				</section>
+				</form>
 			}
 			@if (Model.SessionInspectionError is not null)
 			{
@@ -103,7 +106,11 @@
 			}
 			else if (Model.SessionUser is not null && Model.IsSessionTwoFactorAuthenticationEnabled is not null)
 			{
-				<section class="ui-success ui-stack ui-stack--compact" role="status">
+				<form class="ui-success ui-stack ui-stack--compact" method="post" asp-page-handler="ExecuteApiTest" role="status">
+					<input asp-for="Id" type="hidden" />
+					<input asp-for="ProjectSecret" type="hidden" />
+					<input asp-for="SessionId" type="hidden" />
+					<input asp-for="SessionSecret" type="hidden" />
 					<div class="flex items-start justify-between gap-4">
 						<p class="ui-label">@Localizer["ApiTestSessionDetails"]</p>
 						<button class="ui-button ui-button--danger ui-icon-button shrink-0" type="submit" name="action" value="logout"
@@ -126,21 +133,39 @@
 						</div>
 					</div>
 					<p>@(Model.IsSessionTwoFactorAuthenticationEnabled.Value ? Localizer["ApiTestTotpEnabled"] : Localizer["ApiTestTotpDisabled"])</p>
-				</section>
+				</form>
+			}
+
+			@if (Model.PendingAuthFlowId is not null)
+			{
+				<form class="ui-note ui-stack ui-stack--compact" method="post" asp-page-handler="CreateSession">
+					<input asp-for="Id" type="hidden" />
+					<input asp-for="ProjectSecret" type="hidden" />
+					<p class="ui-label">@Localizer["ApiTestPendingAuthFlowTitle"]</p>
+					<p class="ui-context-text">@Localizer["ApiTestPendingAuthFlowDescription"]</p>
+					<div class="ui-field">
+						<label class="ui-label" asp-for="AuthFlowId">@Localizer["ApiTestAuthFlowId"]</label>
+						<input class="ui-input" asp-for="AuthFlowId" autocomplete="off" />
+					</div>
+					<button class="ui-button ui-button--primary self-start" type="submit">@Localizer["ApiTestCreateSession"]</button>
+				</form>
 			}
 
 			@if (Model.SessionUser is null)
 			{
-				<section class="ui-note ui-stack ui-stack--compact">
+				<form class="ui-note ui-stack ui-stack--compact" method="post" asp-page-handler="StartAuthentication" hx-boost="false">
+					<input asp-for="Id" type="hidden" />
+					<input asp-for="ProjectSecret" type="hidden" />
 					<p class="ui-label">@Localizer["StartAuthenticationTest"]</p>
 					<p class="ui-context-text">@Localizer["ApiTestProjectDescription"]</p>
-					<button class="ui-button ui-button--primary self-start" type="submit" asp-page-handler="StartAuthentication">@Localizer["StartAuthenticationTest"]</button>
-				</section>
+					<button class="ui-button ui-button--primary self-start" type="submit">@Localizer["StartAuthenticationTest"]</button>
+				</form>
 			}
 
 			<div class="ui-grid--fill-last grid gap-5 xl:grid-cols-2">
-				<section class="ui-note ui-stack ui-stack--compact"
+				<form class="ui-note ui-stack ui-stack--compact" method="post" asp-page-handler="ExecuteApiTest"
          			x-data="{ userSearch: $persist('provider').as('project-api-@(Model.Id)-user-search') }">
+					<input asp-for="Id" type="hidden" />
 					<p class="ui-label">@Localizer["ApiTestFindUserTitle"]</p>
 					<div class="flex flex-wrap gap-2 border-b border-white/10 pb-3" role="tablist" aria-label="@Localizer["ApiTestFindUserTitle"]">
 						<button class="ui-button ui-tab" :class="{ 'ui-tab--active': userSearch === 'provider' }" type="button" role="tab" :aria-selected="userSearch === 'provider'" x-on:click="userSearch = 'provider'">
@@ -175,28 +200,30 @@
 							@Localizer["ApiTestFindUser"]
 						</button>
 					</div>
-				</section>
+				</form>
 
-				<section class="ui-note ui-stack ui-stack--compact"
-         			x-data="{ userRequest: $persist('nickname').as('project-api-@(Model.Id)-user-request') }">
+				<form class="ui-note ui-stack ui-stack--compact" method="post" asp-page-handler="ExecuteApiTest">
+					<input asp-for="Id" type="hidden" />
 					<p class="ui-label">@Localizer["ApiTestUserRequestTitle"]</p>
 					<p class="ui-context-text">@Localizer["ApiTestUserRequestByExternalIdDescription"]</p>
 					<input class="ui-input mt-3" asp-for="UserRequestExternalId" autocomplete="off" placeholder="00000000-0000-0000-0000-000000000000" />
 					<button class="ui-button mt-3 self-start" type="submit" name="action" value="user-request-by-id">@Localizer["ApiTestUserRequestCreate"]</button>
-				</section>
+				</form>
 
 				@if (Model.IsSessionTwoFactorAuthenticationEnabled is true)
 				{
-					<section class="ui-note ui-stack ui-stack--compact">
+					<form class="ui-note ui-stack ui-stack--compact" method="post" asp-page-handler="ExecuteApiTest">
+						<input asp-for="Id" type="hidden" />
 						<p class="ui-label">@Localizer["ApiTestVerifyTotp"]</p>
 						<p class="ui-context-text">@Localizer["ApiTestVerifyTwoFactorDescription"]</p>
 						<input class="ui-input" asp-for="TwoFactorCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" />
 						<button class="ui-button self-start" type="submit" name="action" value="verify-two-factor">@Localizer["ApiTestVerifyTotp"]</button>
-					</section>
+					</form>
 				}
 
-				<section class="ui-note ui-stack ui-stack--compact"
+				<form class="ui-note ui-stack ui-stack--compact" method="post" asp-page-handler="ExecuteApiTest"
          			x-data="{ existenceTarget: $persist('users').as('project-api-@(Model.Id)-existence-target') }">
+					<input asp-for="Id" type="hidden" />
 					<p class="ui-label">@Localizer["ApiTestExistenceTitle"]</p>
 					<div class="flex flex-wrap gap-2 border-b border-white/10 pb-3" role="tablist" aria-label="@Localizer["ApiTestExistenceTitle"]">
 						<button class="ui-button ui-tab" :class="{ 'ui-tab--active': existenceTarget === 'users' }" type="button" role="tab" :aria-selected="existenceTarget === 'users'" x-on:click="existenceTarget = 'users'">@Localizer["ApiTestUserExistenceTitle"]</button>
@@ -212,8 +239,8 @@
 						<textarea class="ui-input mt-3 min-h-24" asp-for="SessionIds" placeholder="@Localizer["ApiTestSessionIdsHelp"]"></textarea>
 						<button class="ui-button mt-3 self-start" type="submit" name="action" value="session-existence">@Localizer["ApiTestCheckSessionExistence"]</button>
 					</div>
-				</section>
+				</form>
 			</div>
-		</form>
+		</div>
 	}
 </section>

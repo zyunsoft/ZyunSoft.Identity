@@ -789,14 +789,6 @@
     <value>Cтворіть запит авторизації за UUID користувача в Identity</value>
     <comment/>
   </data>
-  <data name="ApiTestUserRequestNickname" xml:space="preserve">
-    <value>Ім’я користувача</value>
-    <comment/>
-  </data>
-  <data name="ApiTestUserRequestNicknameRequired" xml:space="preserve">
-    <value>Вкажіть ім’я користувача</value>
-    <comment/>
-  </data>
   <data name="ApiTestUserRequestCreate" xml:space="preserve">
     <value>Створити запит</value>
     <comment/>
@@ -806,7 +798,7 @@
     <comment/>
   </data>
   <data name="ApiTestUserRequestTargetUnavailable" xml:space="preserve">
-    <value>Користувача з таким ім’ям не знайдено</value>
+    <value>Користувача з таким UUID не знайдено</value>
     <comment/>
   </data>
   <data name="ApiTestUserRequestProjectUnavailable" xml:space="preserve">
@@ -815,18 +807,6 @@
   </data>
   <data name="ApiTestUserRequestClientIpAddressInvalid" xml:space="preserve">
     <value>Не вдалося визначити коректну IP-адресу клієнта</value>
-    <comment/>
-  </data>
-  <data name="ApiTestUserRequestNicknameTooShort" xml:space="preserve">
-    <value>Ім’я користувача закоротке</value>
-    <comment/>
-  </data>
-  <data name="ApiTestUserRequestNicknameTooLong" xml:space="preserve">
-    <value>Ім’я користувача задовге</value>
-    <comment/>
-  </data>
-  <data name="ApiTestUserRequestNicknameInvalidCharacters" xml:space="preserve">
-    <value>Ім’я користувача містить недопустимі символи</value>
     <comment/>
   </data>
   <data name="ApiTestUserRequestInvalid" xml:space="preserve">
@@ -844,5 +824,57 @@
   <data name="ApiTestNicknamePlaceholder" xml:space="preserve">
     <value>Псевдонім у сервісі</value>
     <comment/>
+  </data>
+  <data name="ApiTestPendingAuthFlowTitle" xml:space="preserve">
+    <value>Отримати сесію за auth flow</value>
+    <comment />
+  </data>
+  <data name="ApiTestSaveProjectCredentials" xml:space="preserve">
+    <value>Зберегти секрет проєкта</value>
+    <comment />
+  </data>
+  <data name="ApiTestNicknameRequired" xml:space="preserve">
+    <value>Вкажіть ім’я користувача</value>
+    <comment />
+  </data>
+  <data name="ApiTestNicknameTooShort" xml:space="preserve">
+    <value>Ім’я користувача закоротке</value>
+    <comment />
+  </data>
+  <data name="ApiTestNicknameTooLong" xml:space="preserve">
+    <value>Ім’я користувача задовге</value>
+    <comment />
+  </data>
+  <data name="ApiTestNicknameInvalidCharacters" xml:space="preserve">
+    <value>Ім’я користувача містить недопустимі символи</value>
+    <comment />
+  </data>
+  <data name="ApiTestPendingAuthFlowDescription" xml:space="preserve">
+    <value>Після підтвердження авторизації користувачем створіть сесію проєкта за ідентифікатором flow.</value>
+    <comment />
+  </data>
+  <data name="ApiTestAuthFlowId" xml:space="preserve">
+    <value>Ідентифікатор auth flow</value>
+    <comment />
+  </data>
+  <data name="ApiTestCreateSession" xml:space="preserve">
+    <value>Отримати сесію</value>
+    <comment />
+  </data>
+  <data name="ApiTestUserRequestSessionReceived" xml:space="preserve">
+    <value>Сесію за підтвердженим запитом отримано</value>
+    <comment />
+  </data>
+  <data name="ApiTestAuthFlowIdInvalid" xml:space="preserve">
+    <value>Вкажіть коректний ідентифікатор auth flow</value>
+    <comment />
+  </data>
+  <data name="ApiTestAuthFlowUnavailable" xml:space="preserve">
+    <value>Auth flow не знайдено або його строк дії завершився</value>
+    <comment />
+  </data>
+  <data name="ApiTestAuthFlowNotConfirmed" xml:space="preserve">
+    <value>Авторизацію ще не підтверджено або сесію за цим flow уже отримано</value>
+    <comment />
   </data>
 </root>
