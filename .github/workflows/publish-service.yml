@@ -17,9 +17,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup QEMU
-        uses: docker/setup-qemu-action@v3
-
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -41,11 +38,16 @@ jobs:
           context: .
           target: runtime
           push: true
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/amd64
+
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
           build-args: |
             VERSION=${{ steps.version.outputs.value }}
             REVISION=${{ github.sha }}
             SOURCE_URL=${{ github.server_url }}/${{ github.repository }}
+
           tags: |
             ghcr.io/${{ github.repository_owner }}/zyunsoft.identity:${{ steps.version.outputs.value }}
             ghcr.io/${{ github.repository_owner }}/zyunsoft.identity:latest
