@@ -143,8 +143,17 @@
          			x-data="{ userSearch: $persist('provider').as('project-api-@(Model.Id)-user-search') }">
 					<p class="ui-label">@Localizer["ApiTestFindUserTitle"]</p>
 					<div class="flex flex-wrap gap-2 border-b border-white/10 pb-3" role="tablist" aria-label="@Localizer["ApiTestFindUserTitle"]">
-						<button class="ui-button ui-tab" :class="{ 'ui-tab--active': userSearch === 'provider' }" type="button" role="tab" :aria-selected="userSearch === 'provider'" x-on:click="userSearch = 'provider'">@Localizer["ApiTestProvider"]</button>
-						<button class="ui-button ui-tab" :class="{ 'ui-tab--active': userSearch === 'external-id' }" type="button" role="tab" :aria-selected="userSearch === 'external-id'" x-on:click="userSearch = 'external-id'">@Localizer["ApiTestFindUserByExternalIdTitle"]</button>
+						<button class="ui-button ui-tab" :class="{ 'ui-tab--active': userSearch === 'provider' }" type="button" role="tab" :aria-selected="userSearch === 'provider'" x-on:click="userSearch = 'provider'">
+							@Localizer["ApiTestProvider"]
+						</button>
+
+						<button class="ui-button ui-tab" :class="{ 'ui-tab--active': userSearch === 'external-id' }" type="button" role="tab" :aria-selected="userSearch === 'external-id'" x-on:click="userSearch = 'external-id'">
+							@Localizer["ApiTestFindUserByExternalIdTitle"]
+						</button>
+
+						<button class="ui-button ui-tab" :class="{ 'ui-tab--active': userSearch === 'nickname' }" type="button" role="tab" :aria-selected="userSearch === 'nickname'" x-on:click="userSearch = 'nickname'">
+							@Localizer["ApiTestFindUserByNicknameTitle"]
+						</button>
 					</div>
 					<div x-show="userSearch === 'provider'">
 						<p class="ui-context-text">@Localizer["ApiTestFindUserDescription"]</p>
@@ -152,32 +161,28 @@
 							<select class="ui-input" asp-for="Provider"><option value="1">Discord</option><option value="2">Telegram</option><option value="4">Google</option></select>
 							<input class="ui-input" asp-for="ProviderId" autocomplete="off" placeholder="@Localizer["ApiTestProviderIdPlaceholder"]" />
 						</div>
-						<button class="ui-button mt-3 self-start" type="submit" name="action" value="provider">@Localizer["ApiTestFindUser"]</button>
+						<button class="ui-button mt-3 self-start" type="submit" name="action" value="user-by-provider">@Localizer["ApiTestFindUser"]</button>
 					</div>
 					<div x-cloak x-show="userSearch === 'external-id'">
 						<p class="ui-context-text">@Localizer["ApiTestFindUserByExternalIdDescription"]</p>
 						<input class="ui-input mt-3" asp-for="UserExternalId" autocomplete="off" placeholder="00000000-0000-0000-0000-000000000000" />
 						<button class="ui-button mt-3 self-start" type="submit" name="action" value="user-by-id">@Localizer["ApiTestFindUser"]</button>
 					</div>
+					<div x-cloak x-show="userSearch === 'nickname'">
+						<p class="ui-context-text">@Localizer["ApiTestFindUserByNicknameDescription"]</p>
+						<input class="ui-input mt-3" asp-for="Nickname" autocomplete="off" placeholder="@Localizer["ApiTestNicknamePlaceholder"]" />
+						<button class="ui-button mt-3 self-start" type="submit" name="action" value="user-by-nickname">
+							@Localizer["ApiTestFindUser"]
+						</button>
+					</div>
 				</section>
 
 				<section class="ui-note ui-stack ui-stack--compact"
          			x-data="{ userRequest: $persist('nickname').as('project-api-@(Model.Id)-user-request') }">
 					<p class="ui-label">@Localizer["ApiTestUserRequestTitle"]</p>
-					<div class="flex flex-wrap gap-2 border-b border-white/10 pb-3" role="tablist" aria-label="@Localizer["ApiTestUserRequestTitle"]">
-						<button class="ui-button ui-tab" :class="{ 'ui-tab--active': userRequest === 'nickname' }" type="button" role="tab" :aria-selected="userRequest === 'nickname'" x-on:click="userRequest = 'nickname'">@Localizer["ApiTestUserRequestByNicknameTitle"]</button>
-						<button class="ui-button ui-tab" :class="{ 'ui-tab--active': userRequest === 'external-id' }" type="button" role="tab" :aria-selected="userRequest === 'external-id'" x-on:click="userRequest = 'external-id'">@Localizer["ApiTestUserRequestByExternalIdTitle"]</button>
-					</div>
-					<div x-show="userRequest === 'nickname'">
-						<p class="ui-context-text">@Localizer["ApiTestUserRequestDescription"]</p>
-						<input class="ui-input mt-3" asp-for="Nickname" autocomplete="username" placeholder="ziozyun" />
-						<button class="ui-button mt-3 self-start" type="submit" name="action" value="user-request">@Localizer["ApiTestUserRequestCreate"]</button>
-					</div>
-					<div x-cloak x-show="userRequest === 'external-id'">
-						<p class="ui-context-text">@Localizer["ApiTestUserRequestByExternalIdDescription"]</p>
-						<input class="ui-input mt-3" asp-for="UserRequestExternalId" autocomplete="off" placeholder="00000000-0000-0000-0000-000000000000" />
-						<button class="ui-button mt-3 self-start" type="submit" name="action" value="user-request-by-id">@Localizer["ApiTestUserRequestCreate"]</button>
-					</div>
+					<p class="ui-context-text">@Localizer["ApiTestUserRequestByExternalIdDescription"]</p>
+					<input class="ui-input mt-3" asp-for="UserRequestExternalId" autocomplete="off" placeholder="00000000-0000-0000-0000-000000000000" />
+					<button class="ui-button mt-3 self-start" type="submit" name="action" value="user-request-by-id">@Localizer["ApiTestUserRequestCreate"]</button>
 				</section>
 
 				@if (Model.IsSessionTwoFactorAuthenticationEnabled is true)
@@ -200,7 +205,7 @@
 					<div x-show="existenceTarget === 'users'">
 						<p class="ui-context-text">@Localizer["ApiTestUserExistenceDescription"]</p>
 						<textarea class="ui-input mt-3 min-h-24" asp-for="UserExternalIds" placeholder="@Localizer["ApiTestUserExternalIdsHelp"]"></textarea>
-						<button class="ui-button mt-3 self-start" type="submit" name="action" value="existence">@Localizer["ApiTestCheckUserExistence"]</button>
+						<button class="ui-button mt-3 self-start" type="submit" name="action" value="user-existence">@Localizer["ApiTestCheckUserExistence"]</button>
 					</div>
 					<div x-cloak x-show="existenceTarget === 'sessions'">
 						<p class="ui-context-text">@Localizer["ApiTestSessionExistenceDescription"]</p>

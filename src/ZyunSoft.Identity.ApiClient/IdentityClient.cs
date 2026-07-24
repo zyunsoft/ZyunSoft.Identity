@@ -34,24 +34,6 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 	}
 
 	/// <summary>
-	/// Створює адресний запит авторизації, який з'являється в обліковому записі користувача з вказаним нікнеймом.
-	/// Повторний виклик для того самого активного запиту повертає той самий flow.
-	/// </summary>
-	public async Task<AuthFlowStartDto> StartUserAuthorizationRequestAsync(
-		string nickname,
-		string clientIpAddress,
-		CancellationToken cancellationToken = default)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(nickname);
-		using HttpRequestMessage request = CreateRequest(HttpMethod.Post, "api/auth-flows/user-requests");
-		request.Content = JsonContent.Create(new StartUserAuthorizationRequestDto(nickname, clientIpAddress));
-		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
-		await EnsureUserAuthorizationRequestStartSuccessAsync(response, cancellationToken);
-		return await response.Content.ReadFromJsonAsync<AuthFlowStartDto>(cancellationToken)
-			?? throw new InvalidOperationException("Identity returned an empty user authorization request response.");
-	}
-
-	/// <summary>
 	/// Створює адресний запит авторизації, який з'являється в обліковому записі користувача з указаним UUID.
 	/// Повторний виклик для того самого активного запиту повертає той самий flow.
 	/// </summary>
@@ -252,6 +234,63 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 	}
 
 	/// <summary>
+	/// Знаходить користувача за його нікнеймом.
+	/// Запит доступний автентифікованому проєкту.
+	/// </summary>
+	/// <param name="nickname">Нікнейм користувача.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Дані користувача або <see langword="null"/>, якщо користувача не знайдено.</returns>
+	public async Task<UserDto?> FindUserByNicknameAsync(
+		string nickname,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(nickname);
+
+		using HttpRequestMessage request = CreateRequest(
+			HttpMethod.Get,
+			$"api/users/by-nickname/{Uri.EscapeDataString(nickname)}");
+
+		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+
+		if (response.StatusCode == HttpStatusCode.NotFound)
+		{
+			return null;
+		}
+
+		if (!response.IsSuccessStatusCode)
+		{
+			var errorCode = await ReadErrorCodeAsync(response, cancellationToken);
+			EnsureNicknameError(errorCode);
+		}
+
+		EnsureProjectSuccess(response);
+
+		return await response.Content.ReadFromJsonAsync<UserDto>(cancellationToken)
+			?? throw new InvalidOperationException("Identity returned an empty user response.");
+	}
+
+	private static void EnsureNicknameError(string? errorCode)
+	{
+		switch (errorCode)
+		{
+			case IdentityApiErrorCodes.NicknameEmpty:
+				throw new UserNicknameEmptyException();
+
+			case IdentityApiErrorCodes.NicknameTooShort:
+				throw new UserNicknameTooShortException();
+
+			case IdentityApiErrorCodes.NicknameTooLong:
+				throw new UserNicknameTooLongException();
+
+			case IdentityApiErrorCodes.NicknameInvalidCharacters:
+				throw new UserNicknameInvalidCharactersException();
+
+			default:
+				break;
+		}
+	}
+
+	/// <summary>
 	/// Повертає UUID користувачів, які досі існують в Identity.
 	/// Використовуйте результат для фонової синхронізації локальних облікових записів проєкта.
 	/// </summary>
@@ -375,14 +414,6 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 		{
 			case IdentityApiErrorCodes.ClientIpAddressInvalid:
 				throw new UserAuthorizationRequestClientIpAddressInvalidException();
-			case IdentityApiErrorCodes.NicknameEmpty:
-				throw new UserAuthorizationRequestNicknameEmptyException();
-			case IdentityApiErrorCodes.NicknameTooShort:
-				throw new UserAuthorizationRequestNicknameTooShortException();
-			case IdentityApiErrorCodes.NicknameTooLong:
-				throw new UserAuthorizationRequestNicknameTooLongException();
-			case IdentityApiErrorCodes.NicknameInvalidCharacters:
-				throw new UserAuthorizationRequestNicknameInvalidCharactersException();
 			case IdentityApiErrorCodes.UserAuthorizationRequestTargetUnavailable:
 				throw new UserAuthorizationRequestTargetUnavailableException();
 			case IdentityApiErrorCodes.UserAuthorizationRequestProjectUnavailable:

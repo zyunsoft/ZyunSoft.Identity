@@ -90,11 +90,11 @@ public sealed class IndexModel(
 	[BindProperty]
 	public string? SessionIds { get; set; }
 
-	/// <summary>Ім’я користувача для адресного запиту авторизації.</summary>
+	/// <summary>Ім’я користувача.</summary>
 	[BindProperty]
 	public string? Nickname { get; set; }
 
-	/// <summary>Зовнішній UUID користувача для адресного запиту авторизації.</summary>
+	/// <summary>Зовнішній UUID користувача.</summary>
 	[BindProperty]
 	public string? UserRequestExternalId { get; set; }
 
@@ -234,7 +234,7 @@ public sealed class IndexModel(
 					}
 
 					return RedirectToPage(new { id = Id, sessionSource = ManualSessionSource });
-				case "provider":
+				case "user-by-provider":
 					if (string.IsNullOrWhiteSpace(ProviderId))
 					{
 						SetApiTestResult(localizer["ApiTestProviderIdRequired"], true);
@@ -246,6 +246,25 @@ public sealed class IndexModel(
 						providerUser is null ? localizer["ApiTestUserNotFound"] : localizer["ApiTestUserFound", providerUser.Nickname],
 						responseReceived: true,
 						response: providerUser is null ? null : CreateUserPreview(providerUser),
+						responseDtoName: nameof(UserDto));
+					break;
+				case "user-by-nickname":
+					if (string.IsNullOrWhiteSpace(Nickname))
+					{
+						SetApiTestResult(localizer["ApiTestUserNicknameRequired"], true);
+						return Page();
+					}
+
+					UserDto? userByNickname = await client.FindUserByNicknameAsync(
+						Nickname,
+						cancellationToken);
+
+					SetApiTestResult(
+						userByNickname is null
+							? localizer["ApiTestUserNotFound"]
+							: localizer["ApiTestUserFound", userByNickname.Nickname],
+						responseReceived: true,
+						response: userByNickname is null ? null : CreateUserPreview(userByNickname),
 						responseDtoName: nameof(UserDto));
 					break;
 				case "user-by-id":
@@ -262,7 +281,7 @@ public sealed class IndexModel(
 						response: userByExternalId is null ? null : CreateUserPreview(userByExternalId),
 						responseDtoName: nameof(UserDto));
 					break;
-				case "existence":
+				case "user-existence":
 					if (string.IsNullOrWhiteSpace(UserExternalIds))
 					{
 						SetApiTestResult(localizer["ApiTestUserExternalIdsRequired"], true);
@@ -305,17 +324,6 @@ public sealed class IndexModel(
 						ExistingSessionIds = existingSessionIds.Order(),
 						MissingSessionIds = sessionIds.Except(existingSessionIds).Order()
 					}, responseDtoName: nameof(SessionExistenceDto));
-					break;
-				case "user-request":
-					if (string.IsNullOrWhiteSpace(Nickname))
-					{
-						SetApiTestResult(localizer["ApiTestUserRequestNicknameRequired"], true);
-						return Page();
-					}
-
-					AuthFlowStartDto flow = await client.StartUserAuthorizationRequestAsync(Nickname, clientIpAddressService.GetCurrentIpAddress().ToString(), cancellationToken);
-					RegisterProjectAuthenticationTestFlow(project, flow);
-					SetApiTestResult(localizer["ApiTestUserRequestCreated", flow.FlowId], response: CreateAuthFlowPreview(flow), responseDtoName: nameof(AuthFlowStartDto));
 					break;
 				case "user-request-by-id":
 					if (!Guid.TryParse(UserRequestExternalId, out Guid requestUserExternalId))
@@ -361,19 +369,19 @@ public sealed class IndexModel(
 		{
 			SetApiTestExceptionResult(exception, localizer["ApiTestUserRequestClientIpAddressInvalid"]);
 		}
-		catch (UserAuthorizationRequestNicknameEmptyException exception)
+		catch (UserNicknameEmptyException exception)
 		{
 			SetApiTestExceptionResult(exception, localizer["ApiTestUserRequestNicknameRequired"]);
 		}
-		catch (UserAuthorizationRequestNicknameTooShortException exception)
+		catch (UserNicknameTooShortException exception)
 		{
 			SetApiTestExceptionResult(exception, localizer["ApiTestUserRequestNicknameTooShort"]);
 		}
-		catch (UserAuthorizationRequestNicknameTooLongException exception)
+		catch (UserNicknameTooLongException exception)
 		{
 			SetApiTestExceptionResult(exception, localizer["ApiTestUserRequestNicknameTooLong"]);
 		}
-		catch (UserAuthorizationRequestNicknameInvalidCharactersException exception)
+		catch (UserNicknameInvalidCharactersException exception)
 		{
 			SetApiTestExceptionResult(exception, localizer["ApiTestUserRequestNicknameInvalidCharacters"]);
 		}
@@ -405,9 +413,10 @@ public sealed class IndexModel(
 		{
 			SetApiTestExceptionResult(exception, action switch
 			{
-				"existence" => localizer["ApiTestUserExternalIdsInvalid"],
+				"user-existence" => localizer["ApiTestUserExternalIdsInvalid"],
 				"session-existence" => localizer["ApiTestSessionIdsInvalid"],
-				"provider" => localizer["ApiTestProviderIdRequired"],
+				"user-by-provider" => localizer["ApiTestProviderIdRequired"],
+				"user-by-nickname" => localizer["ApiTestNicknameRequired"],
 				"user-by-id" or "user-request-by-id" => localizer["ApiTestUserExternalIdInvalid"],
 				"verify-two-factor" => localizer["ApiTestTotpCodeRequired"],
 				"user-request" => localizer["ApiTestUserRequestNicknameRequired"],
@@ -647,19 +656,25 @@ public sealed class IndexModel(
 	{
 		return apiTestAction switch
 		{
-			"provider" => CreateApiRequestPreview(
+			"user-by-provider" => CreateApiRequestPreview(
 				nameof(IdentityClient.FindUserByProviderAsync),
 				$"/api/users/providers/{Provider}/{Uri.EscapeDataString(ProviderId ?? string.Empty)}",
 				false,
 				new { Provider, ProviderId },
 				"ProviderIdentity"),
+			"user-by-nickname" => CreateApiRequestPreview(
+				nameof(IdentityClient.FindUserByNicknameAsync),
+				$"/api/users/by-nickname/{Uri.EscapeDataString(Nickname ?? string.Empty)}",
+				false,
+				new { Nickname },
+				"string"),
 			"user-by-id" => CreateApiRequestPreview(
 				nameof(IdentityClient.FindUserByExternalIdAsync),
 				$"/api/users/{UserExternalId}",
 				false,
 				new { ExternalId = UserExternalId },
 				"Guid"),
-			"existence" => CreateApiRequestPreview(
+			"user-existence" => CreateApiRequestPreview(
 				nameof(IdentityClient.FindExistingUserExternalIdsAsync),
 				"/api/users/existence",
 				false,
@@ -671,11 +686,6 @@ public sealed class IndexModel(
 				false,
 				new { SessionIds = SplitUuids(SessionIds ?? string.Empty) },
 				nameof(SessionExistenceRequestDto)),
-			"user-request" => CreateApiRequestPreview(
-				nameof(IdentityClient.StartUserAuthorizationRequestAsync),
-				"/api/auth-flows/user-requests",
-				false,
-				new StartUserAuthorizationRequestDto(Nickname, clientIpAddressService.GetCurrentIpAddress().ToString())),
 			"user-request-by-id" => CreateApiRequestPreview(
 				nameof(IdentityClient.StartUserAuthorizationRequestByExternalIdAsync),
 				"/api/auth-flows/user-requests/by-user-id",

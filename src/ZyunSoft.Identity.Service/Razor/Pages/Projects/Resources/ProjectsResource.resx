@@ -1,186 +1,848 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
-  <data name="Title" xml:space="preserve"><value>Мої проєкти</value></data>
-  <data name="Heading" xml:space="preserve"><value>Мої проєкти</value></data>
-  <data name="Description" xml:space="preserve"><value>Керуйте проєктами, для яких Ви є власником</value></data>
-  <data name="CreateProject" xml:space="preserve"><value>Створити проєкт</value></data>
-  <data name="ProjectName" xml:space="preserve"><value>Назва проєкта</value></data>
-  <data name="ProjectDescription" xml:space="preserve"><value>Опис проєкта</value></data>
-  <data name="Create" xml:space="preserve"><value>Створити</value></data>
-  <data name="NewProject" xml:space="preserve"><value>Новий проєкт</value></data>
-  <data name="NoProjects" xml:space="preserve"><value>У Вас ще немає проєктів</value></data>
-  <data name="Edit" xml:space="preserve"><value>Налаштувати</value></data>
-  <data name="ActiveUsers" xml:space="preserve"><value>Активних користувачів: {0}</value></data>
-  <data name="ProjectCreated" xml:space="preserve"><value>Проєкт створено</value></data>
-  <data name="ProjectSaved" xml:space="preserve"><value>Зміни збережено</value></data>
-  <data name="ProjectDeleted" xml:space="preserve"><value>Проєкт видалено</value></data>
-  <data name="ProjectSecret" xml:space="preserve"><value>Секрет проєкта</value></data>
-  <data name="SelectProject" xml:space="preserve"><value>Оберіть проєкт</value></data>
-  <data name="ProjectSecretInvalid" xml:space="preserve"><value>Вкажіть чинний секрет цього проєкта</value></data>
-  <data name="SecretWarning" xml:space="preserve"><value>Збережіть секрет зараз. Після закриття цієї сторінки його неможливо буде переглянути знову</value></data>
-  <data name="ExternalId" xml:space="preserve"><value>Ідентифікатор проєкта</value></data>
-  <data name="Save" xml:space="preserve"><value>Зберегти зміни</value></data>
-  <data name="BackToProjects" xml:space="preserve"><value>До проєктів</value></data>
-  <data name="Settings" xml:space="preserve"><value>Налаштування проєкта</value></data>
-  <data name="ServiceProject" xml:space="preserve"><value>Сервісний проєкт</value></data>
-  <data name="Secret" xml:space="preserve"><value>Секрет</value></data>
-  <data name="RotateSecret" xml:space="preserve"><value>Оновити секрет</value></data>
-  <data name="RotateSecretDescription" xml:space="preserve"><value>Після оновлення попередній секрет перестане працювати</value></data>
-  <data name="DeleteProject" xml:space="preserve"><value>Видалити проєкт</value></data>
-  <data name="DeleteProjectDescription" xml:space="preserve"><value>Будуть видалені пов'язані сесії, auth flow та записи доставки</value></data>
-  <data name="Delete" xml:space="preserve"><value>Видалити</value></data>
-  <data name="ValidationError" xml:space="preserve"><value>Перевірте правильність введених даних</value></data>
-  <data name="ProjectNameEmpty" xml:space="preserve"><value>Вкажіть назву проєкта</value></data>
-  <data name="ProjectNameTooLong" xml:space="preserve"><value>Назва проєкта не може містити більше ніж {0} символів</value></data>
-  <data name="ProjectDescriptionTooLong" xml:space="preserve"><value>Опис проєкта не може містити більше ніж {0} символів</value></data>
-  <data name="WebhookUrlInvalid" xml:space="preserve"><value>Вкажіть коректний HTTP або HTTPS URL webhook</value></data>
-  <data name="ExchangeNameEmpty" xml:space="preserve"><value>Вкажіть назву RabbitMQ exchange</value></data>
-  <data name="ServiceProjectDeletionNotAllowed" xml:space="preserve"><value>Сервісний проєкт Identity не можна видалити</value></data>
-  <data name="ServiceProjectSecretRotationNotAllowed" xml:space="preserve"><value>Для сервісного проєкта Identity не можна змінювати секрет</value></data>
-  <data name="Ukrainian" xml:space="preserve"><value>Українська</value></data>
-  <data name="English" xml:space="preserve"><value>Англійська</value></data>
-  <data name="EnglishTranslationHelp" xml:space="preserve"><value>Залиште назву порожньою, щоб прибрати англійський переклад</value></data>
-  <data name="EnglishNameRequired" xml:space="preserve"><value>Вкажіть назву для англійського перекладу</value></data>
-  <data name="Translations" xml:space="preserve"><value>Переклади проєкта</value></data>
-  <data name="AuthenticationConfiguration" xml:space="preserve"><value>Авторизація</value></data>
-  <data name="RequiredProviders" xml:space="preserve"><value>Обов'язкові провайдери</value></data>
-  <data name="Delivery" xml:space="preserve"><value>Доставка успішної авторизації</value></data>
-  <data name="Disabled" xml:space="preserve"><value>Вимкнено</value></data>
-  <data name="Webhook" xml:space="preserve"><value>Webhook</value></data>
-  <data name="MessageBroker" xml:space="preserve"><value>RabbitMQ</value></data>
-  <data name="WebhookUrl" xml:space="preserve"><value>URL webhook</value></data>
-  <data name="ExchangeName" xml:space="preserve"><value>Назва exchange</value></data>
-  <data name="RoutingKey" xml:space="preserve"><value>Ключ маршрутизації</value></data>
-  <data name="TotpCode" xml:space="preserve"><value>Код із застосунку-автентифікатора</value></data>
-  <data name="TotpCodeInvalid" xml:space="preserve"><value>Вкажіть чинний шестизначний код із застосунку</value></data>
-  <data name="TotpConfirmationDescription" xml:space="preserve"><value>Підтвердьте цю зміну кодом із застосунку-автентифікатора</value></data>
-  <data name="SaveAuthenticationConfiguration" xml:space="preserve"><value>Зберегти налаштування авторизації</value></data>
-  <data name="ConfirmDeletionTitle" xml:space="preserve"><value>Видалити проєкт?</value></data>
-  <data name="ConfirmDeletionDescription" xml:space="preserve"><value>Цю дію неможливо скасувати. Будуть видалені всі дані, пов'язані з проєктом</value></data>
-  <data name="Cancel" xml:space="preserve"><value>Скасувати</value></data>
-  <data name="ConfirmDeletion" xml:space="preserve"><value>Так, видалити</value></data>
-  <data name="TestAuthentication" xml:space="preserve"><value>Перевірити авторизацію</value></data>
-  <data name="TestAuthenticationDescription" xml:space="preserve"><value>Створіть реальний запит авторизації та отримайте тестову сесію проєкта</value></data>
-  <data name="TestAuthenticationSecretDescription" xml:space="preserve"><value>Використовується секрет, вказаний для перевірки API. Успішне підтвердження також буде доставлено через налаштований webhook або RabbitMQ</value></data>
-  <data name="StartAuthenticationTest" xml:space="preserve"><value>Створити запит авторизації</value></data>
-  <data name="ApiTestTitle" xml:space="preserve"><value>Перевірка API</value></data>
-  <data name="ApiTestResultTitle" xml:space="preserve"><value>Результат API-запиту</value></data>
-  <data name="ApiTestResponsePreview" xml:space="preserve"><value>Відповідь</value></data>
-  <data name="ApiTestErrorPreview" xml:space="preserve"><value>Помилка</value></data>
-  <data name="ApiTestRequestPreview" xml:space="preserve"><value>Запит</value></data>
-  <data name="ApiTestRequestMethod" xml:space="preserve"><value>Метод</value></data>
-  <data name="ApiTestRequestPath" xml:space="preserve"><value>Маршрут</value></data>
-  <data name="ApiTestRequestHeaders" xml:space="preserve"><value>Заголовки</value></data>
-  <data name="ApiTestRequestPayload" xml:space="preserve"><value>Payload</value></data>
-  <data name="Close" xml:space="preserve"><value>Закрити</value></data>
-  <data name="ApiTestDescription" xml:space="preserve"><value>Використайте реальні credentials сесії, отримані під час перевірки авторизації</value></data>
-  <data name="ApiTestConfigureCredentials" xml:space="preserve"><value>Вказати дані сесії</value></data>
-  <data name="ApiTestCredentialsTitle" xml:space="preserve"><value>Дані для перевірки API</value></data>
-  <data name="ApiTestCredentialsDescription" xml:space="preserve"><value>Вкажіть секрет проєкта та credentials сесії для перевірки API-методів</value></data>
-  <data name="ApiTestCredentialsSave" xml:space="preserve"><value>Готово</value></data>
-  <data name="ApiTestSaveSessionCredentials" xml:space="preserve"><value>Завантажити дані сесії</value></data>
-  <data name="ApiTestUseTestSession" xml:space="preserve"><value>Використати тестову сесію</value></data>
-  <data name="ApiTestUseManualSession" xml:space="preserve"><value>Ввести сесію вручну</value></data>
-  <data name="ApiTestSessionTitle" xml:space="preserve"><value>Перевірити сесію</value></data>
-  <data name="ApiTestSessionReceived" xml:space="preserve"><value>Тестову сесію отримано</value></data>
-  <data name="ApiTestSessionReceivedDescription" xml:space="preserve"><value>Збережіть ці дані. Вони потрібні для перевірки API-методів сесії</value></data>
-  <data name="ApiTestClearSession" xml:space="preserve"><value>Завершити тестову сесію</value></data>
-  <data name="ApiTestSessionDescription" xml:space="preserve"><value>Перевірте двоетапну автентифікацію та отримайте дані користувача сесії</value></data>
-  <data name="ApiTestProjectSecretPlaceholder" xml:space="preserve"><value>Вкажіть секрет проєкта</value></data>
-  <data name="ApiTestSessionId" xml:space="preserve"><value>Ідентифікатор сесії</value></data>
-  <data name="ApiTestSessionSecret" xml:space="preserve"><value>Секрет сесії</value></data>
-  <data name="ApiTestSessionSecretPlaceholder" xml:space="preserve"><value>Вкажіть секрет сесії</value></data>
-  <data name="ApiTestTwoFactorTitle" xml:space="preserve"><value>Двоетапна автентифікація</value></data>
-  <data name="ApiTestCheckTwoFactor" xml:space="preserve"><value>Перевірити, чи увімкнено 2FA</value></data>
-  <data name="ApiTestGetUserBySession" xml:space="preserve"><value>Отримати користувача сесії</value></data>
-  <data name="ApiTestTotpCode" xml:space="preserve"><value>Код із застосунку-автентифікатора</value></data>
-  <data name="ApiTestVerifyTotp" xml:space="preserve"><value>Перевірити код</value></data>
-  <data name="ApiTestFindUserTitle" xml:space="preserve"><value>Пошук користувача</value></data>
-  <data name="ApiTestFindUserByExternalIdTitle" xml:space="preserve"><value>Пошук за UUID</value></data>
-  <data name="ApiTestFindUserByExternalIdDescription" xml:space="preserve"><value>Знайдіть користувача за його UUID в Identity</value></data>
-  <data name="ApiTestExistenceTitle" xml:space="preserve"><value>Перевірка існування</value></data>
-  <data name="ApiTestUserExistenceTitle" xml:space="preserve"><value>Користувачі</value></data>
-  <data name="ApiTestUserExistenceDescription" xml:space="preserve"><value>Перевірте, які локальні користувачі досі існують в Identity</value></data>
-  <data name="ApiTestUserExternalIds" xml:space="preserve"><value>UUID користувачів</value></data>
-  <data name="ApiTestUserExternalIdsHelp" xml:space="preserve"><value>Вкажіть до 500 UUID — по одному в рядку, через кому або пробіл</value></data>
-  <data name="ApiTestCheckUserExistence" xml:space="preserve"><value>Перевірити</value></data>
-  <data name="ApiTestExistingUserExternalIds" xml:space="preserve"><value>Користувачі, які існують</value></data>
-  <data name="ApiTestProvider" xml:space="preserve"><value>Спосіб входу</value></data>
-  <data name="ApiTestProviderId" xml:space="preserve"><value>Ідентифікатор користувача</value></data>
-  <data name="ApiTestProviderIdPlaceholder" xml:space="preserve"><value>Ідентифікатор у сервісі</value></data>
-  <data name="ApiTestFindUser" xml:space="preserve"><value>Знайти користувача</value></data>
-  <data name="ApiTestFoundUser" xml:space="preserve"><value>Знайдений користувач</value></data>
-  <data name="ApiTestSessionCredentialsRequired" xml:space="preserve"><value>Вкажіть секрет проєкта, ID і секрет сесії</value></data>
-  <data name="ApiTestProviderCredentialsRequired" xml:space="preserve"><value>Вкажіть секрет проєкта та ідентифікатор користувача</value></data>
-  <data name="ApiTestProviderIdRequired" xml:space="preserve"><value>Вкажіть ідентифікатор користувача у вибраному способі входу</value></data>
-  <data name="ApiTestProviderInvalid" xml:space="preserve"><value>Укажіть підтримуваний спосіб входу</value></data>
-  <data name="ApiTestProjectSecretRequired" xml:space="preserve"><value>Вкажіть секрет проєкта</value></data>
-  <data name="ApiTestUserExternalIdsRequired" xml:space="preserve"><value>Вкажіть хоча б один UUID користувача</value></data>
-  <data name="ApiTestUserExternalIdsLimit" xml:space="preserve"><value>За раз можна перевірити не більше 500 UUID користувачів</value></data>
-  <data name="ApiTestUserExistenceResult" xml:space="preserve"><value>Існує: {0}. Не знайдено: {1}</value></data>
-  <data name="ApiTestSessionExistenceTitle" xml:space="preserve"><value>Сесії</value></data>
-  <data name="ApiTestSessionExistenceDescription" xml:space="preserve"><value>Перевірте, які локальні сесії ще активні у цьому проєкті</value></data>
-  <data name="ApiTestSessionIdsHelp" xml:space="preserve"><value>Вкажіть до 500 UUID — по одному в рядку, через кому або пробіл</value></data>
-  <data name="ApiTestCheckSessionExistence" xml:space="preserve"><value>Перевірити</value></data>
-  <data name="ApiTestSessionIdsRequired" xml:space="preserve"><value>Вкажіть хоча б один UUID сесії</value></data>
-  <data name="ApiTestSessionIdsLimit" xml:space="preserve"><value>За раз можна перевірити не більше 500 UUID сесій</value></data>
-  <data name="ApiTestSessionIdsInvalid" xml:space="preserve"><value>Кожне значення має бути коректним UUID сесії</value></data>
-  <data name="ApiTestSessionExistenceResult" xml:space="preserve"><value>Активні: {0}. Не знайдено або не належать проєкту: {1}</value></data>
-  <data name="ApiTestTotpCodeRequired" xml:space="preserve"><value>Вкажіть чинний шестизначний код</value></data>
-  <data name="ApiTestTotpEnabled" xml:space="preserve"><value>Двоетапну автентифікацію увімкнено</value></data>
-  <data name="ApiTestTotpDisabled" xml:space="preserve"><value>Двоетапну автентифікацію не ввімкнено</value></data>
-  <data name="ApiTestTotpVerified" xml:space="preserve"><value>Код успішно підтверджено</value></data>
-  <data name="ApiTestSessionOwner" xml:space="preserve"><value>Користувач сесії: {0}</value></data>
+  <!--
+    Microsoft ResX Schema
 
-  <data name="ApiTestSessionDetails" xml:space="preserve"><value>Дані авторизованої сесії</value></data>
-  <data name="ApiTestSessionOwnerLabel" xml:space="preserve"><value>Користувач</value></data>
-  <data name="ApiTestUserUuid" xml:space="preserve"><value>UUID користувача</value></data>
-  <data name="ApiTestUserPermissions" xml:space="preserve"><value>Права</value></data>
-  <data name="ApiTestUserProviders" xml:space="preserve"><value>Способи входу</value></data>
-  <data name="ApiTestStandardUser" xml:space="preserve"><value>Стандартний користувач</value></data>
-  <data name="ApiTestCanManageProjects" xml:space="preserve"><value>Може керувати проєктами</value></data>
-  <data name="ApiTestAdditionalPermissions" xml:space="preserve"><value>Додаткові права ({0})</value></data>
-  <data name="ApiTestUserFound" xml:space="preserve"><value>Користувача знайдено</value></data>
-  <data name="ApiTestUserNotFound" xml:space="preserve"><value>Користувача не знайдено</value></data>
-  <data name="ApiTestUserExternalIdInvalid" xml:space="preserve"><value>Вкажіть коректний UUID користувача</value></data>
-  <data name="ApiTestRequestFailed" xml:space="preserve"><value>Запит не виконано (HTTP {0}). Перевірте credentials сесії та секрет проєкта</value></data>
-  <data name="ApiTestLogoutTitle" xml:space="preserve"><value>Завершення сесії</value></data>
-  <data name="ApiTestLogoutDescription" xml:space="preserve"><value>Перевірте завершення реальної сесії через клієнтський logout</value></data>
-  <data name="ApiTestLogout" xml:space="preserve"><value>Завершити сесію</value></data>
-  <data name="ApiTestLogoutConfirmationTitle" xml:space="preserve"><value>Завершити тестову сесію?</value></data>
-  <data name="ApiTestLogoutConfirmationDescription" xml:space="preserve"><value>Вказані credentials перестануть працювати. Цю дію неможливо скасувати</value></data>
-  <data name="ApiTestLogoutConfirm" xml:space="preserve"><value>Завершити сесію</value></data>
-  <data name="ApiTestLogoutSucceeded" xml:space="preserve"><value>Сесію завершено. Повторна перевірка підтвердила, що вона більше не активна</value></data>
-  <data name="ApiTestLogoutVerificationFailed" xml:space="preserve"><value>Сесія залишилася активною після завершення</value></data>
-  <data name="Project" xml:space="preserve"><value>Проєкт</value></data>
-  <data name="ApiTestProjectDescription" xml:space="preserve"><value>Створіть запит авторизації, щоб отримати тестову сесію проєкту</value></data>
-  <data name="ApiTestFindUserDescription" xml:space="preserve"><value>Знайдіть користувача за ідентифікатором його способу входу</value></data>
-  <data name="ProjectCredentials" xml:space="preserve"><value>Credentials проєкта</value></data>
-  <data name="ApiTestProjectCredentialsDescription" xml:space="preserve"><value>Ці дані потрібні для кожного запиту API цього проєкта</value></data>
-  <data name="ApiTestConfigurationTitle" xml:space="preserve"><value>Конфігурація</value></data>
-  <data name="ApiTestConfigurationDescription" xml:space="preserve"><value>Вкажіть credentials проєкта та сесії один раз для всіх перевірок</value></data>
-  <data name="ApiTestTwoFactorDescription" xml:space="preserve"><value>Перевірте, чи потрібен код застосунку-автентифікатора для сесії</value></data>
-  <data name="ApiTestVerifyTwoFactorDescription" xml:space="preserve"><value>Підтвердьте код із застосунку-автентифікатора для поточної сесії</value></data>
-  <data name="ApiTestGetUserBySessionDescription" xml:space="preserve"><value>Отримайте дані користувача, якому належить вказана сесія</value></data>
-  <data name="ApiTestProjectAuthenticationFailed" xml:space="preserve"><value>Ідентифікатор або секрет проєкта нечинний</value></data>
-  <data name="ApiTestSessionUnavailable" xml:space="preserve"><value>Сесію не знайдено, її секрет нечинний або вона не належить цьому проєкту</value></data>
-  <data name="ApiTestTotpCodeInvalid" xml:space="preserve"><value>Код із застосунку-автентифікатора нечинний</value></data>
-  <data name="ApiTestTotpNotEnabled" xml:space="preserve"><value>Для користувача цієї сесії двоетапну автентифікацію не увімкнено</value></data>
-  <data name="ApiTestUserExternalIdsInvalid" xml:space="preserve"><value>Кожне значення має бути коректним UUID користувача</value></data>
-  <data name="ApiTestUserRequestTitle" xml:space="preserve"><value>Запит користувачу</value></data>
-  <data name="ApiTestUserRequestByNicknameTitle" xml:space="preserve"><value>За іменем користувача</value></data>
-  <data name="ApiTestUserRequestByExternalIdTitle" xml:space="preserve"><value>За UUID</value></data>
-  <data name="ApiTestUserRequestDescription" xml:space="preserve"><value>Створіть адресний запит на авторизацію за нікнеймом. Користувач схвалить або відхилить його у своєму обліковому записі</value></data>
-  <data name="ApiTestUserRequestByExternalIdDescription" xml:space="preserve"><value>Або створіть запит за UUID користувача в Identity</value></data>
-  <data name="ApiTestUserRequestNickname" xml:space="preserve"><value>Ім’я користувача</value></data>
-  <data name="ApiTestUserRequestNicknameRequired" xml:space="preserve"><value>Вкажіть ім’я користувача</value></data>
-  <data name="ApiTestUserRequestCreate" xml:space="preserve"><value>Створити запит</value></data>
-  <data name="ApiTestUserRequestCreated" xml:space="preserve"><value>Запит створено. ID flow: {0}</value></data>
-  <data name="ApiTestUserRequestTargetUnavailable" xml:space="preserve"><value>Користувача з таким ім’ям не знайдено</value></data>
-  <data name="ApiTestUserRequestProjectUnavailable" xml:space="preserve"><value>Проєкт більше недоступний. Перевірте його credentials</value></data>
-  <data name="ApiTestUserRequestClientIpAddressInvalid" xml:space="preserve"><value>Не вдалося визначити коректну IP-адресу клієнта</value></data>
-  <data name="ApiTestUserRequestNicknameTooShort" xml:space="preserve"><value>Ім’я користувача закоротке</value></data>
-  <data name="ApiTestUserRequestNicknameTooLong" xml:space="preserve"><value>Ім’я користувача задовге</value></data>
-  <data name="ApiTestUserRequestNicknameInvalidCharacters" xml:space="preserve"><value>Ім’я користувача містить недопустимі символи</value></data>
-  <data name="ApiTestUserRequestInvalid" xml:space="preserve"><value>Запит авторизації містить некоректні дані</value></data>
+    Version 2.0
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
+    associated with the data types.
+
+    Example:
+
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+
+    There are any number of "resheader" rows that contain simple
+    name/value pairs.
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
+    mimetype set.
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
+    extensible. For a given mimetype the value must be set accordingly:
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
+    read any of the formats listed below.
+
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace"/>
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0"/>
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string"/>
+              <xsd:attribute name="type" type="xsd:string"/>
+              <xsd:attribute name="mimetype" type="xsd:string"/>
+              <xsd:attribute ref="xml:space"/>
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string"/>
+              <xsd:attribute name="name" type="xsd:string"/>
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2"/>
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1"/>
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3"/>
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4"/>
+              <xsd:attribute ref="xml:space"/>
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required"/>
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Мої проєкти</value>
+    <comment/>
+  </data>
+  <data name="Heading" xml:space="preserve">
+    <value>Мої проєкти</value>
+    <comment/>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Керуйте проєктами, для яких Ви є власником</value>
+    <comment/>
+  </data>
+  <data name="CreateProject" xml:space="preserve">
+    <value>Створити проєкт</value>
+    <comment/>
+  </data>
+  <data name="ProjectName" xml:space="preserve">
+    <value>Назва проєкта</value>
+    <comment/>
+  </data>
+  <data name="ProjectDescription" xml:space="preserve">
+    <value>Опис проєкта</value>
+    <comment/>
+  </data>
+  <data name="Create" xml:space="preserve">
+    <value>Створити</value>
+    <comment/>
+  </data>
+  <data name="NewProject" xml:space="preserve">
+    <value>Новий проєкт</value>
+    <comment/>
+  </data>
+  <data name="NoProjects" xml:space="preserve">
+    <value>У Вас ще немає проєктів</value>
+    <comment/>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Налаштувати</value>
+    <comment/>
+  </data>
+  <data name="ActiveUsers" xml:space="preserve">
+    <value>Активних користувачів: {0}</value>
+    <comment/>
+  </data>
+  <data name="ProjectCreated" xml:space="preserve">
+    <value>Проєкт створено</value>
+    <comment/>
+  </data>
+  <data name="ProjectSaved" xml:space="preserve">
+    <value>Зміни збережено</value>
+    <comment/>
+  </data>
+  <data name="ProjectDeleted" xml:space="preserve">
+    <value>Проєкт видалено</value>
+    <comment/>
+  </data>
+  <data name="ProjectSecret" xml:space="preserve">
+    <value>Секрет проєкта</value>
+    <comment/>
+  </data>
+  <data name="SelectProject" xml:space="preserve">
+    <value>Оберіть проєкт</value>
+    <comment/>
+  </data>
+  <data name="ProjectSecretInvalid" xml:space="preserve">
+    <value>Вкажіть чинний секрет цього проєкта</value>
+    <comment/>
+  </data>
+  <data name="SecretWarning" xml:space="preserve">
+    <value>Збережіть секрет зараз. Після закриття цієї сторінки його неможливо буде переглянути знову</value>
+    <comment/>
+  </data>
+  <data name="ExternalId" xml:space="preserve">
+    <value>Ідентифікатор проєкта</value>
+    <comment/>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Зберегти зміни</value>
+    <comment/>
+  </data>
+  <data name="BackToProjects" xml:space="preserve">
+    <value>До проєктів</value>
+    <comment/>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Налаштування проєкта</value>
+    <comment/>
+  </data>
+  <data name="ServiceProject" xml:space="preserve">
+    <value>Сервісний проєкт</value>
+    <comment/>
+  </data>
+  <data name="Secret" xml:space="preserve">
+    <value>Секрет</value>
+    <comment/>
+  </data>
+  <data name="RotateSecret" xml:space="preserve">
+    <value>Оновити секрет</value>
+    <comment/>
+  </data>
+  <data name="RotateSecretDescription" xml:space="preserve">
+    <value>Після оновлення попередній секрет перестане працювати</value>
+    <comment/>
+  </data>
+  <data name="DeleteProject" xml:space="preserve">
+    <value>Видалити проєкт</value>
+    <comment/>
+  </data>
+  <data name="DeleteProjectDescription" xml:space="preserve">
+    <value>Будуть видалені пов'язані сесії, auth flow та записи доставки</value>
+    <comment/>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Видалити</value>
+    <comment/>
+  </data>
+  <data name="ValidationError" xml:space="preserve">
+    <value>Перевірте правильність введених даних</value>
+    <comment/>
+  </data>
+  <data name="ProjectNameEmpty" xml:space="preserve">
+    <value>Вкажіть назву проєкта</value>
+    <comment/>
+  </data>
+  <data name="ProjectNameTooLong" xml:space="preserve">
+    <value>Назва проєкта не може містити більше ніж {0} символів</value>
+    <comment/>
+  </data>
+  <data name="ProjectDescriptionTooLong" xml:space="preserve">
+    <value>Опис проєкта не може містити більше ніж {0} символів</value>
+    <comment/>
+  </data>
+  <data name="WebhookUrlInvalid" xml:space="preserve">
+    <value>Вкажіть коректний HTTP або HTTPS URL webhook</value>
+    <comment/>
+  </data>
+  <data name="ExchangeNameEmpty" xml:space="preserve">
+    <value>Вкажіть назву RabbitMQ exchange</value>
+    <comment/>
+  </data>
+  <data name="ServiceProjectDeletionNotAllowed" xml:space="preserve">
+    <value>Сервісний проєкт Identity не можна видалити</value>
+    <comment/>
+  </data>
+  <data name="ServiceProjectSecretRotationNotAllowed" xml:space="preserve">
+    <value>Для сервісного проєкта Identity не можна змінювати секрет</value>
+    <comment/>
+  </data>
+  <data name="Ukrainian" xml:space="preserve">
+    <value>Українська</value>
+    <comment/>
+  </data>
+  <data name="English" xml:space="preserve">
+    <value>Англійська</value>
+    <comment/>
+  </data>
+  <data name="EnglishTranslationHelp" xml:space="preserve">
+    <value>Залиште назву порожньою, щоб прибрати англійський переклад</value>
+    <comment/>
+  </data>
+  <data name="EnglishNameRequired" xml:space="preserve">
+    <value>Вкажіть назву для англійського перекладу</value>
+    <comment/>
+  </data>
+  <data name="Translations" xml:space="preserve">
+    <value>Переклади проєкта</value>
+    <comment/>
+  </data>
+  <data name="AuthenticationConfiguration" xml:space="preserve">
+    <value>Авторизація</value>
+    <comment/>
+  </data>
+  <data name="RequiredProviders" xml:space="preserve">
+    <value>Обов'язкові провайдери</value>
+    <comment/>
+  </data>
+  <data name="Delivery" xml:space="preserve">
+    <value>Доставка успішної авторизації</value>
+    <comment/>
+  </data>
+  <data name="Disabled" xml:space="preserve">
+    <value>Вимкнено</value>
+    <comment/>
+  </data>
+  <data name="Webhook" xml:space="preserve">
+    <value>Webhook</value>
+    <comment/>
+  </data>
+  <data name="MessageBroker" xml:space="preserve">
+    <value>RabbitMQ</value>
+    <comment/>
+  </data>
+  <data name="WebhookUrl" xml:space="preserve">
+    <value>URL webhook</value>
+    <comment/>
+  </data>
+  <data name="ExchangeName" xml:space="preserve">
+    <value>Назва exchange</value>
+    <comment/>
+  </data>
+  <data name="RoutingKey" xml:space="preserve">
+    <value>Ключ маршрутизації</value>
+    <comment/>
+  </data>
+  <data name="TotpCode" xml:space="preserve">
+    <value>Код із застосунку-автентифікатора</value>
+    <comment/>
+  </data>
+  <data name="TotpCodeInvalid" xml:space="preserve">
+    <value>Вкажіть чинний шестизначний код із застосунку</value>
+    <comment/>
+  </data>
+  <data name="TotpConfirmationDescription" xml:space="preserve">
+    <value>Підтвердьте цю зміну кодом із застосунку-автентифікатора</value>
+    <comment/>
+  </data>
+  <data name="SaveAuthenticationConfiguration" xml:space="preserve">
+    <value>Зберегти налаштування авторизації</value>
+    <comment/>
+  </data>
+  <data name="ConfirmDeletionTitle" xml:space="preserve">
+    <value>Видалити проєкт?</value>
+    <comment/>
+  </data>
+  <data name="ConfirmDeletionDescription" xml:space="preserve">
+    <value>Цю дію неможливо скасувати. Будуть видалені всі дані, пов'язані з проєктом</value>
+    <comment/>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+    <comment/>
+  </data>
+  <data name="ConfirmDeletion" xml:space="preserve">
+    <value>Так, видалити</value>
+    <comment/>
+  </data>
+  <data name="TestAuthentication" xml:space="preserve">
+    <value>Перевірити авторизацію</value>
+    <comment/>
+  </data>
+  <data name="TestAuthenticationDescription" xml:space="preserve">
+    <value>Створіть реальний запит авторизації та отримайте тестову сесію проєкта</value>
+    <comment/>
+  </data>
+  <data name="TestAuthenticationSecretDescription" xml:space="preserve">
+    <value>Використовується секрет, вказаний для перевірки API. Успішне підтвердження також буде доставлено через налаштований webhook або RabbitMQ</value>
+    <comment/>
+  </data>
+  <data name="StartAuthenticationTest" xml:space="preserve">
+    <value>Створити запит авторизації</value>
+    <comment/>
+  </data>
+  <data name="ApiTestTitle" xml:space="preserve">
+    <value>Перевірка API</value>
+    <comment/>
+  </data>
+  <data name="ApiTestResultTitle" xml:space="preserve">
+    <value>Результат API-запиту</value>
+    <comment/>
+  </data>
+  <data name="ApiTestResponsePreview" xml:space="preserve">
+    <value>Відповідь</value>
+    <comment/>
+  </data>
+  <data name="ApiTestErrorPreview" xml:space="preserve">
+    <value>Помилка</value>
+    <comment/>
+  </data>
+  <data name="ApiTestRequestPreview" xml:space="preserve">
+    <value>Запит</value>
+    <comment/>
+  </data>
+  <data name="ApiTestRequestMethod" xml:space="preserve">
+    <value>Метод</value>
+    <comment/>
+  </data>
+  <data name="ApiTestRequestPath" xml:space="preserve">
+    <value>Маршрут</value>
+    <comment/>
+  </data>
+  <data name="ApiTestRequestHeaders" xml:space="preserve">
+    <value>Заголовки</value>
+    <comment/>
+  </data>
+  <data name="ApiTestRequestPayload" xml:space="preserve">
+    <value>Payload</value>
+    <comment/>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Закрити</value>
+    <comment/>
+  </data>
+  <data name="ApiTestDescription" xml:space="preserve">
+    <value>Використайте реальні credentials сесії, отримані під час перевірки авторизації</value>
+    <comment/>
+  </data>
+  <data name="ApiTestConfigureCredentials" xml:space="preserve">
+    <value>Вказати дані сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestCredentialsTitle" xml:space="preserve">
+    <value>Дані для перевірки API</value>
+    <comment/>
+  </data>
+  <data name="ApiTestCredentialsDescription" xml:space="preserve">
+    <value>Вкажіть секрет проєкта та credentials сесії для перевірки API-методів</value>
+    <comment/>
+  </data>
+  <data name="ApiTestCredentialsSave" xml:space="preserve">
+    <value>Готово</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSaveSessionCredentials" xml:space="preserve">
+    <value>Завантажити дані сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUseTestSession" xml:space="preserve">
+    <value>Використати тестову сесію</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUseManualSession" xml:space="preserve">
+    <value>Ввести сесію вручну</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionTitle" xml:space="preserve">
+    <value>Перевірити сесію</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionReceived" xml:space="preserve">
+    <value>Тестову сесію отримано</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionReceivedDescription" xml:space="preserve">
+    <value>Збережіть ці дані. Вони потрібні для перевірки API-методів сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestClearSession" xml:space="preserve">
+    <value>Завершити тестову сесію</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionDescription" xml:space="preserve">
+    <value>Перевірте двоетапну автентифікацію та отримайте дані користувача сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestProjectSecretPlaceholder" xml:space="preserve">
+    <value>Вкажіть секрет проєкта</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionId" xml:space="preserve">
+    <value>Ідентифікатор сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionSecret" xml:space="preserve">
+    <value>Секрет сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionSecretPlaceholder" xml:space="preserve">
+    <value>Вкажіть секрет сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestTwoFactorTitle" xml:space="preserve">
+    <value>Двоетапна автентифікація</value>
+    <comment/>
+  </data>
+  <data name="ApiTestCheckTwoFactor" xml:space="preserve">
+    <value>Перевірити, чи увімкнено 2FA</value>
+    <comment/>
+  </data>
+  <data name="ApiTestGetUserBySession" xml:space="preserve">
+    <value>Отримати користувача сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestTotpCode" xml:space="preserve">
+    <value>Код із застосунку-автентифікатора</value>
+    <comment/>
+  </data>
+  <data name="ApiTestVerifyTotp" xml:space="preserve">
+    <value>Перевірити код</value>
+    <comment/>
+  </data>
+  <data name="ApiTestFindUserTitle" xml:space="preserve">
+    <value>Пошук користувача</value>
+    <comment/>
+  </data>
+  <data name="ApiTestFindUserByExternalIdTitle" xml:space="preserve">
+    <value>UUID</value>
+    <comment/>
+  </data>
+  <data name="ApiTestFindUserByExternalIdDescription" xml:space="preserve">
+    <value>Знайдіть користувача за його UUID в Identity</value>
+    <comment/>
+  </data>
+  <data name="ApiTestExistenceTitle" xml:space="preserve">
+    <value>Перевірка існування</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserExistenceTitle" xml:space="preserve">
+    <value>Користувачі</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserExistenceDescription" xml:space="preserve">
+    <value>Перевірте, які локальні користувачі досі існують в Identity</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserExternalIds" xml:space="preserve">
+    <value>UUID користувачів</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserExternalIdsHelp" xml:space="preserve">
+    <value>Вкажіть до 500 UUID — по одному в рядку, через кому або пробіл</value>
+    <comment/>
+  </data>
+  <data name="ApiTestCheckUserExistence" xml:space="preserve">
+    <value>Перевірити</value>
+    <comment/>
+  </data>
+  <data name="ApiTestExistingUserExternalIds" xml:space="preserve">
+    <value>Користувачі, які існують</value>
+    <comment/>
+  </data>
+  <data name="ApiTestProvider" xml:space="preserve">
+    <value>Спосіб входу</value>
+    <comment/>
+  </data>
+  <data name="ApiTestProviderId" xml:space="preserve">
+    <value>Ідентифікатор користувача</value>
+    <comment/>
+  </data>
+  <data name="ApiTestProviderIdPlaceholder" xml:space="preserve">
+    <value>Ідентифікатор у сервісі</value>
+    <comment/>
+  </data>
+  <data name="ApiTestFindUser" xml:space="preserve">
+    <value>Знайти користувача</value>
+    <comment/>
+  </data>
+  <data name="ApiTestFoundUser" xml:space="preserve">
+    <value>Знайдений користувач</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionCredentialsRequired" xml:space="preserve">
+    <value>Вкажіть секрет проєкта, ID і секрет сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestProviderCredentialsRequired" xml:space="preserve">
+    <value>Вкажіть секрет проєкта та ідентифікатор користувача</value>
+    <comment/>
+  </data>
+  <data name="ApiTestProviderIdRequired" xml:space="preserve">
+    <value>Вкажіть ідентифікатор користувача у вибраному способі входу</value>
+    <comment/>
+  </data>
+  <data name="ApiTestProviderInvalid" xml:space="preserve">
+    <value>Укажіть підтримуваний спосіб входу</value>
+    <comment/>
+  </data>
+  <data name="ApiTestProjectSecretRequired" xml:space="preserve">
+    <value>Вкажіть секрет проєкта</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserExternalIdsRequired" xml:space="preserve">
+    <value>Вкажіть хоча б один UUID користувача</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserExternalIdsLimit" xml:space="preserve">
+    <value>За раз можна перевірити не більше 500 UUID користувачів</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserExistenceResult" xml:space="preserve">
+    <value>Існує: {0}. Не знайдено: {1}</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionExistenceTitle" xml:space="preserve">
+    <value>Сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionExistenceDescription" xml:space="preserve">
+    <value>Перевірте, які локальні сесії ще активні у цьому проєкті</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionIdsHelp" xml:space="preserve">
+    <value>Вкажіть до 500 UUID — по одному в рядку, через кому або пробіл</value>
+    <comment/>
+  </data>
+  <data name="ApiTestCheckSessionExistence" xml:space="preserve">
+    <value>Перевірити</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionIdsRequired" xml:space="preserve">
+    <value>Вкажіть хоча б один UUID сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionIdsLimit" xml:space="preserve">
+    <value>За раз можна перевірити не більше 500 UUID сесій</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionIdsInvalid" xml:space="preserve">
+    <value>Кожне значення має бути коректним UUID сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionExistenceResult" xml:space="preserve">
+    <value>Активні: {0}. Не знайдено або не належать проєкту: {1}</value>
+    <comment/>
+  </data>
+  <data name="ApiTestTotpCodeRequired" xml:space="preserve">
+    <value>Вкажіть чинний шестизначний код</value>
+    <comment/>
+  </data>
+  <data name="ApiTestTotpEnabled" xml:space="preserve">
+    <value>Двоетапну автентифікацію увімкнено</value>
+    <comment/>
+  </data>
+  <data name="ApiTestTotpDisabled" xml:space="preserve">
+    <value>Двоетапну автентифікацію не ввімкнено</value>
+    <comment/>
+  </data>
+  <data name="ApiTestTotpVerified" xml:space="preserve">
+    <value>Код успішно підтверджено</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionOwner" xml:space="preserve">
+    <value>Користувач сесії: {0}</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionDetails" xml:space="preserve">
+    <value>Дані авторизованої сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionOwnerLabel" xml:space="preserve">
+    <value>Користувач</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserUuid" xml:space="preserve">
+    <value>UUID користувача</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserPermissions" xml:space="preserve">
+    <value>Права</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserProviders" xml:space="preserve">
+    <value>Способи входу</value>
+    <comment/>
+  </data>
+  <data name="ApiTestStandardUser" xml:space="preserve">
+    <value>Стандартний користувач</value>
+    <comment/>
+  </data>
+  <data name="ApiTestCanManageProjects" xml:space="preserve">
+    <value>Може керувати проєктами</value>
+    <comment/>
+  </data>
+  <data name="ApiTestAdditionalPermissions" xml:space="preserve">
+    <value>Додаткові права ({0})</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserFound" xml:space="preserve">
+    <value>Користувача знайдено</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserNotFound" xml:space="preserve">
+    <value>Користувача не знайдено</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserExternalIdInvalid" xml:space="preserve">
+    <value>Вкажіть коректний UUID користувача</value>
+    <comment/>
+  </data>
+  <data name="ApiTestRequestFailed" xml:space="preserve">
+    <value>Запит не виконано (HTTP {0}). Перевірте credentials сесії та секрет проєкта</value>
+    <comment/>
+  </data>
+  <data name="ApiTestLogoutTitle" xml:space="preserve">
+    <value>Завершення сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestLogoutDescription" xml:space="preserve">
+    <value>Перевірте завершення реальної сесії через клієнтський logout</value>
+    <comment/>
+  </data>
+  <data name="ApiTestLogout" xml:space="preserve">
+    <value>Завершити сесію</value>
+    <comment/>
+  </data>
+  <data name="ApiTestLogoutConfirmationTitle" xml:space="preserve">
+    <value>Завершити тестову сесію?</value>
+    <comment/>
+  </data>
+  <data name="ApiTestLogoutConfirmationDescription" xml:space="preserve">
+    <value>Вказані credentials перестануть працювати. Цю дію неможливо скасувати</value>
+    <comment/>
+  </data>
+  <data name="ApiTestLogoutConfirm" xml:space="preserve">
+    <value>Завершити сесію</value>
+    <comment/>
+  </data>
+  <data name="ApiTestLogoutSucceeded" xml:space="preserve">
+    <value>Сесію завершено. Повторна перевірка підтвердила, що вона більше не активна</value>
+    <comment/>
+  </data>
+  <data name="ApiTestLogoutVerificationFailed" xml:space="preserve">
+    <value>Сесія залишилася активною після завершення</value>
+    <comment/>
+  </data>
+  <data name="Project" xml:space="preserve">
+    <value>Проєкт</value>
+    <comment/>
+  </data>
+  <data name="ApiTestProjectDescription" xml:space="preserve">
+    <value>Створіть запит авторизації, щоб отримати тестову сесію проєкту</value>
+    <comment/>
+  </data>
+  <data name="ApiTestFindUserDescription" xml:space="preserve">
+    <value>Знайдіть користувача за ідентифікатором його способу входу</value>
+    <comment/>
+  </data>
+  <data name="ProjectCredentials" xml:space="preserve">
+    <value>Credentials проєкта</value>
+    <comment/>
+  </data>
+  <data name="ApiTestProjectCredentialsDescription" xml:space="preserve">
+    <value>Ці дані потрібні для кожного запиту API цього проєкта</value>
+    <comment/>
+  </data>
+  <data name="ApiTestConfigurationTitle" xml:space="preserve">
+    <value>Конфігурація</value>
+    <comment/>
+  </data>
+  <data name="ApiTestConfigurationDescription" xml:space="preserve">
+    <value>Вкажіть credentials проєкта та сесії один раз для всіх перевірок</value>
+    <comment/>
+  </data>
+  <data name="ApiTestTwoFactorDescription" xml:space="preserve">
+    <value>Перевірте, чи потрібен код застосунку-автентифікатора для сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestVerifyTwoFactorDescription" xml:space="preserve">
+    <value>Підтвердьте код із застосунку-автентифікатора для поточної сесії</value>
+    <comment/>
+  </data>
+  <data name="ApiTestGetUserBySessionDescription" xml:space="preserve">
+    <value>Отримайте дані користувача, якому належить вказана сесія</value>
+    <comment/>
+  </data>
+  <data name="ApiTestProjectAuthenticationFailed" xml:space="preserve">
+    <value>Ідентифікатор або секрет проєкта нечинний</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionUnavailable" xml:space="preserve">
+    <value>Сесію не знайдено, її секрет нечинний або вона не належить цьому проєкту</value>
+    <comment/>
+  </data>
+  <data name="ApiTestTotpCodeInvalid" xml:space="preserve">
+    <value>Код із застосунку-автентифікатора нечинний</value>
+    <comment/>
+  </data>
+  <data name="ApiTestTotpNotEnabled" xml:space="preserve">
+    <value>Для користувача цієї сесії двоетапну автентифікацію не увімкнено</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserExternalIdsInvalid" xml:space="preserve">
+    <value>Кожне значення має бути коректним UUID користувача</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserRequestTitle" xml:space="preserve">
+    <value>Запит користувачу</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserRequestByExternalIdDescription" xml:space="preserve">
+    <value>Cтворіть запит авторизації за UUID користувача в Identity</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserRequestNickname" xml:space="preserve">
+    <value>Ім’я користувача</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserRequestNicknameRequired" xml:space="preserve">
+    <value>Вкажіть ім’я користувача</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserRequestCreate" xml:space="preserve">
+    <value>Створити запит</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserRequestCreated" xml:space="preserve">
+    <value>Запит створено. ID flow: {0}</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserRequestTargetUnavailable" xml:space="preserve">
+    <value>Користувача з таким ім’ям не знайдено</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserRequestProjectUnavailable" xml:space="preserve">
+    <value>Проєкт більше недоступний. Перевірте його credentials</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserRequestClientIpAddressInvalid" xml:space="preserve">
+    <value>Не вдалося визначити коректну IP-адресу клієнта</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserRequestNicknameTooShort" xml:space="preserve">
+    <value>Ім’я користувача закоротке</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserRequestNicknameTooLong" xml:space="preserve">
+    <value>Ім’я користувача задовге</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserRequestNicknameInvalidCharacters" xml:space="preserve">
+    <value>Ім’я користувача містить недопустимі символи</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserRequestInvalid" xml:space="preserve">
+    <value>Запит авторизації містить некоректні дані</value>
+    <comment/>
+  </data>
+  <data name="ApiTestFindUserByNicknameTitle" xml:space="preserve">
+    <value>Псевдонім</value>
+    <comment/>
+  </data>
+  <data name="ApiTestFindUserByNicknameDescription" xml:space="preserve">
+    <value>Знайдіть користувача за його псевдонімом в Identity</value>
+    <comment/>
+  </data>
+  <data name="ApiTestNicknamePlaceholder" xml:space="preserve">
+    <value>Псевдонім у сервісі</value>
+    <comment/>
+  </data>
 </root>

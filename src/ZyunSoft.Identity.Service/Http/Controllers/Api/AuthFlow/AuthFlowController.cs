@@ -14,8 +14,6 @@ using ZyunSoft.Identity.Service.Http.UserAuthorizationRequests;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
-using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname.Exceptions;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 
 namespace ZyunSoft.Identity.Service.Http.Controllers.Api.AuthFlow;
@@ -61,63 +59,6 @@ public sealed class AuthFlowController(
 			flow.Id.Value,
 			flow.Secret.Value,
 			authorizationUrl ?? throw new InvalidOperationException("Auth flow URL cannot be generated.")));
-	}
-
-	/// <summary>Створює адресний запит авторизації, який побачить лише користувач із вказаним нікнеймом.</summary>
-	[HttpPost("user-requests")]
-	[ProducesResponseType<AuthFlowStartDto>(StatusCodes.Status200OK)]
-	[ProducesResponseType<IdentityApiErrorDto>(StatusCodes.Status400BadRequest)]
-	[ProducesResponseType<IdentityApiErrorDto>(StatusCodes.Status404NotFound)]
-	public async Task<ActionResult<AuthFlowStartDto>> StartUserRequestAsync(
-		StartUserAuthorizationRequestDto request,
-		CancellationToken cancellationToken)
-	{
-		if (!System.Net.IPAddress.TryParse(request.ClientIpAddress, out System.Net.IPAddress? address))
-		{
-			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.ClientIpAddressInvalid));
-		}
-
-		try
-		{
-			UserAuthorizationRequestStartResult result = await startUserAuthorizationRequestWorkflow.ExecuteAsync(
-				User.GetAuthenticatedProjectExternalId(),
-				new Nickname(request.Nickname ?? string.Empty),
-				new IpAddress(address),
-				cancellationToken);
-			if (result.IsCreated && result.Flow.TargetUserId is { } userId)
-			{
-				await userAuthorizationRequestWebSocketNotifier.NotifyCreatedAsync(userId, cancellationToken);
-			}
-			return Ok(new AuthFlowStartDto(result.Flow.Id.Value, result.Flow.Secret.Value));
-		}
-		catch (UserNotFoundException)
-		{
-			return NotFound(new IdentityApiErrorDto(IdentityApiErrorCodes.UserAuthorizationRequestTargetUnavailable));
-		}
-		catch (ProjectNotFoundException)
-		{
-			return NotFound(new IdentityApiErrorDto(IdentityApiErrorCodes.UserAuthorizationRequestProjectUnavailable));
-		}
-		catch (NicknameEmptyException)
-		{
-			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.NicknameEmpty));
-		}
-		catch (NicknameTooShortException)
-		{
-			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.NicknameTooShort));
-		}
-		catch (NicknameTooLongException)
-		{
-			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.NicknameTooLong));
-		}
-		catch (NicknameInvalidCharactersException)
-		{
-			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.NicknameInvalidCharacters));
-		}
-		catch (DomainException)
-		{
-			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.UserAuthorizationRequestInvalid));
-		}
 	}
 
 	/// <summary>Створює адресний запит авторизації для користувача з указаним UUID.</summary>
