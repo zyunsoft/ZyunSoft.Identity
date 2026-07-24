@@ -20,7 +20,6 @@ internal static class UserMapper
 			user.Id.Value,
 			user.Data.ExternalId.Value,
 			user.Data.Nickname.Value,
-			(long)user.Data.Permissions.Value,
 			[.. user.Data.ExternalAccounts.Select(account => new UserExternalAccountDto(
 				(long)account.ProviderIdentity.Provider,
 				account.ProviderIdentity.ProviderId))]);

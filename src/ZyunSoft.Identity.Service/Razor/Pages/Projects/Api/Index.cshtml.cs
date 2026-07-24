@@ -126,14 +126,6 @@ public sealed class IndexModel(
 			.Select(account => GetProviderName(account.Provider))
 			.Distinct()];
 
-	/// <summary>Зрозумілий опис прав власника активної сесії.</summary>
-	public string SessionUserPermissionsDescription => SessionUser?.Permissions switch
-	{
-		null or 0 => localizer["ApiTestStandardUser"],
-		1 => localizer["ApiTestCanManageProjects"],
-		long permissions => localizer["ApiTestAdditionalPermissions", permissions]
-	};
-
 	/// <summary>Помилка автоматичної перевірки credentials сесії.</summary>
 	public string? SessionInspectionError { get; private set; }
 
@@ -812,7 +804,6 @@ public sealed class IndexModel(
 			user.Id,
 			user.ExternalId,
 			user.Nickname,
-			user.Permissions,
 			ExternalAccounts = user.ExternalAccounts.Select(account => new
 			{
 				Provider = GetProviderName(account.Provider),
