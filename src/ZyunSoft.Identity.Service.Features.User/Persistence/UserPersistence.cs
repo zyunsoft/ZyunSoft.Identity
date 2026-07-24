@@ -1,7 +1,3 @@
-using Dapper;
-
-using Npgsql;
-
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Persistence;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;

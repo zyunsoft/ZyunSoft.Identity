@@ -2,13 +2,19 @@
   <PropertyGroup>
     <Description>API client abstractions for ZyunSoft.Identity.</Description>
     <PackageId>ZyunSoft.Identity.ApiClient</PackageId>
-    <Version>0.1.0</Version>
+    <Version Condition="'$(Version)' == ''">0.1.0</Version>
     <IsPackable>true</IsPackable>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/zyunsoft/ZyunSoft.Identity</PackageProjectUrl>
+    <PackageTags>zyunsoft;identity;authentication;api-client</PackageTags>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
     <None Include="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>

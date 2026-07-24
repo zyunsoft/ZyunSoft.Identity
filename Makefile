@@ -9,6 +9,9 @@ SERVICE ?= identity-dev
 CONTAINER_NAME ?= zyunsoft_identity_dev
 WORKDIR ?= /workspace
 SERVICE_IMAGE ?= zyunsoft/identity-service:dev
+SERVICE_VERSION ?= dev
+SERVICE_REVISION ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
+CLIENT_VERSION ?= 0.1.0
 SOLUTION ?= ZyunSoft.Identity.sln
 SERVICE_PROJECT ?= src/ZyunSoft.Identity.Service/ZyunSoft.Identity.Service.csproj
 CLIENT_PROJECT ?= src/ZyunSoft.Identity.ApiClient/ZyunSoft.Identity.ApiClient.csproj
@@ -51,7 +54,11 @@ help:
 		'Залежності та база даних:' \
 		'  make restore            Відновити .NET та frontend-залежності' \
 		'  make update             Оновити .NET та frontend-пакети' \
-		'  make db-migrate         Застосувати міграції'
+		'  make db-migrate         Застосувати міграції' \
+		'' \
+		'Перевірка release-артефактів:' \
+		'  make client-pack         Зібрати NuGet ApiClient у .packages (CLIENT_VERSION=x.y.z)' \
+		'  make service-build-image Зібрати production Docker image'
 
 # Не зупиняє й не пересоздає контейнер, якщо він уже працює.
 .PHONY: up
@@ -142,7 +149,7 @@ test: $(ENSURE_UP)
 format: format-dotnet format-frontend
 
 .PHONY: format-dotnet
-format-dotnet: $(ENSURE_UP)
+format-dotnet: restore-dotnet
 	$(RUN_CMD) 'dotnet format $(SOLUTION) --no-restore'
 
 .PHONY: format-frontend
@@ -189,7 +196,10 @@ service-publish: service-build-image service-push-image service-remove-image
 
 .PHONY: service-build-image
 service-build-image:
-	docker build --target runtime -t "$(SERVICE_IMAGE)" .
+	docker build --target runtime \
+		--build-arg VERSION="$(SERVICE_VERSION)" \
+		--build-arg REVISION="$(SERVICE_REVISION)" \
+		-t "$(SERVICE_IMAGE)" .
 
 .PHONY: service-push-image
 service-push-image:
@@ -199,9 +209,12 @@ service-push-image:
 service-remove-image:
 	docker rmi "$(SERVICE_IMAGE)"
 
-.PHONY: client-publish
-client-publish: $(ENSURE_UP)
+.PHONY: client-pack
+client-pack: $(ENSURE_UP)
 	mkdir -p ./.packages
 	rm -f ./.packages/*.nupkg
-	$(RUN_CMD) 'dotnet pack $(CLIENT_PROJECT) -c Release -o $(WORKDIR)/.packages'
+	$(RUN_CMD) 'dotnet pack $(CLIENT_PROJECT) -c Release -p:Version=$(CLIENT_VERSION) -o $(WORKDIR)/.packages'
+
+.PHONY: client-publish
+client-publish: client-pack
 	$(RUN_CMD) 'dotnet nuget push "$(WORKDIR)/.packages/ZyunSoft.Identity.ApiClient.*.nupkg" --source "$(NUGET_SOURCE)" --api-key "$(NUGET_API_KEY)" --skip-duplicate'

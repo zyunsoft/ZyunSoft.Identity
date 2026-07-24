@@ -2,8 +2,6 @@ using System.Globalization;
 
 using Microsoft.Extensions.Options;
 
-using StackExchange.Redis;
-
 using ZyunSoft.Identity.Service.Platform.Cache;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
 

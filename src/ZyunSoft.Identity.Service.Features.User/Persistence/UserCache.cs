@@ -3,8 +3,6 @@ using System.Text.Json;
 
 using Microsoft.Extensions.Options;
 
-using StackExchange.Redis;
-
 using ZyunSoft.Identity.Service.Platform.Cache;
 using ZyunSoft.Identity.Service.Platform.Cache.Redis;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;

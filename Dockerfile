@@ -56,10 +56,22 @@ RUN dotnet publish src/ZyunSoft.Identity.Migrator/ZyunSoft.Identity.Migrator.csp
 FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION} AS runtime
 WORKDIR /app
 
-COPY --from=build /app/service ./service/
-COPY --from=build /app/migrator ./migrator/
+ARG VERSION=dev
+ARG REVISION=unknown
+ARG SOURCE_URL=https://github.com/zyunsoft/ZyunSoft.Identity
+
+LABEL org.opencontainers.image.title="ZyunSoft.Identity" \
+      org.opencontainers.image.description="ZyunSoft Identity service" \
+      org.opencontainers.image.source="${SOURCE_URL}" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}"
+
+COPY --from=build --chown=app:app /app/service ./service/
+COPY --from=build --chown=app:app /app/migrator ./migrator/
 
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
+
+USER app
 
 ENTRYPOINT ["dotnet", "/app/service/ZyunSoft.Identity.Service.dll"]

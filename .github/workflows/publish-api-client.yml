@@ -1,0 +1,46 @@
+name: Publish ApiClient
+
+on:
+  push:
+    tags:
+      - "api-client/v*"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Read package version
+        id: version
+        shell: bash
+        run: echo "value=${GITHUB_REF_NAME#api-client/v}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore ApiClient
+        run: dotnet restore src/ZyunSoft.Identity.ApiClient/ZyunSoft.Identity.ApiClient.csproj
+
+      - name: Pack ApiClient
+        run: >-
+          dotnet pack src/ZyunSoft.Identity.ApiClient/ZyunSoft.Identity.ApiClient.csproj
+          --configuration Release
+          --no-restore
+          --property:Version=${{ steps.version.outputs.value }}
+          --output artifacts
+
+      - name: Publish to GitHub Packages
+        run: >-
+          dotnet nuget push 'artifacts/*.nupkg'
+          --source https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+          --api-key ${{ secrets.GITHUB_TOKEN }}
+          --skip-duplicate

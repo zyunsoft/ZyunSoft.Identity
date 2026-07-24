@@ -48,12 +48,16 @@ credentials сесії більше не можна використовуват
 «провайдер + ідентифікатор» не знайдено. `FindUserByExternalIdAsync` так само
 повертає `null`, якщо користувача з указаним UUID не знайдено.
 
-Для адресного запиту авторизації можна використати нікнейм або UUID користувача:
+Для адресного запиту авторизації використовуйте UUID користувача в Identity:
 
 ```csharp
-AuthFlowStartDto flowByNickname = await identityClient.StartUserAuthorizationRequestAsync(nickname, clientIpAddress);
-AuthFlowStartDto flowByUserId = await identityClient.StartUserAuthorizationRequestByExternalIdAsync(userExternalId, clientIpAddress);
+AuthFlowStartDto flow = await identityClient.StartUserAuthorizationRequestByExternalIdAsync(
+    userExternalId,
+    clientIpAddress);
 ```
+
+Після схвалення користувачем отримайте сесію через
+`CreateSessionFromConfirmedAuthFlowAsync(flow.FlowId)`.
 
 ## Фонова перевірка користувачів
 
