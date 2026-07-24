@@ -140,7 +140,7 @@
 
 			<div class="ui-grid--fill-last grid gap-5 xl:grid-cols-2">
 				<section class="ui-note ui-stack ui-stack--compact"
-         			x-data="{ userSearch: $persist('provider').as('project-api-@Model.Id-user-search') }">
+         			x-data="{ userSearch: $persist('provider').as('project-api-@(Model.Id)-user-search') }">
 					<p class="ui-label">@Localizer["ApiTestFindUserTitle"]</p>
 					<div class="flex flex-wrap gap-2 border-b border-white/10 pb-3" role="tablist" aria-label="@Localizer["ApiTestFindUserTitle"]">
 						<button class="ui-button ui-tab" :class="{ 'ui-tab--active': userSearch === 'provider' }" type="button" role="tab" :aria-selected="userSearch === 'provider'" x-on:click="userSearch = 'provider'">@Localizer["ApiTestProvider"]</button>
@@ -162,7 +162,7 @@
 				</section>
 
 				<section class="ui-note ui-stack ui-stack--compact"
-         			x-data="{ userRequest: $persist('nickname').as('project-api-@Model.Id-user-request') }">
+         			x-data="{ userRequest: $persist('nickname').as('project-api-@(Model.Id)-user-request') }">
 					<p class="ui-label">@Localizer["ApiTestUserRequestTitle"]</p>
 					<div class="flex flex-wrap gap-2 border-b border-white/10 pb-3" role="tablist" aria-label="@Localizer["ApiTestUserRequestTitle"]">
 						<button class="ui-button ui-tab" :class="{ 'ui-tab--active': userRequest === 'nickname' }" type="button" role="tab" :aria-selected="userRequest === 'nickname'" x-on:click="userRequest = 'nickname'">@Localizer["ApiTestUserRequestByNicknameTitle"]</button>
@@ -191,7 +191,7 @@
 				}
 
 				<section class="ui-note ui-stack ui-stack--compact"
-         			x-data="{ existenceTarget: $persist('users').as('project-api-@Model.Id-existence-target') }">
+         			x-data="{ existenceTarget: $persist('users').as('project-api-@(Model.Id)-existence-target') }">
 					<p class="ui-label">@Localizer["ApiTestExistenceTitle"]</p>
 					<div class="flex flex-wrap gap-2 border-b border-white/10 pb-3" role="tablist" aria-label="@Localizer["ApiTestExistenceTitle"]">
 						<button class="ui-button ui-tab" :class="{ 'ui-tab--active': existenceTarget === 'users' }" type="button" role="tab" :aria-selected="existenceTarget === 'users'" x-on:click="existenceTarget = 'users'">@Localizer["ApiTestUserExistenceTitle"]</button>

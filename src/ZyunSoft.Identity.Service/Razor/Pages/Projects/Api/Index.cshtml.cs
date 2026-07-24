@@ -158,8 +158,7 @@ public sealed class IndexModel(
 			AuthFlowStartDto flow = await client.StartAuthFlowAsync(
 				clientIpAddressService.GetCurrentIpAddress().ToString(),
 				cancellationToken);
-			projectAuthenticationTestContext.Set(flow.FlowId, project.Id);
-			projectAuthenticationTestContext.SetProjectSecret(project.Id, ProjectSecret);
+			RegisterProjectAuthenticationTestFlow(project, flow);
 			return Redirect(client.CreateAuthFlowUri(flow).AbsoluteUri);
 		}
 		catch (ProjectAuthenticationFailedException)
@@ -315,6 +314,7 @@ public sealed class IndexModel(
 					}
 
 					AuthFlowStartDto flow = await client.StartUserAuthorizationRequestAsync(Nickname, clientIpAddressService.GetCurrentIpAddress().ToString(), cancellationToken);
+					RegisterProjectAuthenticationTestFlow(project, flow);
 					SetApiTestResult(localizer["ApiTestUserRequestCreated", flow.FlowId], response: CreateAuthFlowPreview(flow), responseDtoName: nameof(AuthFlowStartDto));
 					break;
 				case "user-request-by-id":
@@ -328,6 +328,7 @@ public sealed class IndexModel(
 						requestUserExternalId,
 						clientIpAddressService.GetCurrentIpAddress().ToString(),
 						cancellationToken);
+					RegisterProjectAuthenticationTestFlow(project, flowByExternalId);
 					SetApiTestResult(localizer["ApiTestUserRequestCreated", flowByExternalId.FlowId], response: CreateAuthFlowPreview(flowByExternalId), responseDtoName: nameof(AuthFlowStartDto));
 					break;
 				default:
@@ -589,32 +590,27 @@ public sealed class IndexModel(
 				Project = new
 				{
 					ExternalId = Project?.Data.ExternalId.Value,
-					Secret = MaskSecret(ProjectSecret)
+					SecretProvided = !string.IsNullOrWhiteSpace(ProjectSecret)
 				},
 				Session = request.SessionId is null
 					? null
 					: new
 					{
 						Id = request.SessionId,
-						Secret = MaskSecret(SessionSecret)
+						SecretProvided = !string.IsNullOrWhiteSpace(SessionSecret)
 					}
 			},
-			ClientMethod = new
+			Request = new
 			{
-				Name = request.ClientMethod,
-				Parameters = request.Payload is null
-					? null
-					: new
-					{
-						Type = request.PayloadType ?? request.Payload.GetType().Name,
-						Data = request.Payload
-					},
-				Http = new
+				request.ClientMethod,
+				request.ApiRoute,
+				Parameters = new
 				{
-					request.HttpMethod,
-					request.Path,
-					request.Headers
-				}
+					request.Payload,
+					request.PayloadType,
+					request.SessionId
+				},
+				request.Headers
 			},
 			Response = response is null && !responseReceived
 				? null
@@ -653,59 +649,51 @@ public sealed class IndexModel(
 		{
 			"provider" => CreateApiRequestPreview(
 				nameof(IdentityClient.FindUserByProviderAsync),
-				HttpMethod.Get,
-				$"api/users/providers/{Provider}/{Uri.EscapeDataString(ProviderId ?? string.Empty)}",
+				$"/api/users/providers/{Provider}/{Uri.EscapeDataString(ProviderId ?? string.Empty)}",
 				false,
 				new { Provider, ProviderId },
 				"ProviderIdentity"),
 			"user-by-id" => CreateApiRequestPreview(
 				nameof(IdentityClient.FindUserByExternalIdAsync),
-				HttpMethod.Get,
-				$"api/users/{UserExternalId}",
+				$"/api/users/{UserExternalId}",
 				false,
 				new { ExternalId = UserExternalId },
 				"Guid"),
 			"existence" => CreateApiRequestPreview(
 				nameof(IdentityClient.FindExistingUserExternalIdsAsync),
-				HttpMethod.Post,
-				"api/users/existence",
+				"/api/users/existence",
 				false,
 				new { ExternalIds = SplitUuids(UserExternalIds ?? string.Empty) },
 				nameof(UserExistenceRequestDto)),
 			"session-existence" => CreateApiRequestPreview(
 				nameof(IdentityClient.FindExistingSessionIdsAsync),
-				HttpMethod.Post,
-				"api/sessions/existence",
+				"/api/sessions/existence",
 				false,
 				new { SessionIds = SplitUuids(SessionIds ?? string.Empty) },
 				nameof(SessionExistenceRequestDto)),
 			"user-request" => CreateApiRequestPreview(
 				nameof(IdentityClient.StartUserAuthorizationRequestAsync),
-				HttpMethod.Post,
-				"api/auth-flows/user-requests",
+				"/api/auth-flows/user-requests",
 				false,
 				new StartUserAuthorizationRequestDto(Nickname, clientIpAddressService.GetCurrentIpAddress().ToString())),
 			"user-request-by-id" => CreateApiRequestPreview(
 				nameof(IdentityClient.StartUserAuthorizationRequestByExternalIdAsync),
-				HttpMethod.Post,
-				"api/auth-flows/user-requests/by-user-id",
+				"/api/auth-flows/user-requests/by-user-id",
 				false,
 				new StartUserAuthorizationRequestByExternalIdDto(Guid.TryParse(UserRequestExternalId, out Guid userExternalId) ? userExternalId : Guid.Empty, clientIpAddressService.GetCurrentIpAddress().ToString())),
 			"verify-two-factor" => CreateApiRequestPreview(
 				nameof(IdentityClient.VerifySessionTwoFactorAuthenticationAsync),
-				HttpMethod.Post,
-				$"api/sessions/{SessionId}/two-factor-authentication/verify",
+				$"/api/sessions/{SessionId}/two-factor-authentication/verify",
 				true,
 				new VerifySessionTwoFactorAuthenticationRequestDto(TwoFactorCode)),
-			"logout" => CreateApiRequestPreview(nameof(IdentityClient.LogoutAsync), HttpMethod.Delete, $"api/sessions/{SessionId}", true),
-			_ => CreateApiRequestPreview("Unknown", HttpMethod.Get, string.Empty, false)
+			"logout" => CreateApiRequestPreview(nameof(IdentityClient.LogoutAsync), $"/api/sessions/{SessionId}", true),
+			_ => CreateApiRequestPreview("Unknown", string.Empty, false)
 		};
 	}
 
 	private ApiTestRequestPreview CreateApiRequestPreview(
 		string clientMethod,
-		HttpMethod method,
-		string path,
+		string apiRoute,
 		bool requiresSession,
 		object? payload = null,
 		string? payloadType = null)
@@ -713,17 +701,16 @@ public sealed class IndexModel(
 		Dictionary<string, string> headers = new(StringComparer.Ordinal)
 		{
 			[ProjectAuthenticationHeaderNames.ProjectExternalId] = Project?.Data.ExternalId.Value.ToString("D") ?? string.Empty,
-			[ProjectAuthenticationHeaderNames.ProjectSecret] = MaskSecret(ProjectSecret)
+			[ProjectAuthenticationHeaderNames.ProjectSecret] = DescribeSecretPresence(ProjectSecret)
 		};
 		if (requiresSession)
 		{
-			headers[SessionAuthenticationHeaderNames.SessionSecret] = MaskSecret(SessionSecret);
+			headers[SessionAuthenticationHeaderNames.SessionSecret] = DescribeSecretPresence(SessionSecret);
 		}
 
 		return new(
 			clientMethod,
-			method.Method,
-			$"/{path}",
+			apiRoute,
 			headers,
 			requiresSession ? SessionId : null,
 			payload,
@@ -797,9 +784,9 @@ public sealed class IndexModel(
 			};
 	}
 
-	private static string MaskSecret(string? value)
+	private static string DescribeSecretPresence(string? value)
 	{
-		return string.IsNullOrWhiteSpace(value) ? "[не передано]" : "[приховано]";
+		return string.IsNullOrWhiteSpace(value) ? "not provided" : "provided";
 	}
 
 	private static object CreateUserPreview(UserDto user)
@@ -839,6 +826,17 @@ public sealed class IndexModel(
 		};
 	}
 
+	private void RegisterProjectAuthenticationTestFlow(Project project, AuthFlowStartDto flow)
+	{
+		if (string.IsNullOrWhiteSpace(ProjectSecret))
+		{
+			return;
+		}
+
+		projectAuthenticationTestContext.Set(flow.FlowId, project.Id);
+		projectAuthenticationTestContext.SetProjectSecret(project.Id, ProjectSecret);
+	}
+
 	private void ClearTestSessionTempData()
 	{
 		_ = TempData.Remove("project-authentication-test-project-id");
@@ -864,8 +862,7 @@ public sealed record ApiTestPreview(string Json);
 /// <summary>Параметри HTTP-запиту API-перевірки.</summary>
 public sealed record ApiTestRequestPreview(
 	string ClientMethod,
-	string HttpMethod,
-	string Path,
+	string ApiRoute,
 	IReadOnlyDictionary<string, string> Headers,
 	string? SessionId,
 	object? Payload,
