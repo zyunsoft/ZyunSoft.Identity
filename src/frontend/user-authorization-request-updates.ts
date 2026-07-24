@@ -8,7 +8,9 @@ interface UserAuthorizationRequestUpdatesElement extends HTMLElement {
 }
 
 export function initializeUserAuthorizationRequestUpdates(): void {
-	const root = document.querySelector<UserAuthorizationRequestUpdatesElement>("[data-user-authorization-request-updates-url]");
+	const root = document.querySelector<UserAuthorizationRequestUpdatesElement>(
+		"[data-user-authorization-request-updates-url]"
+	);
 	const updatesUrl = root?.dataset.userAuthorizationRequestUpdatesUrl;
 	if (updatesUrl === undefined || updatesUrl.length === 0) {
 		return;
@@ -84,7 +86,8 @@ function showToast(message: string): void {
 	}
 
 	const toast = document.createElement("div");
-	toast.className = "pointer-events-auto rounded-2xl border border-cyan-300/45 bg-slate-900/95 px-4 py-3 text-sm font-semibold text-cyan-50 shadow-2xl shadow-slate-950/50 backdrop-blur";
+	toast.className =
+		"pointer-events-auto rounded-2xl border border-cyan-300/45 bg-slate-900/95 px-4 py-3 text-sm font-semibold text-cyan-50 shadow-2xl shadow-slate-950/50 backdrop-blur";
 	toast.role = "status";
 	toast.textContent = message;
 	region.append(toast);

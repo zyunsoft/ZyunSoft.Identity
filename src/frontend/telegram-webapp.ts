@@ -65,7 +65,10 @@ export function initializeTelegramWebApp(): void {
 	const details = requiredElement<HTMLElement>(root, "[data-telegram-auth-details]");
 	const error = requiredElement<HTMLElement>(root, "[data-telegram-auth-error]");
 	const success = requiredElement<HTMLElement>(root, "[data-telegram-auth-success]");
-	const scanDescription = requiredElement<HTMLElement>(root, "[data-telegram-auth-scan-description]");
+	const scanDescription = requiredElement<HTMLElement>(
+		root,
+		"[data-telegram-auth-scan-description]"
+	);
 	const project = requiredElement<HTMLElement>(root, "[data-telegram-auth-project]");
 	const description = requiredElement<HTMLElement>(root, "[data-telegram-auth-description]");
 	const nickname = requiredElement<HTMLElement>(root, "[data-telegram-auth-nickname]");
@@ -119,7 +122,7 @@ export function initializeTelegramWebApp(): void {
 		try {
 			const response = await post(page.dataset.previewUrl, {
 				initData: app.initData,
-				qrCode: value
+				qrCode: value,
 			});
 			if (!response.ok) {
 				await showHttpError(response);
@@ -131,7 +134,8 @@ export function initializeTelegramWebApp(): void {
 			preview = result;
 			project.textContent = result.projectName;
 			description.textContent = result.projectDescription ?? "";
-			description.hidden = result.projectDescription === null || result.projectDescription.length === 0;
+			description.hidden =
+				result.projectDescription === null || result.projectDescription.length === 0;
 			nickname.textContent = result.nickname;
 			providers.textContent = result.missingProviders.join(", ");
 			missing.hidden = result.missingProviders.length === 0;
@@ -140,7 +144,8 @@ export function initializeTelegramWebApp(): void {
 			scanDescription.hidden = true;
 			scanButton.hidden = true;
 			confirmButton.hidden = false;
-			confirmButton.textContent = result.missingProviders.length > 0 ? continueButton.textContent : page.dataset.confirmLabel;
+			confirmButton.textContent =
+				result.missingProviders.length > 0 ? continueButton.textContent : page.dataset.confirmLabel;
 			continueButton.hidden = true;
 		} catch {
 			showError(page.dataset.errorMessage);
@@ -157,7 +162,7 @@ export function initializeTelegramWebApp(): void {
 			const response = await post(page.dataset.confirmUrl, {
 				initData: app.initData,
 				qrCode,
-				totpCode: totpInput.value
+				totpCode: totpInput.value,
 			});
 			if (!response.ok) {
 				await showHttpError(response);
@@ -190,18 +195,28 @@ export function initializeTelegramWebApp(): void {
 		return await fetch(url, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify(body)
+			body: JSON.stringify(body),
 		});
 	}
 
 	async function showHttpError(response: Response): Promise<void> {
 		if (response.status === 422) {
 			const body = (await response.json().catch(() => undefined)) as { code?: string } | undefined;
-			showError(body?.code === "telegram_not_linked" ? page.dataset.notLinkedMessage : page.dataset.totpErrorMessage);
+			showError(
+				body?.code === "telegram_not_linked"
+					? page.dataset.notLinkedMessage
+					: page.dataset.totpErrorMessage
+			);
 			return;
 		}
 
-		showError(response.status === 404 ? page.dataset.expiredMessage : response.status === 401 ? page.dataset.unavailableMessage : page.dataset.invalidMessage);
+		showError(
+			response.status === 404
+				? page.dataset.expiredMessage
+				: response.status === 401
+					? page.dataset.unavailableMessage
+					: page.dataset.invalidMessage
+		);
 	}
 
 	function showError(message: string | undefined): void {

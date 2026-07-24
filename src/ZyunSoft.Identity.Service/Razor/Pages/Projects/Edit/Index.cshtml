@@ -5,6 +5,10 @@
 @inject IStringLocalizer<ProjectsResource> Localizer
 @{
 	ViewData["Title"] = Localizer["Settings"];
+	var saveConfirmationError = Model.IsSaveConfirmationOpen
+		? ViewData.ModelState[nameof(Model.SaveTotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
+			?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
+		: null;
 }
 
 <section class="ui-card ui-stack ui-stack--spacious mx-auto w-full max-w-6xl">
@@ -42,7 +46,8 @@
 		<div class="ui-error" role="alert">@Model.ErrorMessage</div>
 	}
 
-	<form class="ui-form ui-form--roomy" method="post" asp-page-handler="Save" x-data="{ delivery: '@Model.AuthDeliveryType' }">
+	<form id="project-settings-form" class="ui-form ui-form--roomy" method="post" asp-page-handler="Save"
+		x-data="{ delivery: '@Model.AuthDeliveryType', saveConfirmationOpen: @(Model.IsSaveConfirmationOpen ? "true" : "false") }">
 		<div class="ui-translation-tabs">
 			<input id="project-language-uk" type="radio" name="project-language" checked />
 			<input id="project-language-en" type="radio" name="project-language" />
@@ -128,16 +133,45 @@
 			</div>
 		}
 		</div>
+		<div class="ui-actions">
+			@if (Model.HasTotp)
+			{
+				<button class="ui-button ui-button--primary" type="button" x-on:click="saveConfirmationOpen = true">@Localizer["Save"]</button>
+			}
+			else
+			{
+				<button class="ui-button ui-button--primary" type="submit">@Localizer["Save"]</button>
+			}
+		</div>
+
 		@if (Model.HasTotp)
 		{
-			<div class="ui-field border-t border-white/10 pt-5">
-				<label class="ui-label" asp-for="SaveTotpCode">@Localizer["TotpCode"]</label>
-				<input class="ui-input max-w-xs" asp-for="SaveTotpCode" inputmode="numeric" autocomplete="one-time-code"
-					maxlength="6" placeholder="123456" required />
-				<p class="ui-context-text">@Localizer["TotpConfirmationDescription"]</p>
-			</div>
+			<template x-teleport="body">
+				<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+					x-show="saveConfirmationOpen" x-on:keydown.escape.window="saveConfirmationOpen = false"
+					x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+					x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+					<div class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
+						aria-labelledby="save-project-title" x-on:click.outside="saveConfirmationOpen = false">
+						<h2 id="save-project-title" class="ui-value">@Localizer["Save"]</h2>
+						<p class="ui-context-text">@Localizer["TotpConfirmationDescription"]</p>
+						@if (!string.IsNullOrWhiteSpace(saveConfirmationError))
+						{
+							<div class="ui-error" role="alert">@saveConfirmationError</div>
+						}
+						<div class="ui-field">
+							<label class="ui-label" asp-for="SaveTotpCode">@Localizer["TotpCode"]</label>
+							<input class="ui-input" asp-for="SaveTotpCode" form="project-settings-form" inputmode="numeric" autocomplete="one-time-code"
+								maxlength="6" placeholder="123456" required />
+						</div>
+						<div class="ui-actions">
+							<button class="ui-button" type="button" x-on:click="saveConfirmationOpen = false">@Localizer["Cancel"]</button>
+							<button class="ui-button ui-button--primary" form="project-settings-form" type="submit">@Localizer["Save"]</button>
+						</div>
+					</div>
+				</div>
+			</template>
 		}
-		<div class="ui-actions"><button class="ui-button ui-button--primary" type="submit">@Localizer["Save"]</button></div>
 	</form>
 
 	@if (!Model.IsServiceProject)

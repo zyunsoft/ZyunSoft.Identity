@@ -4,7 +4,7 @@
 	}
 
 	.ui-block__title {
-		@apply text-xs font-semibold uppercase tracking-[0.24em] text-slate-400;
+		@apply text-xs font-semibold tracking-[0.24em] text-slate-400 uppercase;
 	}
 
 	.ui-block__text {

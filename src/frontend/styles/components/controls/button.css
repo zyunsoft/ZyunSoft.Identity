@@ -1,7 +1,7 @@
 @layer components {
 	.ui-button,
 	.ui-button--primary {
-		@apply inline-flex min-h-11 w-auto items-center justify-center rounded-2xl px-5 py-3 text-sm font-semibold leading-none transition;
+		@apply inline-flex min-h-11 w-auto items-center justify-center rounded-2xl px-5 py-3 text-sm leading-none font-semibold transition;
 	}
 
 	.ui-button {

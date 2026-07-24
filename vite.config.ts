@@ -38,9 +38,7 @@ export default defineConfig({
 		manifest: "manifest.json",
 		emptyOutDir: true,
 		rollupOptions: {
-			input: [
-				"./src/frontend/main.ts",
-			],
+			input: ["./src/frontend/main.ts"],
 			output: {
 				assetFileNames: "[name]-[hash][extname]",
 			},

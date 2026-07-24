@@ -12,8 +12,8 @@ export function renderQrCodes(root: ParentNode = document): void {
 			margin: 1,
 			color: {
 				dark: "#0f172a",
-				light: "#ffffff"
-			}
+				light: "#ffffff",
+			},
 		}).then((dataUri) => {
 			image.src = dataUri;
 		});

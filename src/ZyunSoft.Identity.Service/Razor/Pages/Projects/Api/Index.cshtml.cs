@@ -74,6 +74,10 @@ public sealed class IndexModel(
 	[BindProperty]
 	public string? ProviderId { get; set; }
 
+	/// <summary>Зовнішній UUID користувача для пошуку.</summary>
+	[BindProperty]
+	public string? UserExternalId { get; set; }
+
 	/// <summary>Список зовнішніх UUID користувачів для перевірки існування.</summary>
 	[BindProperty]
 	public string? UserExternalIds { get; set; }
@@ -85,6 +89,10 @@ public sealed class IndexModel(
 	/// <summary>Ім’я користувача для адресного запиту авторизації.</summary>
 	[BindProperty]
 	public string? Nickname { get; set; }
+
+	/// <summary>Зовнішній UUID користувача для адресного запиту авторизації.</summary>
+	[BindProperty]
+	public string? UserRequestExternalId { get; set; }
 
 	/// <summary>Результат останньої виконаної API-перевірки.</summary>
 	public string? ApiTestMessage { get; private set; }
@@ -217,6 +225,18 @@ public sealed class IndexModel(
 					UserDto? providerUser = await client.FindUserByProviderAsync(Provider, ProviderId, cancellationToken);
 					SetApiTestResult(providerUser is null ? localizer["ApiTestUserNotFound"] : localizer["ApiTestUserFound", providerUser.Nickname], providerUser is null);
 					break;
+				case "user-by-id":
+					if (!Guid.TryParse(UserExternalId, out Guid userExternalId))
+					{
+						SetApiTestResult(localizer["ApiTestUserExternalIdInvalid"], true);
+						return Page();
+					}
+
+					UserDto? userByExternalId = await client.FindUserByExternalIdAsync(userExternalId, cancellationToken);
+					SetApiTestResult(
+						userByExternalId is null ? localizer["ApiTestUserNotFound"] : localizer["ApiTestUserFound", userByExternalId.Nickname],
+						userByExternalId is null);
+					break;
 				case "existence":
 					if (string.IsNullOrWhiteSpace(UserExternalIds))
 					{
@@ -260,6 +280,19 @@ public sealed class IndexModel(
 
 					AuthFlowStartDto flow = await client.StartUserAuthorizationRequestAsync(Nickname, clientIpAddressService.GetCurrentIpAddress().ToString(), cancellationToken);
 					SetApiTestResult(localizer["ApiTestUserRequestCreated", flow.FlowId]);
+					break;
+				case "user-request-by-id":
+					if (!Guid.TryParse(UserRequestExternalId, out Guid requestUserExternalId))
+					{
+						SetApiTestResult(localizer["ApiTestUserExternalIdInvalid"], true);
+						return Page();
+					}
+
+					AuthFlowStartDto flowByExternalId = await client.StartUserAuthorizationRequestByExternalIdAsync(
+						requestUserExternalId,
+						clientIpAddressService.GetCurrentIpAddress().ToString(),
+						cancellationToken);
+					SetApiTestResult(localizer["ApiTestUserRequestCreated", flowByExternalId.FlowId]);
 					break;
 				default:
 					return BadRequest();
@@ -338,6 +371,7 @@ public sealed class IndexModel(
 				"existence" => localizer["ApiTestUserExternalIdsInvalid"],
 				"session-existence" => localizer["ApiTestSessionIdsInvalid"],
 				"provider" => localizer["ApiTestProviderIdRequired"],
+				"user-by-id" or "user-request-by-id" => localizer["ApiTestUserExternalIdInvalid"],
 				"verify-two-factor" => localizer["ApiTestTotpCodeRequired"],
 				"user-request" => localizer["ApiTestUserRequestNicknameRequired"],
 				_ => localizer["ApiTestSessionCredentialsRequired"]

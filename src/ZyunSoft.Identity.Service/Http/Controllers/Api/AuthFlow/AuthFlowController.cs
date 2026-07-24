@@ -7,6 +7,7 @@ using ZyunSoft.Identity.ApiClient.Contracts.Dtos;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Project.Exceptions;
+using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Http.Authentication.Project;
 using ZyunSoft.Identity.Service.Http.UserAuthorizationRequests;
@@ -112,6 +113,52 @@ public sealed class AuthFlowController(
 		catch (NicknameInvalidCharactersException)
 		{
 			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.NicknameInvalidCharacters));
+		}
+		catch (DomainException)
+		{
+			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.UserAuthorizationRequestInvalid));
+		}
+	}
+
+	/// <summary>Створює адресний запит авторизації для користувача з указаним UUID.</summary>
+	[HttpPost("user-requests/by-user-id")]
+	[ProducesResponseType<AuthFlowStartDto>(StatusCodes.Status200OK)]
+	[ProducesResponseType<IdentityApiErrorDto>(StatusCodes.Status400BadRequest)]
+	[ProducesResponseType<IdentityApiErrorDto>(StatusCodes.Status404NotFound)]
+	public async Task<ActionResult<AuthFlowStartDto>> StartUserRequestByExternalIdAsync(
+		StartUserAuthorizationRequestByExternalIdDto request,
+		CancellationToken cancellationToken)
+	{
+		if (request.UserExternalId == Guid.Empty)
+		{
+			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.UserAuthorizationRequestInvalid));
+		}
+		if (!System.Net.IPAddress.TryParse(request.ClientIpAddress, out System.Net.IPAddress? address))
+		{
+			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.ClientIpAddressInvalid));
+		}
+
+		try
+		{
+			UserAuthorizationRequestStartResult result = await startUserAuthorizationRequestWorkflow.ExecuteAsync(
+				User.GetAuthenticatedProjectExternalId(),
+				new UserExternalId(request.UserExternalId),
+				new IpAddress(address),
+				cancellationToken);
+			if (result.IsCreated && result.Flow.TargetUserId is { } userId)
+			{
+				await userAuthorizationRequestWebSocketNotifier.NotifyCreatedAsync(userId, cancellationToken);
+			}
+
+			return Ok(new AuthFlowStartDto(result.Flow.Id.Value, result.Flow.Secret.Value));
+		}
+		catch (UserNotFoundException)
+		{
+			return NotFound(new IdentityApiErrorDto(IdentityApiErrorCodes.UserAuthorizationRequestTargetUnavailable));
+		}
+		catch (ProjectNotFoundException)
+		{
+			return NotFound(new IdentityApiErrorDto(IdentityApiErrorCodes.UserAuthorizationRequestProjectUnavailable));
 		}
 		catch (DomainException)
 		{

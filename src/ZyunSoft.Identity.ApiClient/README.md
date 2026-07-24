@@ -35,6 +35,8 @@ await identityClient.LogoutAsync(session);
 UserDto? user = await identityClient.FindUserByProviderAsync(
     provider: 1, // Discord
     providerId: discordUserId);
+
+UserDto? userById = await identityClient.FindUserByExternalIdAsync(userExternalId);
 ```
 
 `LogoutAsync` завершує саме передану сесію. Identity перевіряє credentials
@@ -43,7 +45,15 @@ credentials сесії більше не можна використовуват
 
 Усі ці запити додатково автентифікуються секретом поточного проєкта.
 `FindUserByProviderAsync` повертає `null`, якщо користувача з указаною парою
-«провайдер + ідентифікатор» не знайдено.
+«провайдер + ідентифікатор» не знайдено. `FindUserByExternalIdAsync` так само
+повертає `null`, якщо користувача з указаним UUID не знайдено.
+
+Для адресного запиту авторизації можна використати нікнейм або UUID користувача:
+
+```csharp
+AuthFlowStartDto flowByNickname = await identityClient.StartUserAuthorizationRequestAsync(nickname, clientIpAddress);
+AuthFlowStartDto flowByUserId = await identityClient.StartUserAuthorizationRequestByExternalIdAsync(userExternalId, clientIpAddress);
+```
 
 ## Фонова перевірка користувачів
 

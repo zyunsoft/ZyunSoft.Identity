@@ -53,7 +53,10 @@ export function initializeSessionUpdates(): void {
 	async function checkSessionAsync(): Promise<void> {
 		try {
 			const response = await fetch("/session/status", { credentials: "same-origin" });
-			if ((response.redirected || response.status === 401 || response.status === 403) && !isReloading) {
+			if (
+				(response.redirected || response.status === 401 || response.status === 403) &&
+				!isReloading
+			) {
 				isReloading = true;
 				window.location.reload();
 			}

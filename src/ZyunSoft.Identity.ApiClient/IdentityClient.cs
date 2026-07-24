@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -22,7 +23,12 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 		using HttpRequestMessage request = CreateRequest(HttpMethod.Post, "api/auth-flows");
 		request.Content = JsonContent.Create(new StartAuthFlowRequestDto(clientIpAddress));
 		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
-		EnsureAuthFlowStartSuccess(response);
+		if (response.StatusCode == HttpStatusCode.BadRequest)
+		{
+			throw new AuthFlowStartRequestInvalidException();
+		}
+
+		EnsureProjectSuccess(response);
 		return await response.Content.ReadFromJsonAsync<AuthFlowStartDto>(cancellationToken)
 			?? throw new InvalidOperationException("Identity returned an empty auth flow response.");
 	}
@@ -45,6 +51,25 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 			?? throw new InvalidOperationException("Identity returned an empty user authorization request response.");
 	}
 
+	/// <summary>
+	/// Створює адресний запит авторизації, який з'являється в обліковому записі користувача з указаним UUID.
+	/// Повторний виклик для того самого активного запиту повертає той самий flow.
+	/// </summary>
+	public async Task<AuthFlowStartDto> StartUserAuthorizationRequestByExternalIdAsync(
+		Guid userExternalId,
+		string clientIpAddress,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentOutOfRangeException.ThrowIfEqual(userExternalId, Guid.Empty);
+
+		using HttpRequestMessage request = CreateRequest(HttpMethod.Post, "api/auth-flows/user-requests/by-user-id");
+		request.Content = JsonContent.Create(new StartUserAuthorizationRequestByExternalIdDto(userExternalId, clientIpAddress));
+		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+		await EnsureUserAuthorizationRequestStartSuccessAsync(response, cancellationToken);
+		return await response.Content.ReadFromJsonAsync<AuthFlowStartDto>(cancellationToken)
+			?? throw new InvalidOperationException("Identity returned an empty user authorization request response.");
+	}
+
 	/// <summary>Створює сесію проєкта на основі вже підтвердженого auth flow.</summary>
 	public async Task<SessionCredentialsDto> CreateSessionFromConfirmedAuthFlowAsync(
 		Guid flowId,
@@ -52,7 +77,17 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 	{
 		using HttpRequestMessage request = CreateRequest(HttpMethod.Post, $"api/auth-flows/{flowId:D}/session");
 		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
-		EnsureAuthFlowSessionCreationSuccess(response);
+		if (response.StatusCode == HttpStatusCode.NotFound)
+		{
+			throw new AuthFlowUnavailableException();
+		}
+
+		if (response.StatusCode == HttpStatusCode.Conflict)
+		{
+			throw new AuthFlowSessionCreationUnavailableException();
+		}
+
+		EnsureProjectSuccess(response);
 		return await response.Content.ReadFromJsonAsync<SessionCredentialsDto>(cancellationToken)
 			?? throw new InvalidOperationException("Identity returned an empty session response.");
 	}
@@ -103,7 +138,17 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 			session);
 		request.Content = JsonContent.Create(new VerifySessionTwoFactorAuthenticationRequestDto(code));
 		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
-		EnsureTwoFactorVerificationSuccess(response);
+		if (response.StatusCode == HttpStatusCode.BadRequest)
+		{
+			throw new TwoFactorAuthenticationCodeInvalidException();
+		}
+
+		if (response.StatusCode == HttpStatusCode.Conflict)
+		{
+			throw new TwoFactorAuthenticationNotEnabledException();
+		}
+
+		EnsureSessionSuccess(response);
 	}
 
 	/// <summary>
@@ -165,12 +210,43 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 			HttpMethod.Get,
 			$"api/users/providers/{provider}/{Uri.EscapeDataString(providerId)}");
 		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
-		if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+		if (response.StatusCode == HttpStatusCode.NotFound)
 		{
 			return null;
 		}
 
-		await EnsureUserByProviderSuccessAsync(response, cancellationToken);
+		if (!response.IsSuccessStatusCode
+			&& await ReadErrorCodeAsync(response, cancellationToken) == IdentityApiErrorCodes.ProviderInvalid)
+		{
+			throw new UserProviderInvalidException();
+		}
+
+		EnsureProjectSuccess(response);
+		return await response.Content.ReadFromJsonAsync<UserDto>(cancellationToken)
+			?? throw new InvalidOperationException("Identity returned an empty user response.");
+	}
+
+	/// <summary>
+	/// Знаходить користувача за його зовнішнім UUID.
+	/// Запит доступний автентифікованому проєкту.
+	/// </summary>
+	/// <param name="externalId">Зовнішній UUID користувача.</param>
+	/// <param name="cancellationToken">Токен скасування.</param>
+	/// <returns>Дані користувача або <see langword="null"/>, якщо користувача не знайдено.</returns>
+	public async Task<UserDto?> FindUserByExternalIdAsync(
+		Guid externalId,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentOutOfRangeException.ThrowIfEqual(externalId, Guid.Empty);
+
+		using HttpRequestMessage request = CreateRequest(HttpMethod.Get, $"api/users/{externalId:D}");
+		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
+		if (response.StatusCode == HttpStatusCode.NotFound)
+		{
+			return null;
+		}
+
+		EnsureProjectSuccess(response);
 		return await response.Content.ReadFromJsonAsync<UserDto>(cancellationToken)
 			?? throw new InvalidOperationException("Identity returned an empty user response.");
 	}
@@ -227,7 +303,13 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 		using HttpRequestMessage request = CreateRequest(HttpMethod.Post, "api/sessions/existence");
 		request.Content = JsonContent.Create(new SessionExistenceRequestDto(uniqueSessionIds));
 		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
-		await EnsureSessionExistenceSuccessAsync(response, cancellationToken);
+		if (!response.IsSuccessStatusCode
+			&& await ReadErrorCodeAsync(response, cancellationToken) == IdentityApiErrorCodes.SessionExistenceRequestInvalid)
+		{
+			throw new SessionExistenceRequestInvalidException();
+		}
+
+		EnsureProjectSuccess(response);
 		SessionExistenceDto result = await response.Content.ReadFromJsonAsync<SessionExistenceDto>(cancellationToken)
 			?? throw new InvalidOperationException("Identity returned an empty session existence response.");
 		return result.ExistingSessionIds.ToHashSet();
@@ -262,7 +344,7 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 	private static void EnsureProjectSuccess(HttpResponseMessage response)
 	{
 		ArgumentNullException.ThrowIfNull(response);
-		if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+		if (response.StatusCode == HttpStatusCode.Unauthorized)
 		{
 			throw new ProjectAuthenticationFailedException();
 		}
@@ -271,40 +353,6 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 		{
 			throw new IdentityApiException(response.StatusCode);
 		}
-	}
-
-	private static void EnsureAuthFlowStartSuccess(HttpResponseMessage response)
-	{
-		ArgumentNullException.ThrowIfNull(response);
-		if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
-		{
-			throw new AuthFlowStartRequestInvalidException();
-		}
-
-		EnsureProjectSuccess(response);
-	}
-
-	private static async Task EnsureUserByProviderSuccessAsync(
-		HttpResponseMessage response,
-		CancellationToken cancellationToken)
-	{
-		ArgumentNullException.ThrowIfNull(response);
-		if (response.IsSuccessStatusCode)
-		{
-			return;
-		}
-
-		if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-		{
-			throw new ProjectAuthenticationFailedException();
-		}
-
-		if (await ReadErrorCodeAsync(response, cancellationToken) == IdentityApiErrorCodes.ProviderInvalid)
-		{
-			throw new UserProviderInvalidException();
-		}
-
-		EnsureProjectSuccess(response);
 	}
 
 	private static async Task EnsureUserAuthorizationRequestStartSuccessAsync(
@@ -317,7 +365,7 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 			return;
 		}
 
-		if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+		if (response.StatusCode == HttpStatusCode.Unauthorized)
 		{
 			throw new ProjectAuthenticationFailedException();
 		}
@@ -345,32 +393,9 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 				break;
 		}
 
-		if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
+		if (response.StatusCode == HttpStatusCode.BadRequest)
 		{
 			throw new UserAuthorizationRequestInvalidException();
-		}
-
-		EnsureProjectSuccess(response);
-	}
-
-	private static async Task EnsureSessionExistenceSuccessAsync(
-		HttpResponseMessage response,
-		CancellationToken cancellationToken)
-	{
-		ArgumentNullException.ThrowIfNull(response);
-		if (response.IsSuccessStatusCode)
-		{
-			return;
-		}
-
-		if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
-		{
-			throw new ProjectAuthenticationFailedException();
-		}
-
-		if (await ReadErrorCodeAsync(response, cancellationToken) == IdentityApiErrorCodes.SessionExistenceRequestInvalid)
-		{
-			throw new SessionExistenceRequestInvalidException();
 		}
 
 		EnsureProjectSuccess(response);
@@ -393,47 +418,15 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 		}
 	}
 
-	private static void EnsureAuthFlowSessionCreationSuccess(HttpResponseMessage response)
-	{
-		ArgumentNullException.ThrowIfNull(response);
-		if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-		{
-			throw new AuthFlowUnavailableException();
-		}
-
-		if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
-		{
-			throw new AuthFlowSessionCreationUnavailableException();
-		}
-
-		EnsureProjectSuccess(response);
-	}
-
 	private static void EnsureSessionSuccess(HttpResponseMessage response)
 	{
 		ArgumentNullException.ThrowIfNull(response);
-		if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+		if (response.StatusCode == HttpStatusCode.NotFound)
 		{
 			throw new SessionUnavailableException();
 		}
 
 		EnsureProjectSuccess(response);
-	}
-
-	private static void EnsureTwoFactorVerificationSuccess(HttpResponseMessage response)
-	{
-		ArgumentNullException.ThrowIfNull(response);
-		if (response.StatusCode == System.Net.HttpStatusCode.BadRequest)
-		{
-			throw new TwoFactorAuthenticationCodeInvalidException();
-		}
-
-		if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
-		{
-			throw new TwoFactorAuthenticationNotEnabledException();
-		}
-
-		EnsureSessionSuccess(response);
 	}
 
 	private HttpRequestMessage CreateSessionRequest(

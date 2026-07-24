@@ -16,7 +16,7 @@ public sealed class StartUserAuthorizationRequestWorkflow(
 	AuthFlowRepository authFlowRepository,
 	EnqueueAuthorizationRequestReceivedNotificationWorkflow enqueueAuthorizationRequestReceivedNotificationWorkflow)
 {
-	/// <summary>Створює запит, доступний лише вказаному користувачу.</summary>
+	/// <summary>Створює запит, доступний лише користувачу з указаним нікнеймом.</summary>
 	public async Task<UserAuthorizationRequestStartResult> ExecuteAsync(
 		ProjectExternalId projectExternalId,
 		Nickname nickname,
@@ -27,8 +27,32 @@ public sealed class StartUserAuthorizationRequestWorkflow(
 		ArgumentNullException.ThrowIfNull(nickname);
 		ArgumentNullException.ThrowIfNull(ipAddress);
 
-		Project project = await projectRepository.GetByExternalIdAsync(projectExternalId, cancellationToken);
 		User user = await userRepository.GetByNicknameAsync(nickname, cancellationToken);
+		return await CreateAsync(projectExternalId, user, ipAddress, cancellationToken);
+	}
+
+	/// <summary>Створює запит, доступний лише користувачу з указаним зовнішнім UUID.</summary>
+	public async Task<UserAuthorizationRequestStartResult> ExecuteAsync(
+		ProjectExternalId projectExternalId,
+		UserExternalId userExternalId,
+		IpAddress ipAddress,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(projectExternalId);
+		ArgumentNullException.ThrowIfNull(userExternalId);
+		ArgumentNullException.ThrowIfNull(ipAddress);
+
+		User user = await userRepository.GetByExternalIdAsync(userExternalId, cancellationToken);
+		return await CreateAsync(projectExternalId, user, ipAddress, cancellationToken);
+	}
+
+	private async Task<UserAuthorizationRequestStartResult> CreateAsync(
+		ProjectExternalId projectExternalId,
+		User user,
+		IpAddress ipAddress,
+		CancellationToken cancellationToken)
+	{
+		Project project = await projectRepository.GetByExternalIdAsync(projectExternalId, cancellationToken);
 		AuthFlowAggregate? existingFlow = await authFlowRepository.FindUserApprovalAsync(
 			project.Id,
 			user.Id,

@@ -33,8 +33,10 @@ document.addEventListener("click", (event) => {
 		return;
 	}
 
-	if (event.target.closest("#main-navigation a[href]") !== null
-		|| event.target.closest(".ui-topbar-inner") === null) {
+	if (
+		event.target.closest("#main-navigation a[href]") !== null ||
+		event.target.closest(".ui-topbar-inner") === null
+	) {
 		toggle.checked = false;
 	}
 });

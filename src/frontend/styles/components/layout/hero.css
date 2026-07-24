@@ -4,6 +4,6 @@
 	}
 
 	.ui-hero-title {
-		@apply max-w-full font-display text-2xl uppercase tracking-[0.08em] text-white text-balance sm:text-3xl;
+		@apply font-display max-w-full text-2xl tracking-[0.08em] text-balance text-white uppercase sm:text-3xl;
 	}
 }

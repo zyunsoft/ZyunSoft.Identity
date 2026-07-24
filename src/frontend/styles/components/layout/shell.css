@@ -12,7 +12,7 @@
 	}
 
 	.ui-brand-text {
-		@apply font-display text-base uppercase tracking-[0.24em] text-white/90 sm:text-lg sm:tracking-[0.28em];
+		@apply font-display text-base tracking-[0.24em] text-white/90 uppercase sm:text-lg sm:tracking-[0.28em];
 	}
 
 	.ui-topbar-toggle {
@@ -37,7 +37,7 @@
 	}
 
 	.ui-navigation-signout {
-		@apply mt-2 border-t border-white/10 pt-3 md:mt-0 md:flex md:self-stretch md:items-center md:border-0 md:pt-0;
+		@apply mt-2 border-t border-white/10 pt-3 md:mt-0 md:flex md:items-center md:self-stretch md:border-0 md:pt-0;
 	}
 
 	.ui-navigation-signout .ui-button {

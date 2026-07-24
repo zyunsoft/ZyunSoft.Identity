@@ -1,10 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
 	darkMode: "class",
-	content: [
-		"./src/frontend/**/*.{ts}",
-		"./src/ZyunSoft.Identity.Service/Razor/**/*.cshtml",
-	],
+	content: ["./src/frontend/**/*.{ts}", "./src/ZyunSoft.Identity.Service/Razor/**/*.cshtml"],
 	theme: {
 		fontFamily: {
 			sans: ["Montserrat Variable", "system-ui", "sans-serif"],

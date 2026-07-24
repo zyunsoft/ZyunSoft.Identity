@@ -9,7 +9,9 @@ interface AuthorizationRequestElement extends HTMLElement {
 
 /** Ініціалізує Telegram Mini App для адресного запиту на авторизацію. */
 export function initializeTelegramAuthorizationRequest(): void {
-	const root = document.querySelector<AuthorizationRequestElement>("[data-telegram-authorization-request]");
+	const root = document.querySelector<AuthorizationRequestElement>(
+		"[data-telegram-authorization-request]"
+	);
 	if (root === null) {
 		return;
 	}
@@ -19,7 +21,13 @@ export function initializeTelegramAuthorizationRequest(): void {
 	const previewUrl = root.dataset.previewUrl;
 	const confirmUrl = root.dataset.confirmUrl;
 	const rejectUrl = root.dataset.rejectUrl;
-	if (telegram === undefined || flowId === undefined || previewUrl === undefined || confirmUrl === undefined || rejectUrl === undefined) {
+	if (
+		telegram === undefined ||
+		flowId === undefined ||
+		previewUrl === undefined ||
+		confirmUrl === undefined ||
+		rejectUrl === undefined
+	) {
 		showError("Відкрийте цей запит через Telegram.");
 		return;
 	}
@@ -39,7 +47,10 @@ export function initializeTelegramAuthorizationRequest(): void {
 	const actions = requiredElement(root, "[data-telegram-request-actions]");
 	const confirm = requiredElement<HTMLButtonElement>(root, "[data-telegram-request-confirm]");
 	const reject = requiredElement<HTMLButtonElement>(root, "[data-telegram-request-reject]");
-	const continueButton = requiredElement<HTMLButtonElement>(root, "[data-telegram-request-continue]");
+	const continueButton = requiredElement<HTMLButtonElement>(
+		root,
+		"[data-telegram-request-continue]"
+	);
 	let continueUrl: string | undefined;
 	app.ready();
 	app.expand();
@@ -54,18 +65,27 @@ export function initializeTelegramAuthorizationRequest(): void {
 
 	async function loadPreviewAsync(): Promise<void> {
 		try {
-			const response = await postAsync(requestPreviewUrl, { initData: app.initData, flowId: requestFlowId });
+			const response = await postAsync(requestPreviewUrl, {
+				initData: app.initData,
+				flowId: requestFlowId,
+			});
 			if (!response.ok) {
 				showError("Запит не знайдено або він уже неактуальний.");
 				return;
 			}
-			const data = await response.json() as { projectName: string; projectDescription?: string | null; requiresTotp: boolean; continueUrl?: string | null };
+			const data = (await response.json()) as {
+				projectName: string;
+				projectDescription?: string | null;
+				requiresTotp: boolean;
+				continueUrl?: string | null;
+			};
 			project.textContent = data.projectName;
 			description.textContent = data.projectDescription ?? "";
 			details.hidden = false;
-			continueUrl = typeof data.continueUrl === "string" && data.continueUrl.length > 0
-				? data.continueUrl
-				: undefined;
+			continueUrl =
+				typeof data.continueUrl === "string" && data.continueUrl.length > 0
+					? data.continueUrl
+					: undefined;
 			const requiresBrowserCompletion = continueUrl !== undefined;
 			totp.hidden = !data.requiresTotp || requiresBrowserCompletion;
 			confirm.hidden = requiresBrowserCompletion;
@@ -80,7 +100,11 @@ export function initializeTelegramAuthorizationRequest(): void {
 	async function confirmAsync(): Promise<void> {
 		setBusy(true);
 		try {
-			const response = await postAsync(requestConfirmUrl, { initData: app.initData, flowId: requestFlowId, totpCode: totpInput.value });
+			const response = await postAsync(requestConfirmUrl, {
+				initData: app.initData,
+				flowId: requestFlowId,
+				totpCode: totpInput.value,
+			});
 			if (response.status === 422) {
 				showError("Вкажіть чинний шестизначний код із застосунку.");
 				return;
@@ -89,10 +113,16 @@ export function initializeTelegramAuthorizationRequest(): void {
 				showError("Не вдалося підтвердити запит. Спробуйте ще раз.");
 				return;
 			}
-			const data = await response.json() as { isConfirmed: boolean; missingProviders: string[]; continueUrl?: string };
+			const data = (await response.json()) as {
+				isConfirmed: boolean;
+				missingProviders: string[];
+				continueUrl?: string;
+			};
 			if (!data.isConfirmed && data.continueUrl !== undefined) {
 				window.open(data.continueUrl, "_blank");
-				showSuccess(`Потрібно підключити: ${data.missingProviders.join(", ")}. Продовжте у браузері.`);
+				showSuccess(
+					`Потрібно підключити: ${data.missingProviders.join(", ")}. Продовжте у браузері.`
+				);
 				return;
 			}
 			showSuccess("Авторизацію підтверджено. Можна повернутися до проєкту.");
@@ -106,7 +136,10 @@ export function initializeTelegramAuthorizationRequest(): void {
 	async function rejectAsync(): Promise<void> {
 		setBusy(true);
 		try {
-			const response = await postAsync(requestRejectUrl, { initData: app.initData, flowId: requestFlowId });
+			const response = await postAsync(requestRejectUrl, {
+				initData: app.initData,
+				flowId: requestFlowId,
+			});
 			if (!response.ok) {
 				showError("Не вдалося відхилити запит. Спробуйте ще раз.");
 				return;

@@ -79,12 +79,17 @@ export function initializeAuthFlowUpdates(): void {
 	}
 
 	async function completeTelegramAuthenticationAsync(): Promise<boolean> {
-		const token = document.querySelector<HTMLInputElement>("input[name='__RequestVerificationToken']")?.value;
+		const token = document.querySelector<HTMLInputElement>(
+			"input[name='__RequestVerificationToken']"
+		)?.value;
 		if (token === undefined || token.length === 0) {
 			return false;
 		}
 
-		const completionUrl = resolvedUpdatesUrl.replace(/\/updates$/, "?handler=CompleteTelegramQrAuthentication");
+		const completionUrl = resolvedUpdatesUrl.replace(
+			/\/updates$/,
+			"?handler=CompleteTelegramQrAuthentication"
+		);
 		try {
 			const response = await fetch(completionUrl, {
 				method: "POST",

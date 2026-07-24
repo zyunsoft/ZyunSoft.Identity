@@ -1,5 +1,5 @@
 @layer components {
 	.ui-label {
-		@apply mb-2 block text-xs font-semibold uppercase tracking-[0.24em] text-slate-400;
+		@apply mb-2 block text-xs font-semibold tracking-[0.24em] text-slate-400 uppercase;
 	}
 }

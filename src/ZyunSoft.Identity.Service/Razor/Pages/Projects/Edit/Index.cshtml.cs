@@ -139,6 +139,10 @@ public sealed class IndexModel(
 	public bool IsSecretRotationOpen => ModelState.TryGetValue(nameof(RotateSecretTotpCode), out ModelStateEntry? entry)
 		&& entry.Errors.Count > 0;
 
+	/// <summary>Чи потрібно після відповіді сервера повторно відкрити підтвердження збереження.</summary>
+	public bool IsSaveConfirmationOpen => ModelState.TryGetValue(nameof(SaveTotpCode), out ModelStateEntry? entry)
+		&& entry.Errors.Count > 0;
+
 	/// <summary>
 	/// Відображає налаштування проєкта.
 	/// </summary>

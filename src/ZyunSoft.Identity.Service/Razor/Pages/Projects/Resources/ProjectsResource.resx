@@ -87,6 +87,8 @@
   <data name="ApiTestTotpCode" xml:space="preserve"><value>Код із застосунку-автентифікатора</value></data>
   <data name="ApiTestVerifyTotp" xml:space="preserve"><value>Перевірити код</value></data>
   <data name="ApiTestFindUserTitle" xml:space="preserve"><value>Пошук користувача</value></data>
+  <data name="ApiTestFindUserByExternalIdTitle" xml:space="preserve"><value>Пошук за UUID</value></data>
+  <data name="ApiTestFindUserByExternalIdDescription" xml:space="preserve"><value>Знайдіть користувача за його UUID в Identity</value></data>
   <data name="ApiTestUserExistenceTitle" xml:space="preserve"><value>Перевірити користувачів</value></data>
   <data name="ApiTestUserExistenceDescription" xml:space="preserve"><value>Перевірте, які локальні користувачі досі існують в Identity</value></data>
   <data name="ApiTestUserExternalIds" xml:space="preserve"><value>UUID користувачів</value></data>
@@ -121,6 +123,7 @@
   <data name="ApiTestSessionOwner" xml:space="preserve"><value>Користувач сесії: {0}</value></data>
   <data name="ApiTestUserFound" xml:space="preserve"><value>Користувача знайдено</value></data>
   <data name="ApiTestUserNotFound" xml:space="preserve"><value>Користувача не знайдено</value></data>
+  <data name="ApiTestUserExternalIdInvalid" xml:space="preserve"><value>Вкажіть коректний UUID користувача</value></data>
   <data name="ApiTestRequestFailed" xml:space="preserve"><value>Запит не виконано (HTTP {0}). Перевірте credentials сесії та секрет проєкта</value></data>
   <data name="ApiTestLogoutTitle" xml:space="preserve"><value>Завершення сесії</value></data>
   <data name="ApiTestLogoutDescription" xml:space="preserve"><value>Перевірте завершення реальної сесії через клієнтський logout</value></data>
@@ -146,7 +149,10 @@
   <data name="ApiTestTotpNotEnabled" xml:space="preserve"><value>Для користувача цієї сесії двоетапну автентифікацію не увімкнено</value></data>
   <data name="ApiTestUserExternalIdsInvalid" xml:space="preserve"><value>Кожне значення має бути коректним UUID користувача</value></data>
   <data name="ApiTestUserRequestTitle" xml:space="preserve"><value>Запит користувачу</value></data>
+  <data name="ApiTestUserRequestByNicknameTitle" xml:space="preserve"><value>За іменем користувача</value></data>
+  <data name="ApiTestUserRequestByExternalIdTitle" xml:space="preserve"><value>За UUID</value></data>
   <data name="ApiTestUserRequestDescription" xml:space="preserve"><value>Створіть адресний запит на авторизацію за нікнеймом. Користувач схвалить або відхилить його у своєму обліковому записі</value></data>
+  <data name="ApiTestUserRequestByExternalIdDescription" xml:space="preserve"><value>Або створіть запит за UUID користувача в Identity</value></data>
   <data name="ApiTestUserRequestNickname" xml:space="preserve"><value>Ім’я користувача</value></data>
   <data name="ApiTestUserRequestNicknameRequired" xml:space="preserve"><value>Вкажіть ім’я користувача</value></data>
   <data name="ApiTestUserRequestCreate" xml:space="preserve"><value>Створити запит</value></data>

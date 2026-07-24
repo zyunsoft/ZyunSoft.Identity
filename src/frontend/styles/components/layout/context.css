@@ -12,7 +12,7 @@
 	}
 
 	.ui-context-title {
-		@apply font-display text-lg uppercase tracking-[0.18em] text-white sm:text-xl;
+		@apply font-display text-lg tracking-[0.18em] text-white uppercase sm:text-xl;
 	}
 
 	.ui-context-text {
