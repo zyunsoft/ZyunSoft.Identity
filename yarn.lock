@@ -5,6 +5,13 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
+"@alpinejs/persist@npm:^3.15.12":
+  version: 3.15.12
+  resolution: "@alpinejs/persist@npm:3.15.12"
+  checksum: 10c0/88cefb116577085cfc5beab6e98009dbc9bdb24f79ac3339994a253a609d2b60baed52c9c4bf72ef18cd8b269e33c326fb09a7a7145f768c8eb7bacbf8470c94
+  languageName: node
+  linkType: hard
+
 "@emnapi/core@npm:1.11.1":
   version: 1.11.1
   resolution: "@emnapi/core@npm:1.11.1"
@@ -465,10 +472,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/alpinejs@npm:^3.13.11":
+"@types/alpinejs@npm:*, @types/alpinejs@npm:^3.13.11":
   version: 3.13.11
   resolution: "@types/alpinejs@npm:3.13.11"
   checksum: 10c0/181dcff0af59211043e4121f68548bc2efabe74f71ac397bc20aac7a497f76344e8f327745e621ec5db5b4991d12834b88840ad87e7a28c4a1554930b9e32ad6
+  languageName: node
+  linkType: hard
+
+"@types/alpinejs__persist@npm:^3":
+  version: 3.13.4
+  resolution: "@types/alpinejs__persist@npm:3.13.4"
+  dependencies:
+    "@types/alpinejs": "npm:*"
+  checksum: 10c0/45018e0a0fe57eac4fad1f7d218a3402523c791aa56b2010137745a5d0993d330a6669f9747ed705435396e7e3a82b39e8f322a391fe023c3bfcd1da63f058ad
   languageName: node
   linkType: hard
 
@@ -1025,10 +1041,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "identity-service-frontend@workspace:."
   dependencies:
+    "@alpinejs/persist": "npm:^3.15.12"
     "@fontsource-variable/montserrat": "npm:^5.2.8"
     "@fontsource-variable/oswald": "npm:^5.2.8"
     "@tailwindcss/vite": "npm:^4.3.3"
     "@types/alpinejs": "npm:^3.13.11"
+    "@types/alpinejs__persist": "npm:^3"
     "@types/node": "npm:^26.1.1"
     "@types/qrcode": "npm:^1.5.6"
     alpinejs: "npm:^3.15.12"

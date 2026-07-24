@@ -144,9 +144,10 @@ public sealed class IndexModel(
 			{
 				return NotFound();
 			}
-			Project project = Project ?? throw new InvalidOperationException("Проєкт не завантажено.");
 
-			ApplyTestSessionCredentials(project);
+			Project project = Project ?? throw new InvalidOperationException("Проєкт не завантажено.");
+			RestoreTestSessionCredentials(project);
+
 			if (string.IsNullOrWhiteSpace(ProjectSecret))
 			{
 				ModelState.AddModelError(string.Empty, localizer["ApiTestProjectSecretRequired"]);
@@ -190,7 +191,8 @@ public sealed class IndexModel(
 			}
 
 			Project project = Project ?? throw new InvalidOperationException("Проєкт не завантажено.");
-			ApplyTestSessionCredentials(project);
+			RestoreTestSessionCredentials(project);
+
 			if (string.IsNullOrWhiteSpace(ProjectSecret))
 			{
 				SetApiTestResult(localizer["ApiTestProjectSecretRequired"], true);
@@ -268,13 +270,13 @@ public sealed class IndexModel(
 						return Page();
 					}
 
-					if (SplitUserExternalIds(UserExternalIds).Length > 500)
+					if (SplitUuids(UserExternalIds).Length > 500)
 					{
 						SetApiTestResult(localizer["ApiTestUserExternalIdsLimit"], true);
 						return Page();
 					}
 
-					Guid[] externalIds = ParseUserExternalIds(UserExternalIds);
+					Guid[] externalIds = ParseUuids(UserExternalIds);
 					IReadOnlySet<Guid> existingExternalIds = await client.FindExistingUserExternalIdsAsync(externalIds, cancellationToken);
 					SetApiTestResult(localizer["ApiTestUserExistenceResult", existingExternalIds.Count, externalIds.Length - existingExternalIds.Count], response: new
 					{
@@ -290,13 +292,13 @@ public sealed class IndexModel(
 						return Page();
 					}
 
-					if (SplitUserExternalIds(SessionIds).Length > 500)
+					if (SplitUuids(SessionIds).Length > 500)
 					{
 						SetApiTestResult(localizer["ApiTestSessionIdsLimit"], true);
 						return Page();
 					}
 
-					Guid[] sessionIds = ParseUserExternalIds(SessionIds);
+					Guid[] sessionIds = ParseUuids(SessionIds);
 					IReadOnlySet<Guid> existingSessionIds = await client.FindExistingSessionIdsAsync(sessionIds, cancellationToken);
 					SetApiTestResult(localizer["ApiTestSessionExistenceResult", existingSessionIds.Count, sessionIds.Length - existingSessionIds.Count], response: new
 					{
@@ -462,15 +464,18 @@ public sealed class IndexModel(
 		return Project is not null;
 	}
 
-	private void ApplyTestSessionCredentials(Project project)
+	private void RestoreTestSessionCredentials(Project project)
 	{
-		if (!IsUsingTestSession
-			|| !projectAuthenticationTestContext.TryGetCredentials(project.Id, out TestSessionCredentials? credentials)
+		if (!projectAuthenticationTestContext.TryGetCredentials(
+				project.Id,
+				out TestSessionCredentials? credentials)
 			|| credentials is null)
 		{
 			return;
 		}
 
+		HasTestSession = true;
+		SessionSource = TestSessionSource;
 		ProjectSecret = credentials.ProjectSecret;
 		SessionId = credentials.SessionId;
 		SessionSecret = credentials.SessionSecret;
@@ -541,27 +546,27 @@ public sealed class IndexModel(
 		return new(parsedSessionId, sessionSecret);
 	}
 
-	private static Guid[] ParseUserExternalIds(string? value)
+	private static Guid[] ParseUuids(string? value)
 	{
 		if (string.IsNullOrWhiteSpace(value))
 		{
-			throw new ArgumentException("Ідентифікатори користувачів не вказано.");
+			throw new ArgumentException("Ідентифікатори не вказано.");
 		}
 
-		Guid[] externalIds = [.. SplitUserExternalIds(value)
+		Guid[] externalIds = [.. SplitUuids(value)
 			.Select(value => Guid.TryParse(value, out Guid externalId)
 				? externalId
-				: throw new ArgumentException("Ідентифікатор користувача нечинний."))
+				: throw new ArgumentException("Ідентифікатор нечинний."))
 			.Distinct()];
 		if (externalIds.Length is 0 or > 500)
 		{
-			throw new ArgumentException("Кількість ідентифікаторів користувачів нечинна.");
+			throw new ArgumentException("Кількість ідентифікаторів нечинна.");
 		}
 
 		return externalIds;
 	}
 
-	private static string[] SplitUserExternalIds(string value)
+	private static string[] SplitUuids(string value)
 	{
 		return value.Split([' ', '\t', '\r', '\n', ',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 	}
@@ -665,14 +670,14 @@ public sealed class IndexModel(
 				HttpMethod.Post,
 				"api/users/existence",
 				false,
-				new { ExternalIds = SplitUserExternalIds(UserExternalIds ?? string.Empty) },
+				new { ExternalIds = SplitUuids(UserExternalIds ?? string.Empty) },
 				nameof(UserExistenceRequestDto)),
 			"session-existence" => CreateApiRequestPreview(
 				nameof(IdentityClient.FindExistingSessionIdsAsync),
 				HttpMethod.Post,
 				"api/sessions/existence",
 				false,
-				new { SessionIds = SplitUserExternalIds(SessionIds ?? string.Empty) },
+				new { SessionIds = SplitUuids(SessionIds ?? string.Empty) },
 				nameof(SessionExistenceRequestDto)),
 			"user-request" => CreateApiRequestPreview(
 				nameof(IdentityClient.StartUserAuthorizationRequestAsync),
