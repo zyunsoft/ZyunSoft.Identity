@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging;
 
+using Npgsql;
+
 namespace ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 
 /// <summary>Виконує операції в одній PostgreSQL-транзакції.</summary>

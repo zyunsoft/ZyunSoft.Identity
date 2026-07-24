@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
+using Npgsql;
+
 namespace ZyunSoft.Identity.Service.Platform.Database.PostgreSql.Extensions;
 
 internal static class ServiceCollectionExtensions

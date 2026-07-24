@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
+using StackExchange.Redis;
+
 namespace ZyunSoft.Identity.Service.Platform.Cache.Redis.Extensions;
 
 internal static class ServiceCollectionExtensions

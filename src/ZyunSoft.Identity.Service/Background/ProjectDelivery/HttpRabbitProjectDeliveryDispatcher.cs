@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text.Json;
 
+using RabbitMQ.Client;
+
 using ZyunSoft.Identity.ApiClient.Contracts.Constants;
 using ZyunSoft.Identity.ApiClient.Contracts.Delivery;
 using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Broker;

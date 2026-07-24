@@ -1,3 +1,7 @@
+using Dapper;
+
+using Npgsql;
+
 using ZyunSoft.Identity.Service.Features.Project.Translation.Persistence;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;

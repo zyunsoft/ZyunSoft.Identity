@@ -2,6 +2,8 @@ using System.Text.Json;
 
 using Microsoft.Extensions.Options;
 
+using StackExchange.Redis;
+
 namespace ZyunSoft.Identity.Service.Platform.Cache.Redis;
 
 /// <summary>

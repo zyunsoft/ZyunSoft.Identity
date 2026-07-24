@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Options;
 
+using Vite.AspNetCore;
+
 using ZyunSoft.Identity.Service.Extensions;
 using ZyunSoft.Identity.Service.Http.Extensions;
 

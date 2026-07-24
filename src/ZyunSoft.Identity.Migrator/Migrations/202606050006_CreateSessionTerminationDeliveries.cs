@@ -1,3 +1,5 @@
+using FluentMigrator;
+
 using ZyunSoft.Identity.Migrator.Constants;
 
 namespace ZyunSoft.Identity.Migrator.Migrations;

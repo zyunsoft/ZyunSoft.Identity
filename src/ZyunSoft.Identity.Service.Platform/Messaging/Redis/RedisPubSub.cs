@@ -1,5 +1,7 @@
 using Microsoft.Extensions.Logging;
 
+using StackExchange.Redis;
+
 namespace ZyunSoft.Identity.Service.Platform.Messaging.Redis;
 
 /// <summary>Передає короткі realtime-події між екземплярами сервісу через Redis.</summary>

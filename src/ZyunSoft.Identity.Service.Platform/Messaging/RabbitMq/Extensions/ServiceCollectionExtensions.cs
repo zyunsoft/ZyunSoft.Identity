@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
+using RabbitMQ.Client;
+
 namespace ZyunSoft.Identity.Service.Platform.Messaging.RabbitMq.Extensions;
 
 internal static class ServiceCollectionExtensions

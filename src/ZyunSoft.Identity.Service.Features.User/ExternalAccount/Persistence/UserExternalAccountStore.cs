@@ -1,3 +1,7 @@
+using Dapper;
+
+using Npgsql;
+
 namespace ZyunSoft.Identity.Service.Features.User.ExternalAccount.Persistence;
 
 /// <summary>
