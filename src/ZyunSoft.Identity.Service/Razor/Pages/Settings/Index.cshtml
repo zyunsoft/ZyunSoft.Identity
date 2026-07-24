@@ -17,6 +17,12 @@
 		? ViewData.ModelState[nameof(Model.TotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
 			?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
 		: null;
+	var isNotificationConfirmationOpen = Model.HasTotp
+		&& ViewData.ModelState.ContainsKey(nameof(Model.NotificationTotpCode));
+	var notificationConfirmationError = isNotificationConfirmationOpen
+		? ViewData.ModelState[nameof(Model.NotificationTotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
+			?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
+		: null;
 }
 
 <section class="ui-card ui-stack ui-stack--roomy mx-auto w-full max-w-6xl">
@@ -183,12 +189,13 @@
 		</div>
 	</section>
 
-	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="notifications-title">
+	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="notifications-title"
+		x-data="{ notificationConfirmationOpen: @(isNotificationConfirmationOpen ? "true" : "false") }">
 		<div>
 			<h2 id="notifications-title" class="ui-value">@Localizer["NotificationsTitle"]</h2>
 			<p class="ui-context-text">@Localizer["NotificationsDescription"]</p>
 		</div>
-		<form class="ui-form ui-form--roomy border-t border-white/10 pt-4" method="post" asp-page-handler="SaveNotifications">
+		<form id="notifications-form" class="ui-form ui-form--roomy border-t border-white/10 pt-4" method="post" asp-page-handler="SaveNotifications">
 			<div class="ui-stack ui-stack--compact">
 				<div class="flex items-center gap-3">
 					<span class="ui-choice-icon ui-choice-icon--telegram">
@@ -219,8 +226,45 @@
 					<p class="ui-context-text">@Localizer["TelegramNotificationsUnavailable"]</p>
 				}
 			</div>
-			<button class="ui-button ui-button--primary self-start" type="submit">@Localizer["SaveNotifications"]</button>
+			@if (Model.HasTotp)
+			{
+				<button class="ui-button ui-button--primary self-start" type="button"
+					x-on:click="notificationConfirmationOpen = true">@Localizer["SaveNotifications"]</button>
+			}
+			else
+			{
+				<button class="ui-button ui-button--primary self-start" type="submit">@Localizer["SaveNotifications"]</button>
+			}
 		</form>
+
+		@if (Model.HasTotp)
+		{
+			<template x-teleport="body">
+				<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+					x-show="notificationConfirmationOpen" x-on:keydown.escape.window="notificationConfirmationOpen = false"
+					x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+					x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+					<div class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
+						aria-labelledby="notification-confirmation-title" x-on:click.outside="notificationConfirmationOpen = false">
+						<h2 id="notification-confirmation-title" class="ui-value">@Localizer["SaveNotifications"]</h2>
+						<p class="ui-context-text">@Localizer["NotificationConfirmationDescription"]</p>
+						@if (!string.IsNullOrWhiteSpace(notificationConfirmationError))
+						{
+							<div class="ui-error" role="alert">@notificationConfirmationError</div>
+						}
+						<div class="ui-field">
+							<label class="ui-label" asp-for="NotificationTotpCode">@Localizer["TotpCode"]</label>
+							<input class="ui-input" asp-for="NotificationTotpCode" form="notifications-form" inputmode="numeric"
+								autocomplete="one-time-code" maxlength="6" placeholder="123456" required />
+						</div>
+						<div class="ui-actions">
+							<button class="ui-button" type="button" x-on:click="notificationConfirmationOpen = false">@Localizer["Cancel"]</button>
+							<button class="ui-button ui-button--primary" form="notifications-form" type="submit">@Localizer["SaveNotifications"]</button>
+						</div>
+					</div>
+				</div>
+			</template>
+		}
 	</section>
 
 	<div class="ui-security-actions">

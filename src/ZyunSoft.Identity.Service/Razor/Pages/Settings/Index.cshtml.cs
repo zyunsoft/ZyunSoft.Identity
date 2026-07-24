@@ -80,6 +80,10 @@ public sealed class IndexModel(
 	[BindProperty]
 	public bool TelegramAuthorizationRequestNotifications { get; set; }
 
+	/// <summary>Код TOTP для підтвердження зміни налаштувань сповіщень.</summary>
+	[BindProperty]
+	public string? NotificationTotpCode { get; set; }
+
 	/// <summary>Провайдер, відв'язування якого зараз підтверджується.</summary>
 	public Provider? ProviderPendingRemoval { get; private set; }
 
@@ -324,6 +328,11 @@ public sealed class IndexModel(
 		UserId userId = User.GetRequiredUserId();
 		try
 		{
+			await userTotpAuthentication.VerifyForAuthenticationAsync(
+				userId,
+				NotificationTotpCode,
+				cancellationToken);
+
 			List<UserNotificationSubscription> subscriptions = [];
 			if (TelegramSessionCreatedNotifications)
 			{
@@ -357,6 +366,12 @@ public sealed class IndexModel(
 		catch (UserNotificationChannelUnavailableException)
 		{
 			ModelState.AddModelError(string.Empty, localizer["TelegramNotificationsUnavailable"].Value);
+		}
+		catch (TotpCodeInvalidException exception)
+		{
+			ModelState.AddModelError(
+				nameof(NotificationTotpCode),
+				TotpErrorMessageMapper.Map(exception, localizer));
 		}
 		await LoadAsync(cancellationToken);
 		return Page();

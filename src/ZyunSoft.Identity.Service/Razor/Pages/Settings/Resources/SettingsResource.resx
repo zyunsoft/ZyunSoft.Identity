@@ -52,5 +52,6 @@
 	<data name="NotifyAuthorizationRequest" xml:space="preserve"><value>Повідомляти про запити на авторизацію</value></data>
   <data name="TelegramNotificationsUnavailable" xml:space="preserve"><value>Спочатку додайте Telegram як спосіб входу</value></data>
   <data name="SaveNotifications" xml:space="preserve"><value>Зберегти сповіщення</value></data>
+  <data name="NotificationConfirmationDescription" xml:space="preserve"><value>Підтвердьте зміну налаштувань кодом із застосунку-автентифікатора</value></data>
   <data name="NotificationsSaved" xml:space="preserve"><value>Налаштування сповіщень збережено</value></data>
 </root>
