@@ -45,12 +45,14 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 			?? throw new InvalidOperationException("Identity returned an empty user authorization request response.");
 	}
 
-	/// <summary>Підтверджує доставлений flow і створює сесію цільового проєкта.</summary>
-	public async Task<SessionCredentialsDto> ConfirmAuthFlowAsync(Guid flowId, CancellationToken cancellationToken = default)
+	/// <summary>Створює сесію проєкта на основі вже підтвердженого auth flow.</summary>
+	public async Task<SessionCredentialsDto> CreateSessionFromConfirmedAuthFlowAsync(
+		Guid flowId,
+		CancellationToken cancellationToken = default)
 	{
-		using HttpRequestMessage request = CreateRequest(HttpMethod.Post, $"api/auth-flows/{flowId:D}/confirm");
+		using HttpRequestMessage request = CreateRequest(HttpMethod.Post, $"api/auth-flows/{flowId:D}/session");
 		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
-		EnsureAuthFlowConfirmationSuccess(response);
+		EnsureAuthFlowSessionCreationSuccess(response);
 		return await response.Content.ReadFromJsonAsync<SessionCredentialsDto>(cancellationToken)
 			?? throw new InvalidOperationException("Identity returned an empty session response.");
 	}
@@ -146,12 +148,12 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 
 	/// <summary>
 	/// Знаходить користувача за ідентифікатором зовнішнього провайдера.
-	/// Результат доступний лише якщо користувач має активну сесію в поточному проєкті.
+	/// Запит доступний автентифікованому проєкту.
 	/// </summary>
 	/// <param name="provider">Числове значення провайдера.</param>
 	/// <param name="providerId">Ідентифікатор користувача у провайдера.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
-	/// <returns>Дані користувача або <see langword="null"/>, якщо доступної активної сесії немає.</returns>
+	/// <returns>Дані користувача або <see langword="null"/>, якщо користувача не знайдено.</returns>
 	public async Task<UserDto?> FindUserByProviderAsync(
 		long provider,
 		string providerId,
@@ -391,7 +393,7 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 		}
 	}
 
-	private static void EnsureAuthFlowConfirmationSuccess(HttpResponseMessage response)
+	private static void EnsureAuthFlowSessionCreationSuccess(HttpResponseMessage response)
 	{
 		ArgumentNullException.ThrowIfNull(response);
 		if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
@@ -401,7 +403,7 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 
 		if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
 		{
-			throw new AuthFlowConfirmationUnavailableException();
+			throw new AuthFlowSessionCreationUnavailableException();
 		}
 
 		EnsureProjectSuccess(response);

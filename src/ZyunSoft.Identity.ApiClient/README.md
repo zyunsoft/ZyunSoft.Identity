@@ -17,11 +17,11 @@ builder.Services.AddZyunSoftIdentityClient(options =>
 
 ## Двоетапна перевірка та пошук користувача
 
-Після `ConfirmAuthFlowAsync` збережіть повернуті `SessionCredentialsDto`. Вони
+Після `CreateSessionFromConfirmedAuthFlowAsync` збережіть повернуті `SessionCredentialsDto`. Вони
 потрібні для запитів, що стосуються конкретного користувача:
 
 ```csharp
-SessionCredentialsDto session = await identityClient.ConfirmAuthFlowAsync(flowId);
+SessionCredentialsDto session = await identityClient.CreateSessionFromConfirmedAuthFlowAsync(flowId);
 
 UserDto user = await identityClient.GetUserBySessionAsync(session);
 
@@ -42,8 +42,8 @@ UserDto? user = await identityClient.FindUserByProviderAsync(
 credentials сесії більше не можна використовувати.
 
 Усі ці запити додатково автентифікуються секретом поточного проєкта.
-`FindUserByProviderAsync` повертає `null`, якщо користувач не знайдений або не
-має активної сесії саме в цьому проєкті.
+`FindUserByProviderAsync` повертає `null`, якщо користувача з указаною парою
+«провайдер + ідентифікатор» не знайдено.
 
 ## Фонова перевірка користувачів
 

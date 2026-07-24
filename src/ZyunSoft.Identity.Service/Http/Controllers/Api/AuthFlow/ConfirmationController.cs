@@ -10,12 +10,12 @@ using ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 namespace ZyunSoft.Identity.Service.Http.Controllers.Api.AuthFlow;
 
 /// <summary>
-/// Підтверджує доставлений auth flow від імені цільового проєкта.
+/// Створює сесію цільового проєкта з уже підтвердженого auth flow.
 /// </summary>
 [ApiController]
 [Authorize(AuthenticationSchemes = ProjectAuthenticationDefaults.Scheme)]
 [Route("api/auth-flows")]
-public sealed class ConfirmationController(
+public sealed class AuthFlowSessionController(
 	ConfirmAuthenticationWorkflow confirmAuthenticationWorkflow) : ControllerBase
 {
 	/// <summary>
@@ -24,12 +24,12 @@ public sealed class ConfirmationController(
 	/// <param name="flowId">Ідентифікатор доставленого auth flow.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Одноразові credentials створеної сесії.</returns>
-	[HttpPost("{flowId:guid}/confirm")]
+	[HttpPost("{flowId:guid}/session")]
 	[ProducesResponseType<SessionCredentialsDto>(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status401Unauthorized)]
 	[ProducesResponseType(StatusCodes.Status404NotFound)]
 	[ProducesResponseType(StatusCodes.Status409Conflict)]
-	public async Task<ActionResult<SessionCredentialsDto>> ConfirmAsync(Guid flowId, CancellationToken cancellationToken)
+	public async Task<ActionResult<SessionCredentialsDto>> CreateSessionAsync(Guid flowId, CancellationToken cancellationToken)
 	{
 		try
 		{

@@ -14,16 +14,13 @@ using ZyunSoft.Identity.ApiClient.Exceptions;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Project.Exceptions;
 using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
-using ZyunSoft.Identity.Service.Platform.Cryptography;
 using ZyunSoft.Identity.Service.Razor.Constants;
-using ZyunSoft.Identity.Service.Razor.Mapping;
 using ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
 using ZyunSoft.Identity.Service.Razor.Pages.Projects.Resources;
 using ZyunSoft.Identity.Service.Razor.Services.ClientIpAddress;
 using ZyunSoft.Identity.Service.Razor.Services.ProjectApiTest;
 using ZyunSoft.Identity.Service.Razor.Services.ProjectAuthenticationTest;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
-using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.Workflows.ProjectManagement;
 
@@ -128,10 +125,10 @@ public sealed class IndexModel(
 			Project project = Project ?? throw new InvalidOperationException("Проєкт не завантажено.");
 
 			ApplyTestSessionCredentials(project);
-			if (string.IsNullOrWhiteSpace(ProjectSecret)
-				|| !project.Data.SecretHash.Matches(SecretHasher.Hash(ProjectSecret)))
+			if (string.IsNullOrWhiteSpace(ProjectSecret))
 			{
-				throw new ProjectSecretInvalidException();
+				ModelState.AddModelError(string.Empty, localizer["ApiTestProjectSecretRequired"]);
+				return Page();
 			}
 
 			IdentityClient client = projectApiTestClientFactory.Create(project.Data.ExternalId.Value, ProjectSecret);
@@ -141,11 +138,6 @@ public sealed class IndexModel(
 			projectAuthenticationTestContext.Set(flow.FlowId, project.Id);
 			projectAuthenticationTestContext.SetProjectSecret(project.Id, ProjectSecret);
 			return Redirect(client.CreateAuthFlowUri(flow).AbsoluteUri);
-		}
-		catch (DomainException exception)
-		{
-			ModelState.AddModelError(string.Empty, ProjectErrorMessageMapper.Map(exception, localizer));
-			return Page();
 		}
 		catch (ProjectAuthenticationFailedException)
 		{

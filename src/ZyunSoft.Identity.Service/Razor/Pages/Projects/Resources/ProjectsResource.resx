@@ -120,7 +120,7 @@
   <data name="ApiTestTotpVerified" xml:space="preserve"><value>Код успішно підтверджено</value></data>
   <data name="ApiTestSessionOwner" xml:space="preserve"><value>Користувач сесії: {0}</value></data>
   <data name="ApiTestUserFound" xml:space="preserve"><value>Користувача знайдено</value></data>
-  <data name="ApiTestUserNotFound" xml:space="preserve"><value>Користувача не знайдено або він не має активної сесії у цьому проєкті</value></data>
+  <data name="ApiTestUserNotFound" xml:space="preserve"><value>Користувача не знайдено</value></data>
   <data name="ApiTestRequestFailed" xml:space="preserve"><value>Запит не виконано (HTTP {0}). Перевірте credentials сесії та секрет проєкта</value></data>
   <data name="ApiTestLogoutTitle" xml:space="preserve"><value>Завершення сесії</value></data>
   <data name="ApiTestLogoutDescription" xml:space="preserve"><value>Перевірте завершення реальної сесії через клієнтський logout</value></data>

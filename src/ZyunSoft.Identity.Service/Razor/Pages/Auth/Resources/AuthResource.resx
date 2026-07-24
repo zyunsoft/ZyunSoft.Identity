@@ -47,7 +47,7 @@
   <data name="ProjectAuthenticationTestReady" xml:space="preserve"><value>Авторизацію підтверджено й надіслано проєкту. Тепер можна отримати тестову сесію</value></data>
   <data name="GetProjectAuthenticationTestSession" xml:space="preserve"><value>Отримати тестову сесію</value></data>
   <data name="ProjectAuthenticationTestSession" xml:space="preserve"><value>Тестова сесія проєкта</value></data>
-  <data name="ProjectAuthenticationTestSessionDescription" xml:space="preserve"><value>Збережіть секрет зараз. Він відповідає значенню, яке повертає ConfirmAuthFlowAsync</value></data>
+  <data name="ProjectAuthenticationTestSessionDescription" xml:space="preserve"><value>Збережіть секрет зараз. Він відповідає значенню, яке повертає CreateSessionFromConfirmedAuthFlowAsync</value></data>
   <data name="ProjectAuthenticationTestSessionId" xml:space="preserve"><value>Ідентифікатор сесії</value></data>
   <data name="ProjectAuthenticationTestSessionSecret" xml:space="preserve"><value>Секрет сесії</value></data>
   <data name="ProjectAuthenticationTestTwoFactorTitle" xml:space="preserve"><value>Перевірка двоетапної автентифікації</value></data>

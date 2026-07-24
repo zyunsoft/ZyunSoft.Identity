@@ -438,7 +438,7 @@ public sealed class IndexModel(
 
 			Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
 			IdentityClient client = projectApiTestClientFactory.Create(project.Data.ExternalId.Value, projectSecret);
-			SessionCredentialsDto result = await client.ConfirmAuthFlowAsync(flow.Id.Value, cancellationToken);
+			SessionCredentialsDto result = await client.CreateSessionFromConfirmedAuthFlowAsync(flow.Id.Value, cancellationToken);
 			projectAuthenticationTestContext.SetCredentials(flow.ProjectId, result.Id, projectSecret, result.Secret);
 			TempData["project-authentication-test-project-id"] = flow.ProjectId.Value.ToString(CultureInfo.InvariantCulture);
 			TempData["project-authentication-test-session-id"] = result.Id.ToString("D");
@@ -463,7 +463,7 @@ public sealed class IndexModel(
 		{
 			return NotFound();
 		}
-		catch (AuthFlowConfirmationUnavailableException)
+		catch (AuthFlowSessionCreationUnavailableException)
 		{
 			return StatusCode(StatusCodes.Status409Conflict);
 		}

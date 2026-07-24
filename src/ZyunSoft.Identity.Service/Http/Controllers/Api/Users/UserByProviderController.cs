@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using ZyunSoft.Identity.ApiClient.Contracts.Constants;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.User;
-using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Http.Authentication.Project;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
@@ -17,12 +16,10 @@ namespace ZyunSoft.Identity.Service.Http.Controllers.Api.Users;
 [ApiController]
 [Authorize(AuthenticationSchemes = ProjectAuthenticationDefaults.Scheme)]
 [Route("api/users/providers")]
-public sealed class UserByProviderController(
-	UserRepository userRepository,
-	SessionRepository sessionRepository) : ControllerBase
+public sealed class UserByProviderController(UserRepository userRepository) : ControllerBase
 {
 	/// <summary>
-	/// Повертає користувача, якщо він має активну сесію в поточному проєкті.
+	/// Повертає користувача за ідентифікатором зовнішнього провайдера.
 	/// </summary>
 	/// <param name="provider">Числове значення провайдера.</param>
 	/// <param name="providerId">Ідентифікатор користувача у провайдера.</param>
@@ -46,10 +43,7 @@ public sealed class UserByProviderController(
 		}
 
 		User? user = await userRepository.FindByProviderAsync((Provider)provider, providerId, cancellationToken);
-		if (user is null || !await sessionRepository.HasActiveForUserAndProjectAsync(
-			user.Id,
-			User.GetAuthenticatedProjectId(),
-			cancellationToken))
+		if (user is null)
 		{
 			return NotFound();
 		}
