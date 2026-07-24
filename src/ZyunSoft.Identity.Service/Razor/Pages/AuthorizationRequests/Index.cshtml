@@ -74,8 +74,16 @@
 							x-show="approveOpen" x-on:keydown.escape.window="approveOpen = false">
 							<form class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" method="post" asp-page-handler="Approve"
 								role="dialog" aria-modal="true" aria-labelledby="approve-request-title-@request.Flow.Id.Value" x-on:click.outside="approveOpen = false">
-								<h2 id="approve-request-title-@request.Flow.Id.Value" class="ui-value">@Localizer["ApproveTitle"]</h2>
-								<p class="ui-context-text">@Localizer["ApproveDescription"]</p>
+								<div class="flex items-start justify-between gap-4">
+									<div>
+										<h2 id="approve-request-title-@request.Flow.Id.Value" class="ui-value">@Localizer["ApproveTitle"]</h2>
+										<p class="ui-context-text">@Localizer["ApproveDescription"]</p>
+									</div>
+									<button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="approveOpen = false"
+										aria-label="@Localizer["Cancel"]" title="@Localizer["Cancel"]">
+										<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
+									</button>
+								</div>
 								@if (Model.PendingApprovalId == request.Flow.Id.Value && !ViewContext.ViewData.ModelState.IsValid)
 								{
 									<div asp-validation-summary="ModelOnly" class="ui-error" role="alert"></div>
@@ -90,7 +98,6 @@
 									</div>
 								}
 								<div class="ui-actions">
-									<button class="ui-button" type="button" x-on:click="approveOpen = false">@Localizer["Cancel"]</button>
 									<button class="ui-button ui-button--primary" type="submit">@Localizer["Approve"]</button>
 								</div>
 							</form>
@@ -102,11 +109,18 @@
 							x-show="rejectOpen" x-on:keydown.escape.window="rejectOpen = false">
 							<form class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" method="post" asp-page-handler="Reject"
 								role="dialog" aria-modal="true" aria-labelledby="reject-request-title-@request.Flow.Id.Value" x-on:click.outside="rejectOpen = false">
-								<h2 id="reject-request-title-@request.Flow.Id.Value" class="ui-value">@Localizer["RejectTitle"]</h2>
-								<p class="ui-context-text">@Localizer["RejectDescription"]</p>
+								<div class="flex items-start justify-between gap-4">
+									<div>
+										<h2 id="reject-request-title-@request.Flow.Id.Value" class="ui-value">@Localizer["RejectTitle"]</h2>
+										<p class="ui-context-text">@Localizer["RejectDescription"]</p>
+									</div>
+									<button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="rejectOpen = false"
+										aria-label="@Localizer["Cancel"]" title="@Localizer["Cancel"]">
+										<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
+									</button>
+								</div>
 								<input type="hidden" name="flowId" value="@request.Flow.Id.Value" />
 								<div class="ui-actions">
-									<button class="ui-button" type="button" x-on:click="rejectOpen = false">@Localizer["Cancel"]</button>
 									<button class="ui-button ui-button--danger" type="submit">@Localizer["Reject"]</button>
 								</div>
 							</form>

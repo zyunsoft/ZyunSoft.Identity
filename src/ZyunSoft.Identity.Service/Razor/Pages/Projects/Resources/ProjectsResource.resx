@@ -64,6 +64,15 @@
   <data name="TestAuthenticationSecretDescription" xml:space="preserve"><value>Використовується секрет, вказаний для перевірки API. Успішне підтвердження також буде доставлено через налаштований webhook або RabbitMQ</value></data>
   <data name="StartAuthenticationTest" xml:space="preserve"><value>Створити запит авторизації</value></data>
   <data name="ApiTestTitle" xml:space="preserve"><value>Перевірка API</value></data>
+  <data name="ApiTestResultTitle" xml:space="preserve"><value>Результат API-запиту</value></data>
+  <data name="ApiTestResponsePreview" xml:space="preserve"><value>Відповідь</value></data>
+  <data name="ApiTestErrorPreview" xml:space="preserve"><value>Помилка</value></data>
+  <data name="ApiTestRequestPreview" xml:space="preserve"><value>Запит</value></data>
+  <data name="ApiTestRequestMethod" xml:space="preserve"><value>Метод</value></data>
+  <data name="ApiTestRequestPath" xml:space="preserve"><value>Маршрут</value></data>
+  <data name="ApiTestRequestHeaders" xml:space="preserve"><value>Заголовки</value></data>
+  <data name="ApiTestRequestPayload" xml:space="preserve"><value>Payload</value></data>
+  <data name="Close" xml:space="preserve"><value>Закрити</value></data>
   <data name="ApiTestDescription" xml:space="preserve"><value>Використайте реальні credentials сесії, отримані під час перевірки авторизації</value></data>
   <data name="ApiTestConfigureCredentials" xml:space="preserve"><value>Вказати дані сесії</value></data>
   <data name="ApiTestCredentialsTitle" xml:space="preserve"><value>Дані для перевірки API</value></data>
@@ -89,11 +98,12 @@
   <data name="ApiTestFindUserTitle" xml:space="preserve"><value>Пошук користувача</value></data>
   <data name="ApiTestFindUserByExternalIdTitle" xml:space="preserve"><value>Пошук за UUID</value></data>
   <data name="ApiTestFindUserByExternalIdDescription" xml:space="preserve"><value>Знайдіть користувача за його UUID в Identity</value></data>
-  <data name="ApiTestUserExistenceTitle" xml:space="preserve"><value>Перевірити користувачів</value></data>
+  <data name="ApiTestExistenceTitle" xml:space="preserve"><value>Перевірка існування</value></data>
+  <data name="ApiTestUserExistenceTitle" xml:space="preserve"><value>Користувачі</value></data>
   <data name="ApiTestUserExistenceDescription" xml:space="preserve"><value>Перевірте, які локальні користувачі досі існують в Identity</value></data>
   <data name="ApiTestUserExternalIds" xml:space="preserve"><value>UUID користувачів</value></data>
   <data name="ApiTestUserExternalIdsHelp" xml:space="preserve"><value>Вкажіть до 500 UUID — по одному в рядку, через кому або пробіл</value></data>
-  <data name="ApiTestCheckUserExistence" xml:space="preserve"><value>Перевірити існування</value></data>
+  <data name="ApiTestCheckUserExistence" xml:space="preserve"><value>Перевірити</value></data>
   <data name="ApiTestExistingUserExternalIds" xml:space="preserve"><value>Користувачі, які існують</value></data>
   <data name="ApiTestProvider" xml:space="preserve"><value>Спосіб входу</value></data>
   <data name="ApiTestProviderId" xml:space="preserve"><value>Ідентифікатор користувача</value></data>
@@ -108,10 +118,10 @@
   <data name="ApiTestUserExternalIdsRequired" xml:space="preserve"><value>Вкажіть хоча б один UUID користувача</value></data>
   <data name="ApiTestUserExternalIdsLimit" xml:space="preserve"><value>За раз можна перевірити не більше 500 UUID користувачів</value></data>
   <data name="ApiTestUserExistenceResult" xml:space="preserve"><value>Існує: {0}. Не знайдено: {1}</value></data>
-  <data name="ApiTestSessionExistenceTitle" xml:space="preserve"><value>Перевірити сесії</value></data>
+  <data name="ApiTestSessionExistenceTitle" xml:space="preserve"><value>Сесії</value></data>
   <data name="ApiTestSessionExistenceDescription" xml:space="preserve"><value>Перевірте, які локальні сесії ще активні у цьому проєкті</value></data>
   <data name="ApiTestSessionIdsHelp" xml:space="preserve"><value>Вкажіть до 500 UUID — по одному в рядку, через кому або пробіл</value></data>
-  <data name="ApiTestCheckSessionExistence" xml:space="preserve"><value>Перевірити сесії</value></data>
+  <data name="ApiTestCheckSessionExistence" xml:space="preserve"><value>Перевірити</value></data>
   <data name="ApiTestSessionIdsRequired" xml:space="preserve"><value>Вкажіть хоча б один UUID сесії</value></data>
   <data name="ApiTestSessionIdsLimit" xml:space="preserve"><value>За раз можна перевірити не більше 500 UUID сесій</value></data>
   <data name="ApiTestSessionIdsInvalid" xml:space="preserve"><value>Кожне значення має бути коректним UUID сесії</value></data>
@@ -121,6 +131,15 @@
   <data name="ApiTestTotpDisabled" xml:space="preserve"><value>Двоетапну автентифікацію не ввімкнено</value></data>
   <data name="ApiTestTotpVerified" xml:space="preserve"><value>Код успішно підтверджено</value></data>
   <data name="ApiTestSessionOwner" xml:space="preserve"><value>Користувач сесії: {0}</value></data>
+
+  <data name="ApiTestSessionDetails" xml:space="preserve"><value>Дані авторизованої сесії</value></data>
+  <data name="ApiTestSessionOwnerLabel" xml:space="preserve"><value>Користувач</value></data>
+  <data name="ApiTestUserUuid" xml:space="preserve"><value>UUID користувача</value></data>
+  <data name="ApiTestUserPermissions" xml:space="preserve"><value>Права</value></data>
+  <data name="ApiTestUserProviders" xml:space="preserve"><value>Способи входу</value></data>
+  <data name="ApiTestStandardUser" xml:space="preserve"><value>Стандартний користувач</value></data>
+  <data name="ApiTestCanManageProjects" xml:space="preserve"><value>Може керувати проєктами</value></data>
+  <data name="ApiTestAdditionalPermissions" xml:space="preserve"><value>Додаткові права ({0})</value></data>
   <data name="ApiTestUserFound" xml:space="preserve"><value>Користувача знайдено</value></data>
   <data name="ApiTestUserNotFound" xml:space="preserve"><value>Користувача не знайдено</value></data>
   <data name="ApiTestUserExternalIdInvalid" xml:space="preserve"><value>Вкажіть коректний UUID користувача</value></data>

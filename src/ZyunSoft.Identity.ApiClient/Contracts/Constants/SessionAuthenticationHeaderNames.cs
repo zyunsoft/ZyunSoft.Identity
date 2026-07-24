@@ -8,5 +8,5 @@ public static class SessionAuthenticationHeaderNames
 	/// <summary>
 	/// Одноразовий секрет сесії.
 	/// </summary>
-	public const string SessionSecret = "X-Zyun-Session-Secret";
+	public const string SessionSecret = "X-Zyun-Identity-Session-Secret";
 }

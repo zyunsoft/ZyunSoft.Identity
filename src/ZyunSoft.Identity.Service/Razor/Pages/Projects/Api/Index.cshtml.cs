@@ -1,5 +1,8 @@
 using System.Globalization;
 using System.Net;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,6 +10,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
 
 using ZyunSoft.Identity.ApiClient;
+using ZyunSoft.Identity.ApiClient.Contracts.Constants;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.User;
@@ -100,6 +104,9 @@ public sealed class IndexModel(
 	/// <summary>Позначає, що результат API-перевірки є помилкою.</summary>
 	public bool IsApiTestError { get; private set; }
 
+	/// <summary>Структурований preview запиту та відповіді для перегляду в інтерфейсі.</summary>
+	public ApiTestPreview? ApiTestPreview { get; private set; }
+
 	/// <summary>Визначає, чи має проєкт збережену тестову сесію.</summary>
 	public bool HasTestSession { get; private set; }
 
@@ -111,6 +118,21 @@ public sealed class IndexModel(
 
 	/// <summary>Визначає, чи увімкнено двоетапну перевірку для сесії.</summary>
 	public bool? IsSessionTwoFactorAuthenticationEnabled { get; private set; }
+
+	/// <summary>Підключені способи входу власника активної сесії.</summary>
+	public IReadOnlyCollection<string> SessionUserProviders => SessionUser is null
+		? []
+		: [.. SessionUser.ExternalAccounts
+			.Select(account => GetProviderName(account.Provider))
+			.Distinct()];
+
+	/// <summary>Зрозумілий опис прав власника активної сесії.</summary>
+	public string SessionUserPermissionsDescription => SessionUser?.Permissions switch
+	{
+		null or 0 => localizer["ApiTestStandardUser"],
+		1 => localizer["ApiTestCanManageProjects"],
+		long permissions => localizer["ApiTestAdditionalPermissions", permissions]
+	};
 
 	/// <summary>Помилка автоматичної перевірки credentials сесії.</summary>
 	public string? SessionInspectionError { get; private set; }
@@ -167,6 +189,7 @@ public sealed class IndexModel(
 	/// <summary>Виконує вибраний API-метод з указаними вручну даними проєкта та сесії.</summary>
 	public async Task<IActionResult> OnPostExecuteApiTestAsync(string action, CancellationToken cancellationToken)
 	{
+		apiTestAction = action;
 		try
 		{
 			if (!await LoadProjectAsync(cancellationToken))
@@ -203,7 +226,10 @@ public sealed class IndexModel(
 					}
 
 					await client.VerifySessionTwoFactorAuthenticationAsync(session!, TwoFactorCode, cancellationToken);
-					SetApiTestResult(localizer["ApiTestTotpVerified"]);
+					SetApiTestResult(
+						localizer["ApiTestTotpVerified"],
+						response: new { SessionId = session!.Id, TwoFactorAuthenticationCodeVerified = true },
+						responseDtoName: "VerifySessionTwoFactorAuthenticationResponse");
 					break;
 				case "logout":
 					await client.LogoutAsync(session!, cancellationToken);
@@ -223,7 +249,11 @@ public sealed class IndexModel(
 					}
 
 					UserDto? providerUser = await client.FindUserByProviderAsync(Provider, ProviderId, cancellationToken);
-					SetApiTestResult(providerUser is null ? localizer["ApiTestUserNotFound"] : localizer["ApiTestUserFound", providerUser.Nickname], providerUser is null);
+					SetApiTestResult(
+						providerUser is null ? localizer["ApiTestUserNotFound"] : localizer["ApiTestUserFound", providerUser.Nickname],
+						responseReceived: true,
+						response: providerUser is null ? null : CreateUserPreview(providerUser),
+						responseDtoName: nameof(UserDto));
 					break;
 				case "user-by-id":
 					if (!Guid.TryParse(UserExternalId, out Guid userExternalId))
@@ -235,7 +265,9 @@ public sealed class IndexModel(
 					UserDto? userByExternalId = await client.FindUserByExternalIdAsync(userExternalId, cancellationToken);
 					SetApiTestResult(
 						userByExternalId is null ? localizer["ApiTestUserNotFound"] : localizer["ApiTestUserFound", userByExternalId.Nickname],
-						userByExternalId is null);
+						responseReceived: true,
+						response: userByExternalId is null ? null : CreateUserPreview(userByExternalId),
+						responseDtoName: nameof(UserDto));
 					break;
 				case "existence":
 					if (string.IsNullOrWhiteSpace(UserExternalIds))
@@ -252,7 +284,12 @@ public sealed class IndexModel(
 
 					Guid[] externalIds = ParseUserExternalIds(UserExternalIds);
 					IReadOnlySet<Guid> existingExternalIds = await client.FindExistingUserExternalIdsAsync(externalIds, cancellationToken);
-					SetApiTestResult(localizer["ApiTestUserExistenceResult", existingExternalIds.Count, externalIds.Length - existingExternalIds.Count]);
+					SetApiTestResult(localizer["ApiTestUserExistenceResult", existingExternalIds.Count, externalIds.Length - existingExternalIds.Count], response: new
+					{
+						RequestedExternalIds = externalIds,
+						ExistingExternalIds = existingExternalIds.Order(),
+						MissingExternalIds = externalIds.Except(existingExternalIds).Order()
+					}, responseDtoName: nameof(UserExistenceDto));
 					break;
 				case "session-existence":
 					if (string.IsNullOrWhiteSpace(SessionIds))
@@ -269,7 +306,12 @@ public sealed class IndexModel(
 
 					Guid[] sessionIds = ParseUserExternalIds(SessionIds);
 					IReadOnlySet<Guid> existingSessionIds = await client.FindExistingSessionIdsAsync(sessionIds, cancellationToken);
-					SetApiTestResult(localizer["ApiTestSessionExistenceResult", existingSessionIds.Count, sessionIds.Length - existingSessionIds.Count]);
+					SetApiTestResult(localizer["ApiTestSessionExistenceResult", existingSessionIds.Count, sessionIds.Length - existingSessionIds.Count], response: new
+					{
+						RequestedSessionIds = sessionIds,
+						ExistingSessionIds = existingSessionIds.Order(),
+						MissingSessionIds = sessionIds.Except(existingSessionIds).Order()
+					}, responseDtoName: nameof(SessionExistenceDto));
 					break;
 				case "user-request":
 					if (string.IsNullOrWhiteSpace(Nickname))
@@ -279,7 +321,7 @@ public sealed class IndexModel(
 					}
 
 					AuthFlowStartDto flow = await client.StartUserAuthorizationRequestAsync(Nickname, clientIpAddressService.GetCurrentIpAddress().ToString(), cancellationToken);
-					SetApiTestResult(localizer["ApiTestUserRequestCreated", flow.FlowId]);
+					SetApiTestResult(localizer["ApiTestUserRequestCreated", flow.FlowId], response: CreateAuthFlowPreview(flow), responseDtoName: nameof(AuthFlowStartDto));
 					break;
 				case "user-request-by-id":
 					if (!Guid.TryParse(UserRequestExternalId, out Guid requestUserExternalId))
@@ -292,7 +334,7 @@ public sealed class IndexModel(
 						requestUserExternalId,
 						clientIpAddressService.GetCurrentIpAddress().ToString(),
 						cancellationToken);
-					SetApiTestResult(localizer["ApiTestUserRequestCreated", flowByExternalId.FlowId]);
+					SetApiTestResult(localizer["ApiTestUserRequestCreated", flowByExternalId.FlowId], response: CreateAuthFlowPreview(flowByExternalId), responseDtoName: nameof(AuthFlowStartDto));
 					break;
 				default:
 					return BadRequest();
@@ -300,73 +342,73 @@ public sealed class IndexModel(
 
 			return Page();
 		}
-		catch (TwoFactorAuthenticationCodeInvalidException)
+		catch (TwoFactorAuthenticationCodeInvalidException exception)
 		{
-			SetApiTestResult(localizer["ApiTestTotpCodeInvalid"], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestTotpCodeInvalid"]);
 		}
-		catch (TwoFactorAuthenticationNotEnabledException)
+		catch (TwoFactorAuthenticationNotEnabledException exception)
 		{
-			SetApiTestResult(localizer["ApiTestTotpNotEnabled"], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestTotpNotEnabled"]);
 		}
-		catch (SessionUnavailableException)
+		catch (SessionUnavailableException exception)
 		{
-			SetApiTestResult(localizer["ApiTestSessionUnavailable"], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestSessionUnavailable"]);
 		}
-		catch (SessionExistenceRequestInvalidException)
+		catch (SessionExistenceRequestInvalidException exception)
 		{
-			SetApiTestResult(localizer["ApiTestSessionIdsInvalid"], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestSessionIdsInvalid"]);
 		}
-		catch (ProjectAuthenticationFailedException)
+		catch (ProjectAuthenticationFailedException exception)
 		{
-			SetApiTestResult(localizer["ApiTestProjectAuthenticationFailed"], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestProjectAuthenticationFailed"]);
 		}
-		catch (UserAuthorizationRequestClientIpAddressInvalidException)
+		catch (UserAuthorizationRequestClientIpAddressInvalidException exception)
 		{
-			SetApiTestResult(localizer["ApiTestUserRequestClientIpAddressInvalid"], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestUserRequestClientIpAddressInvalid"]);
 		}
-		catch (UserAuthorizationRequestNicknameEmptyException)
+		catch (UserAuthorizationRequestNicknameEmptyException exception)
 		{
-			SetApiTestResult(localizer["ApiTestUserRequestNicknameRequired"], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestUserRequestNicknameRequired"]);
 		}
-		catch (UserAuthorizationRequestNicknameTooShortException)
+		catch (UserAuthorizationRequestNicknameTooShortException exception)
 		{
-			SetApiTestResult(localizer["ApiTestUserRequestNicknameTooShort"], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestUserRequestNicknameTooShort"]);
 		}
-		catch (UserAuthorizationRequestNicknameTooLongException)
+		catch (UserAuthorizationRequestNicknameTooLongException exception)
 		{
-			SetApiTestResult(localizer["ApiTestUserRequestNicknameTooLong"], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestUserRequestNicknameTooLong"]);
 		}
-		catch (UserAuthorizationRequestNicknameInvalidCharactersException)
+		catch (UserAuthorizationRequestNicknameInvalidCharactersException exception)
 		{
-			SetApiTestResult(localizer["ApiTestUserRequestNicknameInvalidCharacters"], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestUserRequestNicknameInvalidCharacters"]);
 		}
-		catch (UserAuthorizationRequestTargetUnavailableException)
+		catch (UserAuthorizationRequestTargetUnavailableException exception)
 		{
-			SetApiTestResult(localizer["ApiTestUserRequestTargetUnavailable"], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestUserRequestTargetUnavailable"]);
 		}
-		catch (UserAuthorizationRequestProjectUnavailableException)
+		catch (UserAuthorizationRequestProjectUnavailableException exception)
 		{
-			SetApiTestResult(localizer["ApiTestUserRequestProjectUnavailable"], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestUserRequestProjectUnavailable"]);
 		}
-		catch (UserAuthorizationRequestInvalidException)
+		catch (UserAuthorizationRequestInvalidException exception)
 		{
-			SetApiTestResult(localizer["ApiTestUserRequestInvalid"], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestUserRequestInvalid"]);
 		}
-		catch (UserProviderInvalidException)
+		catch (UserProviderInvalidException exception)
 		{
-			SetApiTestResult(localizer["ApiTestProviderInvalid"], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestProviderInvalid"]);
 		}
 		catch (IdentityApiException exception)
 		{
-			SetApiTestResult(localizer["ApiTestRequestFailed", (int?)exception.StatusCode ?? StatusCodes.Status502BadGateway], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestRequestFailed", (int?)exception.StatusCode ?? StatusCodes.Status502BadGateway]);
 		}
-		catch (HttpRequestException)
+		catch (HttpRequestException exception)
 		{
-			SetApiTestResult(localizer["ApiTestRequestFailed", StatusCodes.Status502BadGateway], true);
+			SetApiTestExceptionResult(exception, localizer["ApiTestRequestFailed", StatusCodes.Status502BadGateway]);
 		}
-		catch (ArgumentException)
+		catch (ArgumentException exception)
 		{
-			SetApiTestResult(action switch
+			SetApiTestExceptionResult(exception, action switch
 			{
 				"existence" => localizer["ApiTestUserExternalIdsInvalid"],
 				"session-existence" => localizer["ApiTestSessionIdsInvalid"],
@@ -375,7 +417,7 @@ public sealed class IndexModel(
 				"verify-two-factor" => localizer["ApiTestTotpCodeRequired"],
 				"user-request" => localizer["ApiTestUserRequestNicknameRequired"],
 				_ => localizer["ApiTestSessionCredentialsRequired"]
-			}, true);
+			});
 		}
 
 		return Page();
@@ -400,20 +442,12 @@ public sealed class IndexModel(
 			&& credentials is not null)
 		{
 			HasTestSession = true;
-			if (IsUsingTestSession && string.IsNullOrWhiteSpace(SessionId))
-			{
-				SessionId = credentials.SessionId;
-			}
-
-			if (IsUsingTestSession && string.IsNullOrWhiteSpace(SessionSecret))
-			{
-				SessionSecret = credentials.SessionSecret;
-			}
-
-			if (string.IsNullOrWhiteSpace(ProjectSecret))
-			{
-				ProjectSecret = credentials.ProjectSecret;
-			}
+			// Чинна тестова сесія є основним контекстом цієї сторінки. Її не можна
+			// випадково вимкнути застарілим query-параметром sessionSource=manual.
+			SessionSource = TestSessionSource;
+			ProjectSecret = credentials.ProjectSecret;
+			SessionId = credentials.SessionId;
+			SessionSecret = credentials.SessionSecret;
 		}
 		else if (Project is not null
 			&& (TempData["project-authentication-test-project-id"] as string) == Project.Id.Value.ToString(CultureInfo.InvariantCulture)
@@ -421,27 +455,11 @@ public sealed class IndexModel(
 			&& TempData["project-authentication-test-session-secret"] is string sessionSecret
 			&& TempData["project-authentication-test-project-secret"] is string projectSecret)
 		{
-			if (string.IsNullOrWhiteSpace(SessionId))
-			{
-				SessionId = sessionId;
-			}
-
-			if (string.IsNullOrWhiteSpace(SessionSecret))
-			{
-				SessionSecret = sessionSecret;
-			}
-
-			if (string.IsNullOrWhiteSpace(ProjectSecret))
-			{
-				ProjectSecret = projectSecret;
-			}
-
 			HasTestSession = true;
-			if (IsUsingTestSession)
-			{
-				SessionId = sessionId;
-				SessionSecret = sessionSecret;
-			}
+			SessionSource = TestSessionSource;
+			SessionId = sessionId;
+			SessionSecret = sessionSecret;
+			ProjectSecret = projectSecret;
 		}
 
 		if (Project is not null)
@@ -556,10 +574,273 @@ public sealed class IndexModel(
 		return value.Split([' ', '\t', '\r', '\n', ',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 	}
 
-	private void SetApiTestResult(string message, bool isError = false)
+	private void SetApiTestResult(
+		string message,
+		bool isError = false,
+		bool responseReceived = false,
+		object? response = null,
+		string? responseDtoName = null,
+		Exception? exception = null)
 	{
 		ApiTestMessage = message;
 		IsApiTestError = isError;
+		ApiTestRequestPreview request = CreateApiTestRequestPreview();
+		ApiTestPreview = new(SerializePreview(new
+		{
+			Credentials = new
+			{
+				Project = new
+				{
+					ExternalId = Project?.Data.ExternalId.Value,
+					Secret = MaskSecret(ProjectSecret)
+				},
+				Session = request.SessionId is null
+					? null
+					: new
+					{
+						Id = request.SessionId,
+						Secret = MaskSecret(SessionSecret)
+					}
+			},
+			ClientMethod = new
+			{
+				Name = request.ClientMethod,
+				Parameters = request.Payload is null
+					? null
+					: new
+					{
+						Type = request.PayloadType ?? request.Payload.GetType().Name,
+						Data = request.Payload
+					},
+				Http = new
+				{
+					request.HttpMethod,
+					request.Path,
+					request.Headers
+				}
+			},
+			Response = response is null && !responseReceived
+				? null
+				: new
+				{
+					Type = responseDtoName ?? response?.GetType().Name ?? "null",
+					Status = response is null ? "NotFound" : "Success",
+					Data = response
+				},
+			Error = exception is null
+				? isError
+					? new
+					{
+						Handled = true,
+						Type = "ValidationError",
+						Data = (object)new { Message = message }
+					}
+					: null
+				: new
+				{
+					Handled = true,
+					Type = exception.GetType().Name,
+					Data = CreateExceptionPreview(exception)
+				}
+		}));
+	}
+
+	private void SetApiTestExceptionResult(Exception exception, string message)
+	{
+		SetApiTestResult(message, true, exception: exception);
+	}
+
+	private ApiTestRequestPreview CreateApiTestRequestPreview()
+	{
+		return apiTestAction switch
+		{
+			"provider" => CreateApiRequestPreview(
+				nameof(IdentityClient.FindUserByProviderAsync),
+				HttpMethod.Get,
+				$"api/users/providers/{Provider}/{Uri.EscapeDataString(ProviderId ?? string.Empty)}",
+				false,
+				new { Provider, ProviderId },
+				"ProviderIdentity"),
+			"user-by-id" => CreateApiRequestPreview(
+				nameof(IdentityClient.FindUserByExternalIdAsync),
+				HttpMethod.Get,
+				$"api/users/{UserExternalId}",
+				false,
+				new { ExternalId = UserExternalId },
+				"Guid"),
+			"existence" => CreateApiRequestPreview(
+				nameof(IdentityClient.FindExistingUserExternalIdsAsync),
+				HttpMethod.Post,
+				"api/users/existence",
+				false,
+				new { ExternalIds = SplitUserExternalIds(UserExternalIds ?? string.Empty) },
+				nameof(UserExistenceRequestDto)),
+			"session-existence" => CreateApiRequestPreview(
+				nameof(IdentityClient.FindExistingSessionIdsAsync),
+				HttpMethod.Post,
+				"api/sessions/existence",
+				false,
+				new { SessionIds = SplitUserExternalIds(SessionIds ?? string.Empty) },
+				nameof(SessionExistenceRequestDto)),
+			"user-request" => CreateApiRequestPreview(
+				nameof(IdentityClient.StartUserAuthorizationRequestAsync),
+				HttpMethod.Post,
+				"api/auth-flows/user-requests",
+				false,
+				new StartUserAuthorizationRequestDto(Nickname, clientIpAddressService.GetCurrentIpAddress().ToString())),
+			"user-request-by-id" => CreateApiRequestPreview(
+				nameof(IdentityClient.StartUserAuthorizationRequestByExternalIdAsync),
+				HttpMethod.Post,
+				"api/auth-flows/user-requests/by-user-id",
+				false,
+				new StartUserAuthorizationRequestByExternalIdDto(Guid.TryParse(UserRequestExternalId, out Guid userExternalId) ? userExternalId : Guid.Empty, clientIpAddressService.GetCurrentIpAddress().ToString())),
+			"verify-two-factor" => CreateApiRequestPreview(
+				nameof(IdentityClient.VerifySessionTwoFactorAuthenticationAsync),
+				HttpMethod.Post,
+				$"api/sessions/{SessionId}/two-factor-authentication/verify",
+				true,
+				new VerifySessionTwoFactorAuthenticationRequestDto(TwoFactorCode)),
+			"logout" => CreateApiRequestPreview(nameof(IdentityClient.LogoutAsync), HttpMethod.Delete, $"api/sessions/{SessionId}", true),
+			_ => CreateApiRequestPreview("Unknown", HttpMethod.Get, string.Empty, false)
+		};
+	}
+
+	private ApiTestRequestPreview CreateApiRequestPreview(
+		string clientMethod,
+		HttpMethod method,
+		string path,
+		bool requiresSession,
+		object? payload = null,
+		string? payloadType = null)
+	{
+		Dictionary<string, string> headers = new(StringComparer.Ordinal)
+		{
+			[ProjectAuthenticationHeaderNames.ProjectExternalId] = Project?.Data.ExternalId.Value.ToString("D") ?? string.Empty,
+			[ProjectAuthenticationHeaderNames.ProjectSecret] = MaskSecret(ProjectSecret)
+		};
+		if (requiresSession)
+		{
+			headers[SessionAuthenticationHeaderNames.SessionSecret] = MaskSecret(SessionSecret);
+		}
+
+		return new(
+			clientMethod,
+			method.Method,
+			$"/{path}",
+			headers,
+			requiresSession ? SessionId : null,
+			payload,
+			payloadType);
+	}
+
+	private static string SerializePreview(object value)
+	{
+		return JsonSerializer.Serialize(value, JsonSerializerOptions);
+	}
+
+	private static void AppendPreviewFields(JsonElement element, string name, ICollection<ApiTestPreviewField> fields)
+	{
+		switch (element.ValueKind)
+		{
+			case JsonValueKind.Object:
+				foreach (JsonProperty property in element.EnumerateObject())
+				{
+					AppendPreviewFields(property.Value, CombinePreviewFieldName(name, property.Name), fields);
+				}
+
+				break;
+			case JsonValueKind.Array:
+				var index = 0;
+				foreach (JsonElement item in element.EnumerateArray())
+				{
+					AppendPreviewFields(item, $"{name}[{index++}]", fields);
+				}
+
+				if (index == 0)
+				{
+					fields.Add(new(name, "[]"));
+				}
+
+				break;
+			case JsonValueKind.Null:
+				fields.Add(new(name, "null"));
+				break;
+			case JsonValueKind.Undefined:
+				break;
+			case JsonValueKind.String:
+			case JsonValueKind.Number:
+			case JsonValueKind.True:
+			case JsonValueKind.False:
+				fields.Add(new(name, element.ToString()));
+				break;
+			default:
+				fields.Add(new(name, element.ToString()));
+				break;
+		}
+	}
+
+	private static string CombinePreviewFieldName(string parent, string child)
+	{
+		return string.IsNullOrEmpty(parent) ? child : $"{parent}.{child}";
+	}
+
+	private static object CreateExceptionPreview(Exception exception)
+	{
+		return exception is IdentityApiException identityApiException
+			? new
+			{
+				Exception = identityApiException.GetType().Name,
+				StatusCode = (int?)identityApiException.StatusCode,
+				identityApiException.Message
+			}
+			: new
+			{
+				Exception = exception.GetType().Name,
+				exception.Message
+			};
+	}
+
+	private static string MaskSecret(string? value)
+	{
+		return string.IsNullOrWhiteSpace(value) ? "[не передано]" : "[приховано]";
+	}
+
+	private static object CreateUserPreview(UserDto user)
+	{
+		return new
+		{
+			user.Id,
+			user.ExternalId,
+			user.Nickname,
+			user.Permissions,
+			ExternalAccounts = user.ExternalAccounts.Select(account => new
+			{
+				Provider = GetProviderName(account.Provider),
+				account.ProviderId
+			})
+		};
+	}
+
+	private static object CreateAuthFlowPreview(AuthFlowStartDto flow)
+	{
+		return new
+		{
+			flow.FlowId,
+			AuthorizationUrlAvailable = !string.IsNullOrWhiteSpace(flow.AuthorizationUrl),
+			AuthorizationUrlIncluded = false,
+			SecretIncluded = false
+		};
+	}
+
+	private static string GetProviderName(long provider)
+	{
+		return provider switch
+		{
+			1 => "Discord",
+			2 => "Telegram",
+			4 => "Google",
+			_ => provider.ToString(CultureInfo.InvariantCulture)
+		};
 	}
 
 	private void ClearTestSessionTempData()
@@ -572,4 +853,27 @@ public sealed class IndexModel(
 
 	private const string ManualSessionSource = "manual";
 	private const string TestSessionSource = "test";
+	private static readonly JsonSerializerOptions JsonSerializerOptions = new(JsonSerializerDefaults.Web)
+	{
+		Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+		DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+		WriteIndented = true
+	};
+	private string? apiTestAction;
 }
+
+/// <summary>JSON-результат API-перевірки.</summary>
+public sealed record ApiTestPreview(string Json);
+
+/// <summary>Параметри HTTP-запиту API-перевірки.</summary>
+public sealed record ApiTestRequestPreview(
+	string ClientMethod,
+	string HttpMethod,
+	string Path,
+	IReadOnlyDictionary<string, string> Headers,
+	string? SessionId,
+	object? Payload,
+	string? PayloadType);
+
+/// <summary>Одне поле структурованого preview.</summary>
+public sealed record ApiTestPreviewField(string Name, string Value);

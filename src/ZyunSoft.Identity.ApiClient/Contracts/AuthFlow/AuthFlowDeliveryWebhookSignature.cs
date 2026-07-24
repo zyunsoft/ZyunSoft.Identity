@@ -5,7 +5,7 @@ namespace ZyunSoft.Identity.ApiClient.Contracts.AuthFlow;
 /// <summary>Створює та перевіряє підпис webhook доставки auth flow.</summary>
 public static class AuthFlowDeliveryWebhookSignature
 {
-	/// <summary>Створює значення заголовка <c>X-Zyun-Signature</c>.</summary>
+	/// <summary>Створює значення заголовка <c>X-Zyun-Identity-Signature</c>.</summary>
 	/// <param name="projectSecret">Незахешований секрет проєкта.</param>
 	/// <param name="body">Незмінені байти HTTP-тіла.</param>
 	/// <returns>Значення підпису у форматі <c>sha256=&lt;hex&gt;</c>.</returns>
@@ -24,7 +24,7 @@ public static class AuthFlowDeliveryWebhookSignature
 	}
 
 	/// <summary>Перевіряє значення заголовка підпису в сталому часі.</summary>
-	/// <param name="signature">Значення заголовка <c>X-Zyun-Signature</c>.</param>
+	/// <param name="signature">Значення заголовка <c>X-Zyun-Identity-Signature</c>.</param>
 	/// <param name="projectSecret">Незахешований секрет проєкта.</param>
 	/// <param name="body">Незмінені байти HTTP-тіла.</param>
 	/// <returns><c>true</c>, якщо підпис коректний.</returns>

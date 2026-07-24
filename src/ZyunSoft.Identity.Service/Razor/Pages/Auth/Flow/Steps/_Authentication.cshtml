@@ -25,9 +25,15 @@
 					x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
 					<div class="ui-card ui-stack ui-stack--compact w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
 						aria-label="@Localizer["TelegramQrTitle"]" x-on:click.outside="telegramQrOpen = false">
-						<div class="ui-hero">
-							<h2 class="ui-value">@Localizer["TelegramQrTitle"]</h2>
-							<p class="ui-context-text">@Localizer["TelegramQrModalDescription"]</p>
+						<div class="flex items-start justify-between gap-4">
+							<div class="ui-hero">
+								<h2 class="ui-value">@Localizer["TelegramQrTitle"]</h2>
+								<p class="ui-context-text">@Localizer["TelegramQrModalDescription"]</p>
+							</div>
+							<button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="telegramQrOpen = false"
+								aria-label="@Localizer["Close"]" title="@Localizer["Close"]">
+								<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
+							</button>
 						</div>
 						<div class="mx-auto rounded-2xl bg-white p-3">
 							<img data-qr-code-uri="@Model.TelegramQrCodeValue" aria-label="@Localizer["TelegramQrTitle"]" alt="" />
@@ -36,7 +42,6 @@
 							<button class="ui-button ui-button--primary" type="button" x-on:click="window.location.reload()">
 								@Localizer["TelegramQrConfirmed"]
 							</button>
-							<button class="ui-button" type="button" x-on:click="telegramQrOpen = false">@Localizer["Close"]</button>
 						</div>
 					</div>
 				</div>
@@ -115,9 +120,15 @@
 				<form id="registration-form" class="ui-card ui-form ui-form--roomy w-full max-w-xl bg-slate-900/95" method="post"
 					asp-page-handler="StartRegistration" asp-route-flowId="@Model.FlowId" role="dialog" aria-modal="true"
 					aria-labelledby="registration-title" x-on:click.outside="registrationOpen = false">
-					<div class="ui-hero">
-						<h2 id="registration-title" class="ui-hero-title">@Localizer["CreateAccount"]</h2>
-						<p class="ui-context-text">@Localizer["CreateAccountDescription"]</p>
+					<div class="flex items-start justify-between gap-4">
+						<div class="ui-hero">
+							<h2 id="registration-title" class="ui-hero-title">@Localizer["CreateAccount"]</h2>
+							<p class="ui-context-text">@Localizer["CreateAccountDescription"]</p>
+						</div>
+						<button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="registrationOpen = false"
+							aria-label="@Localizer["Close"]" title="@Localizer["Close"]">
+							<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
+						</button>
 					</div>
 					<div class="ui-field">
 						<label class="ui-label" asp-for="Nickname">@Localizer["Nickname"]</label>
@@ -129,7 +140,6 @@
 					<span class="text-sm text-rose-200" asp-validation-for="TurnstileToken"></span>
 					<div class="ui-actions">
 						<button class="ui-button ui-button--primary" type="submit">@Localizer["StartRegistration"]</button>
-						<button class="ui-button" type="button" x-on:click="registrationOpen = false">@Localizer["Cancel"]</button>
 					</div>
 				</form>
 			</div>

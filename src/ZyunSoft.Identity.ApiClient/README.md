@@ -95,15 +95,15 @@ Identity доставляє два типи подій:
 - `auth-flow.confirmed` з тілом `AuthFlowDeliveryDto`;
 - `session.terminated` з тілом `SessionTerminatedDeliveryDto`.
 
-Тип webhook-події передається в `X-Zyun-Event-Type`, а для RabbitMQ — у
+Тип webhook-події передається в `X-Zyun-Identity-Event-Type`, а для RabbitMQ — у
 `BasicProperties.Type`. `deliveryId` не змінюється між повторними спробами,
 тому отримувач має зберігати його та ігнорувати повторну обробку вже отриманої
 доставки. Для `session.terminated` потрібно завершити локальний доступ,
 пов'язаний із переданим `sessionId`.
 
 Для webhook сервіс надсилає JSON-тіло й заголовки
-`X-Zyun-Event-Type`, `X-Zyun-Delivery-Id`, `X-Zyun-Delivery-Attempt` та
-`X-Zyun-Signature`. Останній має формат `sha256=<hex>` і є HMAC-SHA-256 від
+`X-Zyun-Identity-Event-Type`, `X-Zyun-Identity-Delivery-Id`, `X-Zyun-Identity-Delivery-Attempt` та
+`X-Zyun-Identity-Signature`. Останній має формат `sha256=<hex>` і є HMAC-SHA-256 від
 незмінених байтів HTTP-тіла. Для перевірки використовуйте
 `ProjectDeliveryWebhookSignature.Verify(signature, projectSecret, body)` з
 пакета ApiClient; вона обчислює ключ із секрету проєкта та порівнює підпис у

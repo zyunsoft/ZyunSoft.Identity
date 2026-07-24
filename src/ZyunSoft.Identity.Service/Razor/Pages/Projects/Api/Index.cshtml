@@ -26,9 +26,34 @@
 			<div asp-validation-summary="ModelOnly" class="ui-error"></div>
 			@if (Model.ApiTestMessage is not null)
 			{
-				<p class="@(Model.IsApiTestError ? "ui-error" : "ui-success")" role="status">@Model.ApiTestMessage</p>
+				<div x-data="{ apiTestResultOpen: true }">
+					<template x-teleport="body">
+						<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+							x-show="apiTestResultOpen" x-on:keydown.escape.window="apiTestResultOpen = false"
+							x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+							x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+							<section class="ui-card ui-stack ui-stack--roomy w-full max-w-3xl bg-slate-900/95" role="dialog" aria-modal="true"
+								aria-labelledby="api-test-result-title" x-on:click.outside="apiTestResultOpen = false">
+								<div class="flex items-start justify-between gap-4">
+									<div class="ui-stack ui-stack--compact">
+										<h2 id="api-test-result-title" class="ui-value">@Localizer["ApiTestResultTitle"]</h2>
+										<p class="@(Model.IsApiTestError ? "ui-error" : "ui-success")" role="status">@Model.ApiTestMessage</p>
+									</div>
+									<button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="apiTestResultOpen = false"
+										aria-label="@Localizer["Close"]" title="@Localizer["Close"]">
+										<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
+									</button>
+								</div>
+				@if (Model.ApiTestPreview is not null)
+				{
+					<pre class="max-h-[32rem] overflow-auto rounded-xl bg-slate-950/70 p-4 font-mono text-sm leading-6 text-slate-100">@Model.ApiTestPreview.Json</pre>
+				}
+							</section>
+						</div>
+					</template>
+				</div>
 			}
-			<section class="ui-note ui-stack ui-stack--compact">
+			<section class="ui-note ui-stack ui-stack--tight">
 				<p class="ui-label">@Localizer["ProjectName"]</p>
 				<p class="ui-value">@Model.Project.Data.GetName(Model.Language)</p>
 				@if (!Model.Project.Data.GetDescription(Model.Language).IsEmpty)
@@ -36,39 +61,42 @@
 					<p class="ui-context-text">@Model.Project.Data.GetDescription(Model.Language)</p>
 				}
 			</section>
-			<section class="ui-note ui-stack ui-stack--compact">
-				<p class="ui-label">@Localizer["ApiTestConfigurationTitle"]</p>
-				<p class="ui-context-text">@Localizer["ApiTestConfigurationDescription"]</p>
-				@if (Model.HasTestSession)
-				{
-					<div class="flex flex-wrap gap-3">
-						<a class="ui-button @(Model.IsUsingTestSession ? "ui-button--primary" : string.Empty)" asp-route-id="@Model.Id" asp-route-sessionSource="test">@Localizer["ApiTestUseTestSession"]</a>
-						<a class="ui-button @(!Model.IsUsingTestSession ? "ui-button--primary" : string.Empty)" asp-route-id="@Model.Id" asp-route-sessionSource="manual">@Localizer["ApiTestUseManualSession"]</a>
-					</div>
-				}
-				@if (!Model.IsUsingTestSession)
-				{
-				<div class="grid gap-4 lg:grid-cols-2">
-					<div class="ui-field">
-						<label class="ui-label" asp-for="Id">@Localizer["ExternalId"]</label>
-						<input class="ui-input" value="@Model.Project.Data.ExternalId.Value" readonly />
-					</div>
-					<div class="ui-field">
-						<label class="ui-label" asp-for="ProjectSecret">@Localizer["ProjectSecret"]</label>
-						<input id="@Html.IdFor(model => model.ProjectSecret)" class="ui-input" name="ProjectSecret" value="@Model.ProjectSecret" type="password" autocomplete="off" placeholder="@Localizer["ApiTestProjectSecretPlaceholder"]" />
-					</div>
-					<div class="ui-field">
-						<label class="ui-label" for="session-id">@Localizer["ApiTestSessionId"]</label>
-						<input id="session-id" class="ui-input" asp-for="SessionId" autocomplete="off" placeholder="00000000-0000-0000-0000-000000000000" />
-					</div>
-					<div class="ui-field">
-						<label class="ui-label" for="session-secret">@Localizer["ApiTestSessionSecret"]</label>
-						<input id="session-secret" class="ui-input" name="SessionSecret" value="@Model.SessionSecret" type="password" autocomplete="off" placeholder="@Localizer["ApiTestSessionSecretPlaceholder"]" />
-					</div>
-				</div>
-				<button class="ui-button self-start" type="submit" name="action" value="save-session">@Localizer["ApiTestSaveSessionCredentials"]</button>
-				}
-			</section>
+			@if (Model.SessionUser is null)
+			{
+				<section class="ui-note ui-stack ui-stack--compact">
+					<p class="ui-label">@Localizer["ApiTestConfigurationTitle"]</p>
+					<p class="ui-context-text">@Localizer["ApiTestConfigurationDescription"]</p>
+					@if (Model.HasTestSession)
+					{
+						<div class="flex flex-wrap gap-3">
+							<a class="ui-button @(Model.IsUsingTestSession ? "ui-button--primary" : string.Empty)" asp-route-id="@Model.Id" asp-route-sessionSource="test">@Localizer["ApiTestUseTestSession"]</a>
+							<a class="ui-button @(!Model.IsUsingTestSession ? "ui-button--primary" : string.Empty)" asp-route-id="@Model.Id" asp-route-sessionSource="manual">@Localizer["ApiTestUseManualSession"]</a>
+						</div>
+					}
+					@if (!Model.IsUsingTestSession)
+					{
+						<div class="grid gap-4 lg:grid-cols-2">
+							<div class="ui-field">
+								<label class="ui-label" asp-for="Id">@Localizer["ExternalId"]</label>
+								<input class="ui-input" value="@Model.Project.Data.ExternalId.Value" readonly />
+							</div>
+							<div class="ui-field">
+								<label class="ui-label" asp-for="ProjectSecret">@Localizer["ProjectSecret"]</label>
+								<input id="@Html.IdFor(model => model.ProjectSecret)" class="ui-input" name="ProjectSecret" value="@Model.ProjectSecret" type="password" autocomplete="off" placeholder="@Localizer["ApiTestProjectSecretPlaceholder"]" />
+							</div>
+							<div class="ui-field">
+								<label class="ui-label" for="session-id">@Localizer["ApiTestSessionId"]</label>
+								<input id="session-id" class="ui-input" asp-for="SessionId" autocomplete="off" placeholder="00000000-0000-0000-0000-000000000000" />
+							</div>
+							<div class="ui-field">
+								<label class="ui-label" for="session-secret">@Localizer["ApiTestSessionSecret"]</label>
+								<input id="session-secret" class="ui-input" name="SessionSecret" value="@Model.SessionSecret" type="password" autocomplete="off" placeholder="@Localizer["ApiTestSessionSecretPlaceholder"]" />
+							</div>
+						</div>
+						<button class="ui-button self-start" type="submit" name="action" value="save-session">@Localizer["ApiTestSaveSessionCredentials"]</button>
+					}
+				</section>
+			}
 			@if (Model.SessionInspectionError is not null)
 			{
 				<p class="ui-error" role="status">@Model.SessionInspectionError</p>
@@ -76,9 +104,32 @@
 			else if (Model.SessionUser is not null && Model.IsSessionTwoFactorAuthenticationEnabled is not null)
 			{
 				<section class="ui-success ui-stack ui-stack--compact" role="status">
-					<p>@Localizer["ApiTestSessionOwner", Model.SessionUser.Nickname]</p>
+					<div class="flex items-start justify-between gap-4">
+						<p class="ui-label">@Localizer["ApiTestSessionDetails"]</p>
+						<button class="ui-button ui-button--danger ui-icon-button shrink-0" type="submit" name="action" value="logout"
+							aria-label="@Localizer["ApiTestLogout"]" title="@Localizer["ApiTestLogout"]">
+							<iconify-icon icon="solar:logout-2-bold"></iconify-icon>
+						</button>
+					</div>
+					<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+						<div class="ui-stack ui-stack--tight">
+							<p class="ui-label">@Localizer["ApiTestSessionOwnerLabel"]</p>
+							<p class="ui-value">@Model.SessionUser.Nickname</p>
+						</div>
+						<div class="ui-stack ui-stack--tight">
+							<p class="ui-label">@Localizer["ApiTestUserUuid"]</p>
+							<code class="ui-value break-all">@Model.SessionUser.ExternalId</code>
+						</div>
+						<div class="ui-stack ui-stack--tight">
+							<p class="ui-label">@Localizer["ApiTestUserPermissions"]</p>
+							<p class="ui-value">@Model.SessionUserPermissionsDescription</p>
+						</div>
+						<div class="ui-stack ui-stack--tight">
+							<p class="ui-label">@Localizer["ApiTestUserProviders"]</p>
+							<p class="ui-value">@string.Join(", ", Model.SessionUserProviders)</p>
+						</div>
+					</div>
 					<p>@(Model.IsSessionTwoFactorAuthenticationEnabled.Value ? Localizer["ApiTestTotpEnabled"] : Localizer["ApiTestTotpDisabled"])</p>
-					<button class="ui-button ui-button--danger self-start" type="submit" name="action" value="logout">@Localizer["ApiTestLogout"]</button>
 				</section>
 			}
 
@@ -141,18 +192,22 @@
 					</section>
 				}
 
-				<section class="ui-note ui-stack ui-stack--compact">
-					<p class="ui-label">@Localizer["ApiTestUserExistenceTitle"]</p>
-					<p class="ui-context-text">@Localizer["ApiTestUserExistenceDescription"]</p>
-					<textarea class="ui-input min-h-24" asp-for="UserExternalIds" placeholder="@Localizer["ApiTestUserExternalIdsHelp"]"></textarea>
-					<button class="ui-button self-start" type="submit" name="action" value="existence">@Localizer["ApiTestCheckUserExistence"]</button>
-				</section>
-
-				<section class="ui-note ui-stack ui-stack--compact">
-					<p class="ui-label">@Localizer["ApiTestSessionExistenceTitle"]</p>
-					<p class="ui-context-text">@Localizer["ApiTestSessionExistenceDescription"]</p>
-					<textarea class="ui-input min-h-24" asp-for="SessionIds" placeholder="@Localizer["ApiTestSessionIdsHelp"]"></textarea>
-					<button class="ui-button self-start" type="submit" name="action" value="session-existence">@Localizer["ApiTestCheckSessionExistence"]</button>
+				<section class="ui-note ui-stack ui-stack--compact" x-data="{ existenceTarget: 'users' }">
+					<p class="ui-label">@Localizer["ApiTestExistenceTitle"]</p>
+					<div class="flex flex-wrap gap-2 border-b border-white/10 pb-3" role="tablist" aria-label="@Localizer["ApiTestExistenceTitle"]">
+						<button class="ui-button ui-tab" :class="{ 'ui-tab--active': existenceTarget === 'users' }" type="button" role="tab" :aria-selected="existenceTarget === 'users'" x-on:click="existenceTarget = 'users'">@Localizer["ApiTestUserExistenceTitle"]</button>
+						<button class="ui-button ui-tab" :class="{ 'ui-tab--active': existenceTarget === 'sessions' }" type="button" role="tab" :aria-selected="existenceTarget === 'sessions'" x-on:click="existenceTarget = 'sessions'">@Localizer["ApiTestSessionExistenceTitle"]</button>
+					</div>
+					<div x-show="existenceTarget === 'users'">
+						<p class="ui-context-text">@Localizer["ApiTestUserExistenceDescription"]</p>
+						<textarea class="ui-input mt-3 min-h-24" asp-for="UserExternalIds" placeholder="@Localizer["ApiTestUserExternalIdsHelp"]"></textarea>
+						<button class="ui-button mt-3 self-start" type="submit" name="action" value="existence">@Localizer["ApiTestCheckUserExistence"]</button>
+					</div>
+					<div x-cloak x-show="existenceTarget === 'sessions'">
+						<p class="ui-context-text">@Localizer["ApiTestSessionExistenceDescription"]</p>
+						<textarea class="ui-input mt-3 min-h-24" asp-for="SessionIds" placeholder="@Localizer["ApiTestSessionIdsHelp"]"></textarea>
+						<button class="ui-button mt-3 self-start" type="submit" name="action" value="session-existence">@Localizer["ApiTestCheckSessionExistence"]</button>
+					</div>
 				</section>
 			</div>
 		</form>

@@ -6,8 +6,8 @@ namespace ZyunSoft.Identity.ApiClient.Contracts.Constants;
 public static class ProjectAuthenticationHeaderNames
 {
 	/// <summary>Зовнішній ідентифікатор проєкта.</summary>
-	public const string ProjectExternalId = "X-Zyun-Project-Id";
+	public const string ProjectExternalId = "X-Zyun-Identity-Project-Id";
 
 	/// <summary>Секрет проєкта.</summary>
-	public const string ProjectSecret = "X-Zyun-Project-Secret";
+	public const string ProjectSecret = "X-Zyun-Identity-Project-Secret";
 }

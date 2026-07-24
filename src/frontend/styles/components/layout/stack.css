@@ -12,6 +12,10 @@
 		@apply gap-3;
 	}
 
+	.ui-stack--tight {
+		@apply gap-1;
+	}
+
 	.ui-stack--spacious,
 	.ui-block--spacious {
 		@apply gap-5;

@@ -42,13 +42,13 @@ public sealed class ProjectAuthenticationTestContext(
 		HttpContext context = httpContextAccessor.HttpContext
 			?? throw new InvalidOperationException("HTTP context is not available.");
 		var value = protector.Protect($"{flowId:D}.{projectId.Value}");
-		context.Response.Cookies.Append(CookieName, value, Options());
+		context.Response.Cookies.Append(CookieName, value, CreateFlowCookieOptions());
 	}
 
 	internal void Clear()
 	{
 		HttpResponse? response = httpContextAccessor.HttpContext?.Response;
-		response?.Cookies.Delete(CookieName, Options());
+		response?.Cookies.Delete(CookieName, CreateFlowCookieOptions());
 	}
 
 	/// <summary>Видаляє з браузера збережені дані тестової сесії.</summary>
@@ -148,9 +148,9 @@ public sealed class ProjectAuthenticationTestContext(
 			_ = entries.Remove(entries.Keys.First());
 		}
 
-		context.Response.Cookies.Append(ProjectDataCookieName, protector.Protect(JsonSerializer.Serialize(entries)), Options());
-		context.Response.Cookies.Delete(LegacyCredentialsCookieName, Options());
-		context.Response.Cookies.Delete(LegacyProjectSecretCookieName, Options());
+		context.Response.Cookies.Append(ProjectDataCookieName, protector.Protect(JsonSerializer.Serialize(entries)), CreateCredentialsCookieOptions());
+		context.Response.Cookies.Delete(LegacyCredentialsCookieName, CreateCredentialsCookieOptions());
+		context.Response.Cookies.Delete(LegacyProjectSecretCookieName, CreateCredentialsCookieOptions());
 	}
 
 	private bool TryGet(out Guid flowId, out ProjectId? projectId)
@@ -182,13 +182,23 @@ public sealed class ProjectAuthenticationTestContext(
 		}
 	}
 
-	private static CookieOptions Options()
+	private static CookieOptions CreateFlowCookieOptions()
+	{
+		return CreateCookieOptions(TimeSpan.FromMinutes(30));
+	}
+
+	private static CookieOptions CreateCredentialsCookieOptions()
+	{
+		return CreateCookieOptions(TimeSpan.FromDays(31));
+	}
+
+	private static CookieOptions CreateCookieOptions(TimeSpan maxAge)
 	{
 		return new()
 		{
 			HttpOnly = true,
 			IsEssential = true,
-			MaxAge = TimeSpan.FromMinutes(30),
+			MaxAge = maxAge,
 			Path = "/",
 			SameSite = SameSiteMode.Lax,
 			Secure = true
