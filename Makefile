@@ -167,7 +167,7 @@ run-service: $(ENSURE_UP)
 
 .PHONY: watch-kill
 watch-kill: $(ENSURE_UP)
-	$(RUN_CMD) 'for pgid in $$(ps -eo pgid=,args= | awk "$$2 == \"dotnet\" && $$3 == \"watch\" { print $$1 }" | sort -u); do kill -KILL -- "-$$pgid" 2>/dev/null || true; done'
+	$(RUN_CMD) 'for pgid in $$(ps -eo pgid=,args= | awk "\$$2 == \"dotnet\" && \$$3 == \"watch\" { print \$$1 }" | sort -u); do kill -KILL -- "-$$pgid" 2>/dev/null || true; done'
 
 .PHONY: update
 update: update-dotnet update-frontend
