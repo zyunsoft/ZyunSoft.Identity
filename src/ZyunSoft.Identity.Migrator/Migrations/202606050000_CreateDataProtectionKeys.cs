@@ -1,0 +1,40 @@
+using FluentMigrator;
+
+using ZyunSoft.Identity.Migrator.Constants;
+
+namespace ZyunSoft.Identity.Migrator.Migrations;
+
+/// <summary>Створює таблицю ключів ASP.NET Core Data Protection.</summary>
+[Migration(202606050000)]
+public sealed class CreateDataProtectionKeys : Migration
+{
+	/// <inheritdoc />
+	public override void Up()
+	{
+		if (Schema.Table(DatabaseTableNames.DataProtectionKeys).Exists())
+		{
+			return;
+		}
+
+		_ = Create.Table(DatabaseTableNames.DataProtectionKeys)
+			.WithColumn("id").AsInt64().PrimaryKey().Identity()
+			.WithColumn("friendly_name").AsString(512).Nullable()
+			.WithColumn("xml").AsCustom("text").NotNullable()
+			.WithColumn("created_at").AsDateTimeOffset().NotNullable()
+				.WithDefault(SystemMethods.CurrentUTCDateTime);
+
+		_ = Create.Index("ix_data_protection_keys_created_at")
+			.OnTable(DatabaseTableNames.DataProtectionKeys)
+			.OnColumn("created_at")
+			.Ascending();
+	}
+
+	/// <inheritdoc />
+	public override void Down()
+	{
+		if (Schema.Table(DatabaseTableNames.DataProtectionKeys).Exists())
+		{
+			_ = Delete.Table(DatabaseTableNames.DataProtectionKeys);
+		}
+	}
+}

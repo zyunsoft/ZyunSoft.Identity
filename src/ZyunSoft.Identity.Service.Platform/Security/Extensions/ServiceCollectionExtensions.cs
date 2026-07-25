@@ -13,6 +13,6 @@ internal static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentNullException.ThrowIfNull(configuration);
 
-		return services.AddDataProtectionDependencies(configuration);
+		return services.AddDataProtectionDependencies();
 	}
 }

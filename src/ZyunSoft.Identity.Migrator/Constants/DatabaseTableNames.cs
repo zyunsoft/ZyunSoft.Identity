@@ -12,4 +12,5 @@ internal static class DatabaseTableNames
 	internal const string UserNotificationDeliveries = "user_notification_deliveries";
 	internal const string AuthFlows = "auth_flows";
 	internal const string AuthFlowDeliveries = "auth_flow_deliveries";
+	internal const string DataProtectionKeys = "data_protection_keys";
 }
