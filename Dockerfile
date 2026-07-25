@@ -134,6 +134,9 @@ RUN --mount=type=cache,id=zyunsoft-identity-yarn,target=/root/.yarn/berry/cache,
     yarn build
 
 RUN --mount=type=cache,id=zyunsoft-identity-nuget,target=/root/.nuget/packages,sharing=locked \
+    dotnet restore ZyunSoft.Identity.sln
+
+RUN --mount=type=cache,id=zyunsoft-identity-nuget,target=/root/.nuget/packages,sharing=locked \
     dotnet publish src/ZyunSoft.Identity.Service/ZyunSoft.Identity.Service.csproj \
         --configuration Release \
         --output /app/service \
