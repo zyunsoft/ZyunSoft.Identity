@@ -156,8 +156,6 @@ RUN --mount=type=cache,id=zyunsoft-identity-nuget,target=/root/.nuget/packages,s
 
 FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION} AS runtime
 
-WORKDIR /app
-
 ARG VERSION=dev
 ARG REVISION=unknown
 ARG SOURCE_URL=https://github.com/zyunsoft/ZyunSoft.Identity
@@ -172,11 +170,15 @@ ENV ASPNETCORE_HTTP_PORTS=8080 \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 \
     DOTNET_NOLOGO=1
 
-COPY --from=build --chown=app:app /app/service/ ./service/
-COPY --from=build --chown=app:app /app/migrator/ ./migrator/
+WORKDIR /app
+
+COPY --from=build --chown=app:app /app/service ./service
+COPY --from=build --chown=app:app /app/migrator ./migrator
 
 EXPOSE 8080
 
 USER app
 
-ENTRYPOINT ["dotnet", "/app/service/ZyunSoft.Identity.Service.dll"]
+WORKDIR /app/service
+
+ENTRYPOINT ["dotnet", "ZyunSoft.Identity.Service.dll"]

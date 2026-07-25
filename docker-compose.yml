@@ -42,7 +42,6 @@ services:
       - ~/.codex:/root/.codex
       - ~/.ssh:/root/.ssh:ro
       - /var/run/docker.sock:/var/run/docker.sock
-      - identity_data_protection_keys:/var/aspnet/data-protection-keys
     networks:
       - zyunsoft_shared
 
@@ -50,7 +49,3 @@ networks:
   zyunsoft_shared:
     external: true
     name: ${NETWORK_NAME}
-
-volumes:
-  identity_data_protection_keys:
-    name: zyunsoft_identity_data_protection_keys
