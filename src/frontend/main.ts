@@ -10,6 +10,7 @@ import { initializeSessionUpdates } from "./session-updates";
 import { initializeTelegramWebApp } from "./telegram-webapp";
 import { initializeTelegramAuthorizationRequest } from "./telegram-authorization-request";
 import { initializeUserAuthorizationRequestUpdates } from "./user-authorization-request-updates";
+import { clearProjectApiStorage } from "./project-api-storage";
 
 import Alpine from "alpinejs";
 import persist from "@alpinejs/persist";
@@ -19,12 +20,28 @@ window.Alpine = Alpine;
 Alpine.plugin(persist);
 
 Alpine.start();
+
+if (document.body.dataset.clearProjectApiStorage === "true") {
+	clearProjectApiStorage();
+}
+
 renderQrCodes();
 initializeAuthFlowUpdates();
 initializeSessionUpdates();
 initializeTelegramWebApp();
 initializeTelegramAuthorizationRequest();
 initializeUserAuthorizationRequestUpdates();
+
+document.addEventListener("submit", (event) => {
+	if (
+		!(event.target instanceof HTMLFormElement) ||
+		!event.target.hasAttribute("data-clear-project-api-storage")
+	) {
+		return;
+	}
+
+	clearProjectApiStorage();
+});
 
 document.addEventListener("click", (event) => {
 	if (!(event.target instanceof Element)) {

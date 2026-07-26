@@ -1,3 +1,5 @@
+import { clearProjectApiStorage } from "./project-api-storage";
+
 interface SessionUpdatesElement extends HTMLElement {
 	dataset: DOMStringMap & {
 		sessionUpdatesUrl?: string;
@@ -34,6 +36,7 @@ export function initializeSessionUpdates(): void {
 			}
 
 			isReloading = true;
+			clearProjectApiStorage();
 			socket.close();
 			window.location.reload();
 		});
@@ -58,6 +61,7 @@ export function initializeSessionUpdates(): void {
 				!isReloading
 			) {
 				isReloading = true;
+				clearProjectApiStorage();
 				window.location.reload();
 			}
 		} catch {
