@@ -4,6 +4,7 @@
   <data name="Heading" xml:space="preserve"><value>Запити на авторизацію</value></data>
   <data name="Description" xml:space="preserve"><value>Підтверджуйте лише ті входи до проєктів, які Ви очікуєте</value></data>
   <data name="NoRequests" xml:space="preserve"><value>Активних запитів на авторизацію немає</value></data>
+  <data name="RequestNoLongerAvailable" xml:space="preserve"><value>Запит уже оброблено або він більше не актуальний</value></data>
   <data name="Project" xml:space="preserve"><value>Проєкт</value></data>
   <data name="RequestedAt" xml:space="preserve"><value>Створено</value></data>
   <data name="ExpiresAt" xml:space="preserve"><value>Дійсний до</value></data>
@@ -14,6 +15,7 @@
   <data name="Cancel" xml:space="preserve"><value>Скасувати</value></data>
   <data name="TotpCode" xml:space="preserve"><value>Код із застосунку-автентифікатора</value></data>
   <data name="TotpCodeDescription" xml:space="preserve"><value>Підтвердьте дію кодом із застосунку-автентифікатора</value></data>
+  <data name="TotpCodeInvalid" xml:space="preserve"><value>Вкажіть чинний шестизначний код із застосунку</value></data>
   <data name="ApproveTitle" xml:space="preserve"><value>Підтвердити авторизацію?</value></data>
   <data name="ApproveDescription" xml:space="preserve"><value>Проєкт отримає підтвердження та зможе створити Вашу сесію</value></data>
   <data name="RejectTitle" xml:space="preserve"><value>Відхилити запит?</value></data>

@@ -9,6 +9,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
+using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
 using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
@@ -147,7 +148,9 @@ public sealed class IndexModel(
 		return exception switch
 		{
 			AuthFlowNotFoundException or AuthFlowExpiredException => localizer["NoRequests"].Value,
-			_ => exception.GetType().Name
+			AuthFlowInvalidTransitionException => localizer["RequestNoLongerAvailable"].Value,
+			TotpCodeInvalidException => localizer["TotpCodeInvalid"].Value,
+			_ => throw exception
 		};
 	}
 }
