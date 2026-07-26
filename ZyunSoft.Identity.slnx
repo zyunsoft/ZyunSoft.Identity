@@ -1,0 +1,68 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/src/">
+    <Project Path="src/ZyunSoft.Identity.ApiClient/ZyunSoft.Identity.ApiClient.csproj" />
+    <Project Path="src/ZyunSoft.Identity.Migrator/ZyunSoft.Identity.Migrator.csproj" />
+    <Project Path="src/ZyunSoft.Identity.Service.Features.AuthFlow/ZyunSoft.Identity.Service.Features.AuthFlow.csproj">
+      <BuildType Solution="*|x64" Project="?" />
+      <BuildType Solution="*|x86" Project="?" />
+      <Platform Solution="*|x64" Project="?" />
+      <Platform Solution="*|x86" Project="?" />
+      <Build Solution="*|x64" Project="false" />
+      <Build Solution="*|x86" Project="false" />
+    </Project>
+    <Project Path="src/ZyunSoft.Identity.Service.Features.Project/ZyunSoft.Identity.Service.Features.Project.csproj">
+      <BuildType Solution="*|x64" Project="?" />
+      <BuildType Solution="*|x86" Project="?" />
+      <Platform Solution="*|x64" Project="?" />
+      <Platform Solution="*|x86" Project="?" />
+      <Build Solution="*|x64" Project="false" />
+      <Build Solution="*|x86" Project="false" />
+    </Project>
+    <Project Path="src/ZyunSoft.Identity.Service.Features.Session/ZyunSoft.Identity.Service.Features.Session.csproj">
+      <BuildType Solution="*|x64" Project="?" />
+      <BuildType Solution="*|x86" Project="?" />
+      <Platform Solution="*|x64" Project="?" />
+      <Platform Solution="*|x86" Project="?" />
+      <Build Solution="*|x64" Project="false" />
+      <Build Solution="*|x86" Project="false" />
+    </Project>
+    <Project Path="src/ZyunSoft.Identity.Service.Features.User/ZyunSoft.Identity.Service.Features.User.csproj">
+      <BuildType Solution="*|x64" Project="?" />
+      <BuildType Solution="*|x86" Project="?" />
+      <Platform Solution="*|x64" Project="?" />
+      <Platform Solution="*|x86" Project="?" />
+      <Build Solution="*|x64" Project="false" />
+      <Build Solution="*|x86" Project="false" />
+    </Project>
+    <Project Path="src/ZyunSoft.Identity.Service.Platform/ZyunSoft.Identity.Service.Platform.csproj">
+      <BuildType Solution="*|x64" Project="?" />
+      <BuildType Solution="*|x86" Project="?" />
+      <Platform Solution="*|x64" Project="?" />
+      <Platform Solution="*|x86" Project="?" />
+      <Build Solution="*|x64" Project="false" />
+      <Build Solution="*|x86" Project="false" />
+    </Project>
+    <Project Path="src/ZyunSoft.Identity.Service.SharedKernel/ZyunSoft.Identity.Service.SharedKernel.csproj">
+      <BuildType Solution="*|x64" Project="?" />
+      <BuildType Solution="*|x86" Project="?" />
+      <Platform Solution="*|x64" Project="?" />
+      <Platform Solution="*|x86" Project="?" />
+      <Build Solution="*|x64" Project="false" />
+      <Build Solution="*|x86" Project="false" />
+    </Project>
+    <Project Path="src/ZyunSoft.Identity.Service.Workflows/ZyunSoft.Identity.Service.Workflows.csproj">
+      <BuildType Solution="*|x64" Project="?" />
+      <BuildType Solution="*|x86" Project="?" />
+      <Platform Solution="*|x64" Project="?" />
+      <Platform Solution="*|x86" Project="?" />
+      <Build Solution="*|x64" Project="false" />
+      <Build Solution="*|x86" Project="false" />
+    </Project>
+    <Project Path="src/ZyunSoft.Identity.Service/ZyunSoft.Identity.Service.csproj" />
+  </Folder>
+</Solution>
