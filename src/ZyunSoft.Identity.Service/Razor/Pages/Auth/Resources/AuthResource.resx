@@ -44,32 +44,8 @@
   <data name="ProjectAuthenticationCompletedTitle" xml:space="preserve"><value>Авторизацію успішно завершено</value></data>
   <data name="ProjectAuthenticationCompletedDescription" xml:space="preserve"><value>Ви можете повернутися до проєкта та продовжити роботу</value></data>
   <data name="RetryBrokerCompletion" xml:space="preserve"><value>Надіслати через RabbitMQ ще раз</value></data>
-  <data name="ProjectAuthenticationTestReady" xml:space="preserve"><value>Авторизацію підтверджено й надіслано проєкту. Тепер можна отримати тестову сесію</value></data>
-  <data name="GetProjectAuthenticationTestSession" xml:space="preserve"><value>Отримати тестову сесію</value></data>
-  <data name="ProjectAuthenticationTestSession" xml:space="preserve"><value>Тестова сесія проєкта</value></data>
-  <data name="ProjectAuthenticationTestSessionDescription" xml:space="preserve"><value>Збережіть секрет зараз. Він відповідає значенню, яке повертає CreateSessionFromConfirmedAuthFlowAsync</value></data>
-  <data name="ProjectAuthenticationTestSessionId" xml:space="preserve"><value>Ідентифікатор сесії</value></data>
-  <data name="ProjectAuthenticationTestSessionSecret" xml:space="preserve"><value>Секрет сесії</value></data>
-  <data name="ProjectAuthenticationTestTwoFactorTitle" xml:space="preserve"><value>Перевірка двоетапної автентифікації</value></data>
-  <data name="ProjectAuthenticationTestTwoFactorDescription" xml:space="preserve"><value>Виконайте реальні API-запити з отриманою сесією та секретом цього проєкта</value></data>
-  <data name="ProjectAuthenticationTestProjectSecretPlaceholder" xml:space="preserve"><value>Вкажіть секрет проєкта</value></data>
-  <data name="ProjectAuthenticationTestProjectSecretRequired" xml:space="preserve"><value>Вкажіть секрет проєкта для перевірки</value></data>
-  <data name="ProjectAuthenticationTestCheckTwoFactor" xml:space="preserve"><value>Перевірити двоетапну автентифікацію</value></data>
-  <data name="ProjectAuthenticationTestVerifyTwoFactor" xml:space="preserve"><value>Перевірити код</value></data>
-  <data name="ProjectAuthenticationTestChecking" xml:space="preserve"><value>Перевіряємо</value></data>
-  <data name="ProjectAuthenticationTestTotpEnabled" xml:space="preserve"><value>Для цієї сесії увімкнено двоетапну автентифікацію</value></data>
-  <data name="ProjectAuthenticationTestTotpDisabled" xml:space="preserve"><value>Для цієї сесії двоетапну автентифікацію не ввімкнено</value></data>
-  <data name="ProjectAuthenticationTestTotpVerified" xml:space="preserve"><value>Код успішно підтверджено</value></data>
-  <data name="ProjectAuthenticationTestRequestFailed" xml:space="preserve"><value>Не вдалося виконати запит. Перевірте секрет проєкта та дані сесії</value></data>
-  <data name="ProjectAuthenticationTestFindUserTitle" xml:space="preserve"><value>Пошук користувача за способом входу</value></data>
-  <data name="ProjectAuthenticationTestFindUserDescription" xml:space="preserve"><value>Користувач буде знайдений лише за наявності активної сесії у цьому проєкті</value></data>
-  <data name="ProjectAuthenticationTestProviderId" xml:space="preserve"><value>Ідентифікатор у сервісі</value></data>
-  <data name="ProjectAuthenticationTestProviderIdPlaceholder" xml:space="preserve"><value>Вкажіть ідентифікатор користувача</value></data>
-  <data name="ProjectAuthenticationTestProviderIdRequired" xml:space="preserve"><value>Вкажіть ідентифікатор користувача у вибраному сервісі</value></data>
-  <data name="ProjectAuthenticationTestFindUser" xml:space="preserve"><value>Знайти користувача</value></data>
-  <data name="ProjectAuthenticationTestUserFound" xml:space="preserve"><value>Користувача знайдено</value></data>
-  <data name="ProjectAuthenticationTestUserNotFound" xml:space="preserve"><value>Користувача не знайдено або він не має активної сесії у цьому проєкті</value></data>
-  <data name="ProjectAuthenticationTestUserExternalId" xml:space="preserve"><value>Зовнішній ідентифікатор користувача</value></data>
+  <data name="ProjectAuthenticationTestReady" xml:space="preserve"><value>Авторизацію підтверджено. Поверніться до перевірки API, щоб отримати сесію</value></data>
+  <data name="GetProjectAuthenticationTestSession" xml:space="preserve"><value>Повернутися до перевірки API</value></data>
   <data name="UnsupportedStepTitle" xml:space="preserve"><value>Авторизація</value></data>
   <data name="UnsupportedStepDescription" xml:space="preserve"><value>Для поточного кроку ще немає інтерфейсу.</value></data>
   <data name="CompletingAuthentication" xml:space="preserve"><value>Завершуємо авторизацію</value></data>

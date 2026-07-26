@@ -2,7 +2,6 @@ using ZyunSoft.Identity.Service.Razor.Services.AuthFlow.Extensions;
 using ZyunSoft.Identity.Service.Razor.Services.ClientIpAddress.Extensions;
 using ZyunSoft.Identity.Service.Razor.Services.ExternalAuthentication.Extensions;
 using ZyunSoft.Identity.Service.Razor.Services.ProjectApiTest.Extensions;
-using ZyunSoft.Identity.Service.Razor.Services.ProjectAuthenticationTest.Extensions;
 
 namespace ZyunSoft.Identity.Service.Razor.Services.Extensions;
 
@@ -27,7 +26,6 @@ internal static class ServiceCollectionExtensions
 		_ = services.AddAuthFlowBrowserContextDependencies();
 		_ = services.AddClientIpAddressDependencies();
 		_ = services.AddExternalAuthenticationDependencies(configuration);
-		_ = services.AddProjectAuthenticationTestContextDependencies();
 		_ = services.AddProjectApiTestDependencies();
 
 		return services;

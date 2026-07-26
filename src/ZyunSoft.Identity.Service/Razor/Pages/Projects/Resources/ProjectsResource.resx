@@ -425,34 +425,6 @@
     <value>Вкажіть секрет проєкта та credentials сесії для перевірки API-методів</value>
     <comment/>
   </data>
-  <data name="ApiTestCredentialsSave" xml:space="preserve">
-    <value>Готово</value>
-    <comment/>
-  </data>
-  <data name="ApiTestSaveSessionCredentials" xml:space="preserve">
-    <value>Завантажити дані сесії</value>
-    <comment/>
-  </data>
-  <data name="ApiTestUseTestSession" xml:space="preserve">
-    <value>Використати тестову сесію</value>
-    <comment/>
-  </data>
-  <data name="ApiTestUseManualSession" xml:space="preserve">
-    <value>Ввести сесію вручну</value>
-    <comment/>
-  </data>
-  <data name="ApiTestSessionTitle" xml:space="preserve">
-    <value>Перевірити сесію</value>
-    <comment/>
-  </data>
-  <data name="ApiTestSessionReceived" xml:space="preserve">
-    <value>Тестову сесію отримано</value>
-    <comment/>
-  </data>
-  <data name="ApiTestSessionReceivedDescription" xml:space="preserve">
-    <value>Збережіть ці дані. Вони потрібні для перевірки API-методів сесії</value>
-    <comment/>
-  </data>
   <data name="ApiTestClearSession" xml:space="preserve">
     <value>Завершити тестову сесію</value>
     <comment/>
@@ -645,6 +617,14 @@
     <value>Дані авторизованої сесії</value>
     <comment/>
   </data>
+  <data name="ApiTestLoadSession" xml:space="preserve">
+    <value>Підтягнути сесію</value>
+    <comment/>
+  </data>
+  <data name="ApiTestSessionLoaded" xml:space="preserve">
+    <value>Сесію підключено: {0}</value>
+    <comment/>
+  </data>
   <data name="ApiTestSessionOwnerLabel" xml:space="preserve">
     <value>Користувач</value>
     <comment/>
@@ -785,6 +765,14 @@
     <value>Запит користувачу</value>
     <comment/>
   </data>
+  <data name="ApiTestAuthenticationRequestTab" xml:space="preserve">
+    <value>Звичайний</value>
+    <comment/>
+  </data>
+  <data name="ApiTestUserRequestTab" xml:space="preserve">
+    <value>Користувачу</value>
+    <comment/>
+  </data>
   <data name="ApiTestUserRequestByExternalIdDescription" xml:space="preserve">
     <value>Cтворіть запит авторизації за UUID користувача в Identity</value>
     <comment/>
@@ -827,10 +815,6 @@
   </data>
   <data name="ApiTestPendingAuthFlowTitle" xml:space="preserve">
     <value>Отримати сесію за auth flow</value>
-    <comment />
-  </data>
-  <data name="ApiTestSaveProjectCredentials" xml:space="preserve">
-    <value>Зберегти секрет проєкта</value>
     <comment />
   </data>
   <data name="ApiTestNicknameRequired" xml:space="preserve">

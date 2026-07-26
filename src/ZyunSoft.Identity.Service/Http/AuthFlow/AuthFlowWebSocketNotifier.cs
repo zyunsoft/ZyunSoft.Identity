@@ -25,7 +25,7 @@ public sealed class AuthFlowWebSocketNotifier(RedisPubSub redisPubSub) : IHosted
 	/// <inheritdoc />
 	public Task StopAsync(CancellationToken cancellationToken)
 	{
-		return redisPubSub.UnsubscribeAsync(RedisChannel, cancellationToken);
+		return redisPubSub.UnsubscribeAsync(RedisChannel);
 	}
 
 	/// <summary>

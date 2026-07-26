@@ -14,9 +14,9 @@
 
 @if (Model.IsProjectAuthenticationTest)
 {
-	<form method="post" asp-page-handler="ConfirmProjectAuthenticationTest" asp-route-flowId="@Model.FlowId">
-		<button class="ui-button ui-button--primary" type="submit">@Localizer["GetProjectAuthenticationTestSession"]</button>
-	</form>
+	<a class="ui-button ui-button--primary" asp-page="/Projects/Api/Index" asp-route-id="@Model.ProjectId" asp-route-authFlowId="@Model.FlowId">
+		@Localizer["GetProjectAuthenticationTestSession"]
+	</a>
 }
 else if (Model.IsProjectAuthenticationBrokerCompletionEnabled)
 {

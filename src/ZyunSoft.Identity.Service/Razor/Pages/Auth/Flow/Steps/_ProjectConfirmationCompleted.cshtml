@@ -6,18 +6,3 @@
 	<h1 class="ui-hero-title">@Localizer["ProjectAuthenticationCompletedTitle"]</h1>
 	<p class="ui-context-text">@Localizer["ProjectAuthenticationCompletedDescription"]</p>
 </div>
-@if (Model.TestSessionId is not null && Model.TestSessionSecret is not null)
-{
-	<div class="ui-note ui-stack ui-stack--compact">
-		<p class="ui-label">@Localizer["ProjectAuthenticationTestSession"]</p>
-		<p class="ui-context-text">@Localizer["ProjectAuthenticationTestSessionDescription"]</p>
-		<div>
-			<p class="ui-label">@Localizer["ProjectAuthenticationTestSessionId"]</p>
-			<code class="ui-value break-all">@Model.TestSessionId</code>
-		</div>
-		<div>
-			<p class="ui-label">@Localizer["ProjectAuthenticationTestSessionSecret"]</p>
-			<code class="ui-secret break-all">@Model.TestSessionSecret</code>
-		</div>
-	</div>
-}

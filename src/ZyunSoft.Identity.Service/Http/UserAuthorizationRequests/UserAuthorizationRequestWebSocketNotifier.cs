@@ -24,7 +24,7 @@ public sealed class UserAuthorizationRequestWebSocketNotifier(RedisPubSub redisP
 	/// <inheritdoc />
 	public Task StopAsync(CancellationToken cancellationToken)
 	{
-		return redisPubSub.UnsubscribeAsync(RedisChannel, cancellationToken);
+		return redisPubSub.UnsubscribeAsync(RedisChannel);
 	}
 
 	/// <summary>Тримає WebSocket-з'єднання відкритим для конкретного користувача.</summary>

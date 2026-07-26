@@ -23,7 +23,7 @@ public sealed class SessionWebSocketNotifier(RedisPubSub redisPubSub) : IHostedS
 	/// <inheritdoc />
 	public Task StopAsync(CancellationToken cancellationToken)
 	{
-		return redisPubSub.UnsubscribeAsync(RedisChannel, cancellationToken);
+		return redisPubSub.UnsubscribeAsync(RedisChannel);
 	}
 
 	/// <summary>Реєструє WebSocket-з'єднання поточної браузерної сесії.</summary>

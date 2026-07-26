@@ -13,6 +13,10 @@ public sealed class RedisPubSub(
 		LogLevel.Warning,
 		new EventId(1, nameof(PublishFailed)),
 		"Не вдалося опублікувати realtime-подію в Redis-канал {Channel}.");
+	private static readonly Action<ILogger, string, Exception?> UnsubscribeFailed = LoggerMessage.Define<string>(
+		LogLevel.Debug,
+		new EventId(2, nameof(UnsubscribeFailed)),
+		"Не вдалося відписатися від Redis-каналу {Channel} під час зупинки.");
 	private readonly ISubscriber subscriber = connectionMultiplexer.GetSubscriber();
 
 	/// <summary>Публікує повідомлення в канал.</summary>
@@ -44,10 +48,16 @@ public sealed class RedisPubSub(
 	}
 
 	/// <summary>Прибирає всі підписки цього з'єднання на канал.</summary>
-	public async Task UnsubscribeAsync(string channel, CancellationToken cancellationToken = default)
+	public async Task UnsubscribeAsync(string channel)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(channel);
-		cancellationToken.ThrowIfCancellationRequested();
-		await subscriber.UnsubscribeAsync(RedisChannel.Literal(channel));
+		try
+		{
+			await subscriber.UnsubscribeAsync(RedisChannel.Literal(channel));
+		}
+		catch (RedisException exception)
+		{
+			UnsubscribeFailed(logger, channel, exception);
+		}
 	}
 }

@@ -1,5 +1,3 @@
-using System.Globalization;
-
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,10 +6,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 
-using ZyunSoft.Identity.ApiClient;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
-using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
-using ZyunSoft.Identity.ApiClient.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
@@ -33,8 +28,6 @@ using ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
 using ZyunSoft.Identity.Service.Razor.Pages.Auth.Resources;
 using ZyunSoft.Identity.Service.Razor.Services.AuthFlow;
 using ZyunSoft.Identity.Service.Razor.Services.ExternalAuthentication;
-using ZyunSoft.Identity.Service.Razor.Services.ProjectApiTest;
-using ZyunSoft.Identity.Service.Razor.Services.ProjectAuthenticationTest;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
@@ -70,8 +63,6 @@ public sealed class IndexModel(
 	GetAddProviderStatusWorkflow getAddProviderStatusWorkflow,
 	UserTotpAuthentication userTotpAuthentication,
 	TelegramBotOptions telegramBotOptions,
-	ProjectAuthenticationTestContext projectAuthenticationTestContext,
-	ProjectApiTestClientFactory projectApiTestClientFactory,
 	IAuthenticationService authenticationService,
 	TurnstileVerificationService turnstileVerificationService,
 	IStringLocalizer<AuthResource> localizer) : PageModel
@@ -116,14 +107,11 @@ public sealed class IndexModel(
 	/// <summary>Чи створено flow через перевірку інтеграції власного проєкта.</summary>
 	public bool IsProjectAuthenticationTest { get; private set; }
 
+	/// <summary>Внутрішній ідентифікатор проєкта поточного flow.</summary>
+	public long ProjectId { get; private set; }
+
 	/// <summary>Чи налаштовано доставку результату авторизації до цільового проєкта.</summary>
 	public bool IsProjectAuthenticationBrokerCompletionEnabled { get; private set; }
-
-	/// <summary>Ідентифікатор сесії, створеної під час перевірки інтеграції.</summary>
-	public string? TestSessionId => TempData["project-authentication-test-session-id"] as string;
-
-	/// <summary>Одноразовий секрет сесії, створеної під час перевірки інтеграції.</summary>
-	public string? TestSessionSecret => TempData["project-authentication-test-session-secret"] as string;
 
 	/// <summary>
 	/// Нікнейм для переходу до реєстрації.
@@ -388,7 +376,7 @@ public sealed class IndexModel(
 				return new StatusCodeResult(StatusCodes.Status409Conflict);
 			}
 
-			if (projectAuthenticationTestContext.HasAccess(flow))
+			if (flow.IsIntegrationTest)
 			{
 				authFlowBrowserContext.Clear();
 				Response.Headers["X-Zyun-Identity-Auth-Completion-Url"] = GetProjectAuthenticationTestUri(flow).AbsoluteUri;
@@ -440,64 +428,6 @@ public sealed class IndexModel(
 		catch (AuthFlowExpiredException)
 		{
 			return StatusCode(StatusCodes.Status410Gone);
-		}
-	}
-
-	/// <summary>Отримує сесію так само, як це робить API-клієнт цільового проєкта.</summary>
-	/// <param name="flowId">Ідентифікатор auth flow.</param>
-	/// <param name="cancellationToken">Токен скасування.</param>
-	/// <returns>Сторінка з одноразовими credentials сесії.</returns>
-	public async Task<IActionResult> OnPostConfirmProjectAuthenticationTestAsync(Guid flowId, CancellationToken cancellationToken)
-	{
-		AuthFlowId authFlowId = new(flowId);
-		try
-		{
-			AuthFlow flow = await GetActiveFlowAsync(authFlowId, cancellationToken);
-			if (!projectAuthenticationTestContext.HasAccess(flow)
-				|| flow.Step is not ProjectConfirmationPendingStep)
-			{
-				return NotFound();
-			}
-
-			if (!projectAuthenticationTestContext.TryGetProjectSecret(flow.ProjectId, out var projectSecret))
-			{
-				return BadRequest();
-			}
-
-			Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
-			IdentityClient client = projectApiTestClientFactory.Create(project.Data.ExternalId.Value, projectSecret);
-			SessionCredentialsDto result = await client.CreateSessionFromConfirmedAuthFlowAsync(flow.Id.Value, cancellationToken);
-			projectAuthenticationTestContext.SetCredentials(flow.ProjectId, result.Id, projectSecret, result.Secret);
-			TempData["project-authentication-test-project-id"] = flow.ProjectId.Value.ToString(CultureInfo.InvariantCulture);
-			TempData["project-authentication-test-session-id"] = result.Id.ToString("D");
-			TempData["project-authentication-test-session-secret"] = result.Secret;
-			TempData["project-authentication-test-project-secret"] = projectSecret;
-			projectAuthenticationTestContext.Clear();
-			return RedirectToPage("/Projects/Api/Index", new { id = flow.ProjectId.Value, sessionSource = "test" });
-		}
-		catch (AuthFlowNotFoundException)
-		{
-			return NotFound();
-		}
-		catch (AuthFlowExpiredException)
-		{
-			return DisplayExpired(authFlowId);
-		}
-		catch (AuthFlowInvalidTransitionException)
-		{
-			return BadRequest();
-		}
-		catch (AuthFlowUnavailableException)
-		{
-			return NotFound();
-		}
-		catch (AuthFlowSessionCreationUnavailableException)
-		{
-			return StatusCode(StatusCodes.Status409Conflict);
-		}
-		catch (ProjectAuthenticationFailedException)
-		{
-			return Unauthorized();
 		}
 	}
 
@@ -638,7 +568,7 @@ public sealed class IndexModel(
 			}
 			flow = await ContinueAuthenticatedFlowAsync(flow, cancellationToken);
 
-			if (!projectAuthenticationTestContext.HasAccess(flow)
+			if (!flow.IsIntegrationTest
 				&& flow.Step is ProjectConfirmationPendingStep
 				&& await GetProjectCompletionUriAsync(flow, cancellationToken) is { } completionUri)
 			{
@@ -652,7 +582,8 @@ public sealed class IndexModel(
 			FlowId = flow.Id.Value;
 			Step = flow.Step;
 			IsServiceProjectFlow = await IsIdentityProjectFlowAsync(flow, cancellationToken);
-			IsProjectAuthenticationTest = projectAuthenticationTestContext.HasAccess(flow);
+			IsProjectAuthenticationTest = flow.IsIntegrationTest;
+			ProjectId = flow.ProjectId.Value;
 			Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
 			IsProjectAuthenticationBrokerCompletionEnabled = project.Data.AuthCompletion.Type == ProjectAuthCompletionType.MessageBroker;
 			TelegramQrCodeValue = flow.Step is AuthenticationStep
@@ -701,10 +632,10 @@ public sealed class IndexModel(
 
 	private async Task<IActionResult> CompleteProjectAuthenticationAsync(AuthFlow flow, CancellationToken cancellationToken)
 	{
-		if (projectAuthenticationTestContext.HasAccess(flow))
+		if (flow.IsIntegrationTest)
 		{
 			authFlowBrowserContext.Clear();
-			return RedirectToPage("/Projects/Api/Index", new { id = flow.ProjectId.Value });
+			return RedirectToPage("/Projects/Api/Index", new { id = flow.ProjectId.Value, authFlowId = flow.Id.Value });
 		}
 
 		if (await GetProjectCompletionUriAsync(flow, cancellationToken) is not { } completionUri)
@@ -721,7 +652,7 @@ public sealed class IndexModel(
 
 	private Uri GetProjectAuthenticationTestUri(AuthFlow flow)
 	{
-		var path = Url.Page("/Projects/Api/Index", values: new { id = flow.ProjectId.Value })
+		var path = Url.Page("/Projects/Api/Index", values: new { id = flow.ProjectId.Value, authFlowId = flow.Id.Value })
 			?? throw new InvalidOperationException("Project API test page URL cannot be generated.");
 		return new Uri($"{Request.Scheme}://{Request.Host}{Request.PathBase}{path}");
 	}
