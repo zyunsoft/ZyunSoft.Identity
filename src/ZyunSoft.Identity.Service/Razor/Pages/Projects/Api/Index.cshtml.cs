@@ -153,7 +153,7 @@ public sealed class IndexModel(
 			}
 
 			Project project = Project ?? throw new InvalidOperationException("Проєкт не завантажено.");
-			RestoreTestSessionCredentials(project);
+			RestoreStoredCredentials(project);
 
 			if (string.IsNullOrWhiteSpace(ProjectSecret))
 			{
@@ -253,7 +253,7 @@ public sealed class IndexModel(
 			}
 
 			Project project = Project ?? throw new InvalidOperationException("Проєкт не завантажено.");
-			RestoreTestSessionCredentials(project);
+			RestoreStoredCredentials(project);
 
 			if (string.IsNullOrWhiteSpace(ProjectSecret))
 			{
@@ -506,7 +506,8 @@ public sealed class IndexModel(
 			Project = null;
 		}
 
-		if (Project is not null
+		if (HttpMethods.IsGet(Request.Method)
+			&& Project is not null
 			&& projectAuthenticationTestContext.TryGetCredentials(Project.Id, out TestSessionCredentials? credentials)
 			&& credentials is not null)
 		{
@@ -523,7 +524,8 @@ public sealed class IndexModel(
 			SessionSecret = credentials.SessionSecret;
 		}
 
-		else if (Project is not null
+		else if (HttpMethods.IsGet(Request.Method)
+			&& Project is not null
 			&& (TempData["project-authentication-test-project-id"] as string) == Project.Id.Value.ToString(CultureInfo.InvariantCulture)
 			&& TempData["project-authentication-test-session-id"] is string sessionId
 			&& TempData["project-authentication-test-session-secret"] is string sessionSecret
@@ -542,7 +544,8 @@ public sealed class IndexModel(
 			AuthFlowId ??= pendingAuthFlowId.ToString("D");
 		}
 
-		if (Project is not null
+		if (HttpMethods.IsGet(Request.Method)
+			&& Project is not null
 			&& string.IsNullOrWhiteSpace(ProjectSecret)
 			&& projectAuthenticationTestContext.TryGetProjectSecret(Project.Id, out var savedProjectSecret))
 		{
@@ -557,7 +560,7 @@ public sealed class IndexModel(
 		return Project is not null;
 	}
 
-	private void RestoreTestSessionCredentials(Project project)
+	private void RestoreStoredCredentials(Project project)
 	{
 		if (!projectAuthenticationTestContext.TryGetCredentials(
 				project.Id,
@@ -568,10 +571,20 @@ public sealed class IndexModel(
 		}
 
 		HasTestSession = true;
-		SessionSource = TestSessionSource;
-		ProjectSecret = credentials.ProjectSecret;
-		SessionId = credentials.SessionId;
-		SessionSecret = credentials.SessionSecret;
+		if (string.IsNullOrWhiteSpace(ProjectSecret))
+		{
+			ProjectSecret = credentials.ProjectSecret;
+		}
+
+		if (string.IsNullOrWhiteSpace(SessionId))
+		{
+			SessionId = credentials.SessionId;
+		}
+
+		if (string.IsNullOrWhiteSpace(SessionSecret))
+		{
+			SessionSecret = credentials.SessionSecret;
+		}
 	}
 
 	private async Task RefreshSessionStateAsync(Project project, CancellationToken cancellationToken)
