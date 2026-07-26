@@ -31,7 +31,9 @@ public sealed class ProcessProjectAuthenticationDeliveryWorkflow(
 		try
 		{
 			AuthFlowAggregate? flow = await authFlowRepository.FindByIdAsync(delivery.FlowId, cancellationToken);
-			if (flow is null || flow.Step is not ProjectConfirmationPendingStep)
+			if (flow is null
+				|| flow.IsIntegrationTest
+				|| flow.Step is not ProjectConfirmationPendingStep)
 			{
 				await authFlowDeliveryRepository.DeleteAsync(delivery.FlowId, cancellationToken);
 				return ProjectAuthenticationDeliveryProcessingResult.Completed;

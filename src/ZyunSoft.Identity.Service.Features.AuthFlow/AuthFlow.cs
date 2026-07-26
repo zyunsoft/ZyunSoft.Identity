@@ -17,6 +17,7 @@ public sealed class AuthFlow
 {
 	private const int InitialLifetimeMinutes = 15;
 	private const int MaximumLifetimeMinutes = 30;
+	private const string IntegrationTestStatePrefix = "zyun-integration-test:";
 
 	private AuthFlow(
 		AuthFlowId id,
@@ -67,6 +68,9 @@ public sealed class AuthFlow
 	/// <summary>Непрозорий стан цільового проєкта для callback.</summary>
 	public string State { get; }
 
+	/// <summary>Чи створено flow службовою сторінкою перевірки інтеграції.</summary>
+	public bool IsIntegrationTest => State.StartsWith(IntegrationTestStatePrefix, StringComparison.Ordinal);
+
 	/// <summary>Секрет flow.</summary>
 	public AuthFlowSecret Secret { get; }
 
@@ -108,6 +112,12 @@ public sealed class AuthFlow
 			state,
 			new AuthenticationStep(),
 			actualCreatedAt);
+	}
+
+	/// <summary>Створює непрозорий state для службової перевірки інтеграції.</summary>
+	public static string CreateIntegrationTestState()
+	{
+		return $"{IntegrationTestStatePrefix}{Guid.NewGuid():N}";
 	}
 
 	/// <summary>Створює flow реєстрації.</summary>

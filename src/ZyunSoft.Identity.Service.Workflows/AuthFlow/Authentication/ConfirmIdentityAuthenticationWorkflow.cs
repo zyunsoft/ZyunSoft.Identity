@@ -90,7 +90,8 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 				flow.StartProjectConfirmation();
 				await authFlowRepository.SaveAsync(flow, transactionCancellationToken);
 				Project targetProject = await projectRepository.GetByIdAsync(flow.ProjectId, transactionCancellationToken);
-				if (targetProject.Data.AuthCompletion.Type == ProjectAuthCompletionType.MessageBroker)
+				if (!flow.IsIntegrationTest
+					&& targetProject.Data.AuthCompletion.Type == ProjectAuthCompletionType.MessageBroker)
 				{
 					AuthFlowDelivery delivery = new(
 						Guid.NewGuid(),

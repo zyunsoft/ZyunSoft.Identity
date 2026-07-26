@@ -15,6 +15,7 @@ using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.User;
 using ZyunSoft.Identity.ApiClient.Exceptions;
+using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Project.Exceptions;
 using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
@@ -40,6 +41,36 @@ public sealed class IndexModel(
 	CurrentLanguageContext currentLanguageContext,
 	IStringLocalizer<ProjectsResource> localizer) : PageModel
 {
+	/// <summary>Дія збереження credentials проєкта.</summary>
+	public const string SaveProjectAction = "save-project";
+
+	/// <summary>Дія збереження credentials сесії.</summary>
+	public const string SaveSessionAction = "save-session";
+
+	/// <summary>Дія перевірки коду двоетапної автентифікації.</summary>
+	public const string VerifyTwoFactorAction = "verify-two-factor";
+
+	/// <summary>Дія завершення сесії.</summary>
+	public const string LogoutAction = "logout";
+
+	/// <summary>Дія пошуку користувача за способом входу.</summary>
+	public const string FindUserByProviderAction = "user-by-provider";
+
+	/// <summary>Дія пошуку користувача за нікнеймом.</summary>
+	public const string FindUserByNicknameAction = "user-by-nickname";
+
+	/// <summary>Дія пошуку користувача за зовнішнім ідентифікатором.</summary>
+	public const string FindUserByExternalIdAction = "user-by-id";
+
+	/// <summary>Дія перевірки існування користувачів.</summary>
+	public const string CheckUserExistenceAction = "user-existence";
+
+	/// <summary>Дія перевірки існування сесій.</summary>
+	public const string CheckSessionExistenceAction = "session-existence";
+
+	/// <summary>Дія створення запиту авторизації для користувача.</summary>
+	public const string CreateUserRequestByExternalIdAction = "user-request-by-id";
+
 	/// <summary>Внутрішній ідентифікатор проєкта з маршруту.</summary>
 	[BindProperty(SupportsGet = true)]
 	public long Id { get; set; }
@@ -164,8 +195,9 @@ public sealed class IndexModel(
 			IdentityClient client = projectApiTestClientFactory.Create(project.Data.ExternalId.Value, ProjectSecret);
 			AuthFlowStartDto flow = await client.StartAuthFlowAsync(
 				clientIpAddressService.GetCurrentIpAddress().ToString(),
+				AuthFlow.CreateIntegrationTestState(),
 				cancellationToken);
-			RegisterProjectAuthenticationTestFlow(project, flow);
+			RegisterProjectAuthenticationTestFlow(project, flow, saveForSessionCreation: true);
 			return Redirect(client.CreateAuthFlowUri(flow).AbsoluteUri);
 		}
 		catch (ProjectAuthenticationFailedException)
@@ -263,7 +295,7 @@ public sealed class IndexModel(
 
 			IdentityClient client = projectApiTestClientFactory.Create(project.Data.ExternalId.Value, ProjectSecret);
 			SessionCredentialsDto? session = CreateSessionCredentials(SessionId, SessionSecret);
-			if (action is "save-session" or "verify-two-factor" or "logout" && session is null)
+			if (action is SaveSessionAction or VerifyTwoFactorAction or LogoutAction && session is null)
 			{
 				SetApiTestResult(localizer["ApiTestSessionCredentialsRequired"], true);
 				return Page();
@@ -271,13 +303,13 @@ public sealed class IndexModel(
 
 			switch (action)
 			{
-				case "save-project":
+				case SaveProjectAction:
 					projectAuthenticationTestContext.SetProjectSecret(project.Id, ProjectSecret);
 					return RedirectToPage(new { id = Id, sessionSource = ManualSessionSource });
-				case "save-session":
+				case SaveSessionAction:
 					projectAuthenticationTestContext.SetCredentials(project.Id, session!.Id, ProjectSecret, SessionSecret!);
 					return RedirectToPage(new { id = Id, sessionSource = TestSessionSource });
-				case "verify-two-factor":
+				case VerifyTwoFactorAction:
 					if (string.IsNullOrWhiteSpace(TwoFactorCode))
 					{
 						SetApiTestResult(localizer["ApiTestTotpCodeRequired"], true);
@@ -290,7 +322,7 @@ public sealed class IndexModel(
 						response: new { SessionId = session!.Id, TwoFactorAuthenticationCodeVerified = true },
 						responseDtoName: "VerifySessionTwoFactorAuthenticationResponse");
 					break;
-				case "logout":
+				case LogoutAction:
 					await client.LogoutAsync(session!, cancellationToken);
 					if (projectAuthenticationTestContext.TryGetCredentials(project.Id, out TestSessionCredentials? testCredentials)
 						&& testCredentials?.SessionId == session!.Id.ToString("D"))
@@ -300,7 +332,7 @@ public sealed class IndexModel(
 					}
 
 					return RedirectToPage(new { id = Id, sessionSource = ManualSessionSource });
-				case "user-by-provider":
+				case FindUserByProviderAction:
 					if (string.IsNullOrWhiteSpace(ProviderId))
 					{
 						SetApiTestResult(localizer["ApiTestProviderIdRequired"], true);
@@ -314,7 +346,7 @@ public sealed class IndexModel(
 						response: providerUser is null ? null : CreateUserPreview(providerUser),
 						responseDtoName: nameof(UserDto));
 					break;
-				case "user-by-nickname":
+				case FindUserByNicknameAction:
 					if (string.IsNullOrWhiteSpace(Nickname))
 					{
 						SetApiTestResult(localizer["ApiTestUserNicknameRequired"], true);
@@ -333,7 +365,7 @@ public sealed class IndexModel(
 						response: userByNickname is null ? null : CreateUserPreview(userByNickname),
 						responseDtoName: nameof(UserDto));
 					break;
-				case "user-by-id":
+				case FindUserByExternalIdAction:
 					if (!Guid.TryParse(UserExternalId, out Guid userExternalId))
 					{
 						SetApiTestResult(localizer["ApiTestUserExternalIdInvalid"], true);
@@ -347,7 +379,7 @@ public sealed class IndexModel(
 						response: userByExternalId is null ? null : CreateUserPreview(userByExternalId),
 						responseDtoName: nameof(UserDto));
 					break;
-				case "user-existence":
+				case CheckUserExistenceAction:
 					if (string.IsNullOrWhiteSpace(UserExternalIds))
 					{
 						SetApiTestResult(localizer["ApiTestUserExternalIdsRequired"], true);
@@ -369,7 +401,7 @@ public sealed class IndexModel(
 						MissingExternalIds = externalIds.Except(existingExternalIds).Order()
 					}, responseDtoName: nameof(UserExistenceDto));
 					break;
-				case "session-existence":
+				case CheckSessionExistenceAction:
 					if (string.IsNullOrWhiteSpace(SessionIds))
 					{
 						SetApiTestResult(localizer["ApiTestSessionIdsRequired"], true);
@@ -391,7 +423,7 @@ public sealed class IndexModel(
 						MissingSessionIds = sessionIds.Except(existingSessionIds).Order()
 					}, responseDtoName: nameof(SessionExistenceDto));
 					break;
-				case "user-request-by-id":
+				case CreateUserRequestByExternalIdAction:
 					if (!Guid.TryParse(UserRequestExternalId, out Guid requestUserExternalId))
 					{
 						SetApiTestResult(localizer["ApiTestUserExternalIdInvalid"], true);
@@ -401,6 +433,7 @@ public sealed class IndexModel(
 					AuthFlowStartDto flowByExternalId = await client.StartUserAuthorizationRequestByExternalIdAsync(
 						requestUserExternalId,
 						clientIpAddressService.GetCurrentIpAddress().ToString(),
+						AuthFlow.CreateIntegrationTestState(),
 						cancellationToken);
 					RegisterProjectAuthenticationTestFlow(project, flowByExternalId, saveForSessionCreation: true);
 					SetApiTestResult(localizer["ApiTestUserRequestCreated", flowByExternalId.FlowId], response: CreateAuthFlowPreview(flowByExternalId), responseDtoName: nameof(AuthFlowStartDto));

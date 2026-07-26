@@ -28,6 +28,11 @@ public sealed class EnqueueProjectAuthenticationDeliveryWorkflow(
 			throw new AuthFlowInvalidTransitionException();
 		}
 
+		if (flow.IsIntegrationTest)
+		{
+			return;
+		}
+
 		Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
 		if (project.Data.AuthCompletion.Type != ProjectAuthCompletionType.MessageBroker)
 		{

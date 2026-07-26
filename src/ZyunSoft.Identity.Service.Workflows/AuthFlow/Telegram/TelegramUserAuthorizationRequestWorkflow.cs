@@ -78,7 +78,8 @@ public sealed class TelegramUserAuthorizationRequestWorkflow(
 			}
 
 			flow.StartProjectConfirmation();
-			if (project.Data.AuthCompletion.Type == ProjectAuthCompletionType.MessageBroker)
+			if (!flow.IsIntegrationTest
+				&& project.Data.AuthCompletion.Type == ProjectAuthCompletionType.MessageBroker)
 			{
 				await authFlowDeliveryRepository.EnqueueAsync(
 					new AuthFlowDelivery(

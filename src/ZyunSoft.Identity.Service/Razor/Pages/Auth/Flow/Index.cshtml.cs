@@ -388,6 +388,13 @@ public sealed class IndexModel(
 				return new StatusCodeResult(StatusCodes.Status409Conflict);
 			}
 
+			if (projectAuthenticationTestContext.HasAccess(flow))
+			{
+				authFlowBrowserContext.Clear();
+				Response.Headers["X-Zyun-Identity-Auth-Completion-Url"] = GetProjectAuthenticationTestUri(flow).AbsoluteUri;
+				return new StatusCodeResult(StatusCodes.Status204NoContent);
+			}
+
 			if (flow.ProjectId == identityProject.Id)
 			{
 				Uri? identityCompletionUri = await GetProjectCompletionUriAsync(flow, cancellationToken);
@@ -527,6 +534,11 @@ public sealed class IndexModel(
 		try
 		{
 			AuthFlow flow = await GetActiveFlowAsync(new AuthFlowId(flowId), cancellationToken);
+			if (flow.IsIntegrationTest)
+			{
+				return RedirectToPage("/Projects/Api/Index", new { id = flow.ProjectId.Value });
+			}
+
 			if (flow.Step is not ProjectConfirmationPendingStep)
 			{
 				return BadRequest();
@@ -626,7 +638,9 @@ public sealed class IndexModel(
 			}
 			flow = await ContinueAuthenticatedFlowAsync(flow, cancellationToken);
 
-			if (flow.Step is ProjectConfirmationPendingStep && await GetProjectCompletionUriAsync(flow, cancellationToken) is { } completionUri)
+			if (!projectAuthenticationTestContext.HasAccess(flow)
+				&& flow.Step is ProjectConfirmationPendingStep
+				&& await GetProjectCompletionUriAsync(flow, cancellationToken) is { } completionUri)
 			{
 				if (!await IsIdentityProjectFlowAsync(flow, cancellationToken))
 				{
@@ -687,6 +701,12 @@ public sealed class IndexModel(
 
 	private async Task<IActionResult> CompleteProjectAuthenticationAsync(AuthFlow flow, CancellationToken cancellationToken)
 	{
+		if (projectAuthenticationTestContext.HasAccess(flow))
+		{
+			authFlowBrowserContext.Clear();
+			return RedirectToPage("/Projects/Api/Index", new { id = flow.ProjectId.Value });
+		}
+
 		if (await GetProjectCompletionUriAsync(flow, cancellationToken) is not { } completionUri)
 		{
 			return RedirectToPage(new { flowId = flow.Id.Value });
@@ -697,6 +717,13 @@ public sealed class IndexModel(
 			authFlowBrowserContext.Clear();
 		}
 		return Redirect(completionUri.AbsoluteUri);
+	}
+
+	private Uri GetProjectAuthenticationTestUri(AuthFlow flow)
+	{
+		var path = Url.Page("/Projects/Api/Index", values: new { id = flow.ProjectId.Value })
+			?? throw new InvalidOperationException("Project API test page URL cannot be generated.");
+		return new Uri($"{Request.Scheme}://{Request.Host}{Request.PathBase}{path}");
 	}
 
 	private async Task<Uri?> GetProjectCompletionUriAsync(AuthFlow flow, CancellationToken cancellationToken)

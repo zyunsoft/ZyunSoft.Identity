@@ -93,7 +93,9 @@ public sealed class TelegramQrAuthenticationWorkflow(
 			await userTotpAuthentication.VerifyForAuthenticationAsync(user.Id, totpCode, transactionCancellationToken);
 			var isIdentityProject = project.Data.ExternalId == identityProjectExternalId;
 			flow.StartProjectConfirmation();
-			if (!isIdentityProject && project.Data.AuthCompletion.Type == ProjectAuthCompletionType.MessageBroker)
+			if (!flow.IsIntegrationTest
+				&& !isIdentityProject
+				&& project.Data.AuthCompletion.Type == ProjectAuthCompletionType.MessageBroker)
 			{
 				await authFlowDeliveryRepository.EnqueueAsync(
 					new AuthFlowDelivery(
