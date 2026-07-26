@@ -159,6 +159,12 @@ RUN --mount=type=cache,id=zyunsoft-identity-nuget,target=/root/.nuget/packages,s
 
 FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION} AS runtime
 
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
 ARG VERSION=dev
 ARG REVISION=unknown
 ARG SOURCE_URL=https://github.com/zyunsoft/ZyunSoft.Identity
