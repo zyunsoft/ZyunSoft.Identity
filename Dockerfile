@@ -80,7 +80,7 @@ FROM build-base AS restore
 
 WORKDIR /src
 
-COPY Directory.Build.props Directory.Packages.props ZyunSoft.Identity.sln ./
+COPY Directory.Build.props Directory.Packages.props ZyunSoft.Identity.slnx ./
 COPY package.json yarn.lock .yarnrc.yml ./
 
 COPY src/ZyunSoft.Identity.ApiClient/ZyunSoft.Identity.ApiClient.csproj \
@@ -114,7 +114,7 @@ COPY src/ZyunSoft.Identity.Service.Workflows/ZyunSoft.Identity.Service.Workflows
     src/ZyunSoft.Identity.Service.Workflows/
 
 RUN --mount=type=cache,id=zyunsoft-identity-nuget,target=/root/.nuget/packages,sharing=locked \
-    dotnet restore ZyunSoft.Identity.sln
+    dotnet restore ZyunSoft.Identity.slnx
 
 RUN --mount=type=cache,id=zyunsoft-identity-yarn,target=/root/.yarn/berry/cache,sharing=locked \
     yarn install --immutable
@@ -134,7 +134,7 @@ RUN --mount=type=cache,id=zyunsoft-identity-yarn,target=/root/.yarn/berry/cache,
     yarn build
 
 RUN --mount=type=cache,id=zyunsoft-identity-nuget,target=/root/.nuget/packages,sharing=locked \
-    dotnet restore ZyunSoft.Identity.sln
+    dotnet restore ZyunSoft.Identity.slnx
 
 RUN --mount=type=cache,id=zyunsoft-identity-nuget,target=/root/.nuget/packages,sharing=locked \
     dotnet publish src/ZyunSoft.Identity.Service/ZyunSoft.Identity.Service.csproj \
