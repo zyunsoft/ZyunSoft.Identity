@@ -23,6 +23,7 @@ public sealed class AuthFlow
 		ProjectId projectId,
 		UserId? targetUserId,
 		IpAddress ipAddress,
+		string state,
 		AuthFlowSecret secret,
 		DateTimeOffset createdAt,
 		DateTimeOffset expiresAt,
@@ -32,6 +33,7 @@ public sealed class AuthFlow
 		ArgumentNullException.ThrowIfNull(projectId);
 		ArgumentNullException.ThrowIfNull(ipAddress);
 		ArgumentNullException.ThrowIfNull(secret);
+		ArgumentException.ThrowIfNullOrWhiteSpace(state);
 		ArgumentNullException.ThrowIfNull(step);
 
 		if (expiresAt <= createdAt)
@@ -43,6 +45,7 @@ public sealed class AuthFlow
 		ProjectId = projectId;
 		TargetUserId = targetUserId;
 		IpAddress = ipAddress;
+		State = state;
 		Secret = secret;
 		CreatedAt = createdAt;
 		ExpiresAt = expiresAt;
@@ -61,6 +64,9 @@ public sealed class AuthFlow
 	/// <summary>IP-адреса, з якої розпочато flow.</summary>
 	public IpAddress IpAddress { get; }
 
+	/// <summary>Непрозорий стан цільового проєкта для callback.</summary>
+	public string State { get; }
+
 	/// <summary>Секрет flow.</summary>
 	public AuthFlowSecret Secret { get; }
 
@@ -78,18 +84,20 @@ public sealed class AuthFlow
 		ProjectId projectId,
 		UserId? targetUserId,
 		IpAddress ipAddress,
+		string state,
 		AuthFlowSecret secret,
 		DateTimeOffset createdAt,
 		DateTimeOffset expiresAt,
 		AuthFlowStep step)
 	{
-		return new AuthFlow(id, projectId, targetUserId, ipAddress, secret, createdAt, expiresAt, step);
+		return new AuthFlow(id, projectId, targetUserId, ipAddress, state, secret, createdAt, expiresAt, step);
 	}
 
 	/// <summary>Створює flow автентифікації.</summary>
 	public static AuthFlow CreateAuthentication(
 		ProjectId projectId,
 		IpAddress ipAddress,
+		string state = "identity",
 		DateTimeOffset? createdAt = null)
 	{
 		DateTimeOffset actualCreatedAt = createdAt ?? DateTimeOffset.UtcNow;
@@ -97,6 +105,7 @@ public sealed class AuthFlow
 		return Create(
 			projectId,
 			ipAddress,
+			state,
 			new AuthenticationStep(),
 			actualCreatedAt);
 	}
@@ -106,6 +115,7 @@ public sealed class AuthFlow
 		ProjectId projectId,
 		IpAddress ipAddress,
 		Nickname nickname,
+		string state = "identity",
 		DateTimeOffset? createdAt = null)
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
@@ -114,6 +124,7 @@ public sealed class AuthFlow
 		return Create(
 			projectId,
 			ipAddress,
+			state,
 			new RegistrationStep(new RegistrationStepData(nickname)),
 			actualCreatedAt);
 	}
@@ -123,6 +134,7 @@ public sealed class AuthFlow
 		ProjectId projectId,
 		IpAddress ipAddress,
 		UserId userId,
+		string state = "identity",
 		DateTimeOffset? createdAt = null)
 	{
 		ArgumentNullException.ThrowIfNull(userId);
@@ -131,6 +143,7 @@ public sealed class AuthFlow
 		return Create(
 			projectId,
 			ipAddress,
+			state,
 			new AddProviderStep(new AddProviderStepData(userId)),
 			actualCreatedAt);
 	}
@@ -140,12 +153,13 @@ public sealed class AuthFlow
 		ProjectId projectId,
 		IpAddress ipAddress,
 		UserId userId,
+		string state = "identity",
 		DateTimeOffset? createdAt = null)
 	{
 		ArgumentNullException.ThrowIfNull(userId);
 		DateTimeOffset actualCreatedAt = createdAt ?? DateTimeOffset.UtcNow;
 
-		return Create(projectId, ipAddress, new UserApprovalStep(userId), actualCreatedAt, userId);
+		return Create(projectId, ipAddress, state, new UserApprovalStep(userId), actualCreatedAt, userId);
 	}
 
 	/// <summary>Переходить до кроку реєстрації.</summary>
@@ -267,6 +281,7 @@ public sealed class AuthFlow
 	private static AuthFlow Create(
 		ProjectId projectId,
 		IpAddress ipAddress,
+		string state,
 		AuthFlowStep step,
 		DateTimeOffset createdAt,
 		UserId? targetUserId = null)
@@ -276,6 +291,7 @@ public sealed class AuthFlow
 			projectId,
 			targetUserId,
 			ipAddress,
+			state,
 			AuthFlowSecret.NewSecret(),
 			createdAt,
 			createdAt.AddMinutes(InitialLifetimeMinutes),

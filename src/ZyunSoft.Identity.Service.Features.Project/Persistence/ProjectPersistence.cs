@@ -23,10 +23,10 @@ internal sealed class ProjectPersistence(
 			owner_id AS OwnerId,
 			secret_hash AS SecretHash,
 			required_providers AS RequiredProviders,
-			auth_delivery_type AS AuthDeliveryType,
-			auth_delivery_webhook_url AS AuthDeliveryWebhookUrl,
-			auth_delivery_broker_exchange_name AS AuthDeliveryBrokerExchangeName,
-			auth_delivery_broker_routing_key AS AuthDeliveryBrokerRoutingKey
+			auth_completion_type AS AuthCompletionType,
+			auth_completion_redirect_url AS AuthCompletionRedirectUrl,
+			auth_completion_broker_exchange_name AS AuthCompletionBrokerExchangeName,
+			auth_completion_broker_routing_key AS AuthCompletionBrokerRoutingKey
 		FROM projects
 		WHERE id = @Id;
 
@@ -46,10 +46,10 @@ internal sealed class ProjectPersistence(
 			owner_id AS OwnerId,
 			secret_hash AS SecretHash,
 			required_providers AS RequiredProviders,
-			auth_delivery_type AS AuthDeliveryType,
-			auth_delivery_webhook_url AS AuthDeliveryWebhookUrl,
-			auth_delivery_broker_exchange_name AS AuthDeliveryBrokerExchangeName,
-			auth_delivery_broker_routing_key AS AuthDeliveryBrokerRoutingKey
+			auth_completion_type AS AuthCompletionType,
+			auth_completion_redirect_url AS AuthCompletionRedirectUrl,
+			auth_completion_broker_exchange_name AS AuthCompletionBrokerExchangeName,
+			auth_completion_broker_routing_key AS AuthCompletionBrokerRoutingKey
 		FROM projects
 		WHERE external_id = @ExternalId;
 
@@ -72,29 +72,29 @@ internal sealed class ProjectPersistence(
 			owner_id,
 			secret_hash,
 			required_providers,
-			auth_delivery_type,
-			auth_delivery_webhook_url,
-			auth_delivery_broker_exchange_name,
-			auth_delivery_broker_routing_key
+			auth_completion_type,
+			auth_completion_redirect_url,
+			auth_completion_broker_exchange_name,
+			auth_completion_broker_routing_key
 		)
 		VALUES (
 			@ExternalId,
 			@OwnerId,
 			@SecretHash,
 			@RequiredProviders,
-			@AuthDeliveryType,
-			@AuthDeliveryWebhookUrl,
-			@AuthDeliveryBrokerExchangeName,
-			@AuthDeliveryBrokerRoutingKey
+			@AuthCompletionType,
+			@AuthCompletionRedirectUrl,
+			@AuthCompletionBrokerExchangeName,
+			@AuthCompletionBrokerRoutingKey
 		)
 		ON CONFLICT (external_id) DO UPDATE SET
 			owner_id = EXCLUDED.owner_id,
 			secret_hash = EXCLUDED.secret_hash,
 			required_providers = EXCLUDED.required_providers,
-			auth_delivery_type = EXCLUDED.auth_delivery_type,
-			auth_delivery_webhook_url = EXCLUDED.auth_delivery_webhook_url,
-			auth_delivery_broker_exchange_name = EXCLUDED.auth_delivery_broker_exchange_name,
-			auth_delivery_broker_routing_key = EXCLUDED.auth_delivery_broker_routing_key
+			auth_completion_type = EXCLUDED.auth_completion_type,
+			auth_completion_redirect_url = EXCLUDED.auth_completion_redirect_url,
+			auth_completion_broker_exchange_name = EXCLUDED.auth_completion_broker_exchange_name,
+			auth_completion_broker_routing_key = EXCLUDED.auth_completion_broker_routing_key
 		RETURNING id;
 		""";
 
@@ -105,10 +105,10 @@ internal sealed class ProjectPersistence(
 			owner_id = @OwnerId,
 			secret_hash = @SecretHash,
 			required_providers = @RequiredProviders,
-			auth_delivery_type = @AuthDeliveryType,
-			auth_delivery_webhook_url = @AuthDeliveryWebhookUrl,
-			auth_delivery_broker_exchange_name = @AuthDeliveryBrokerExchangeName,
-			auth_delivery_broker_routing_key = @AuthDeliveryBrokerRoutingKey
+			auth_completion_type = @AuthCompletionType,
+			auth_completion_redirect_url = @AuthCompletionRedirectUrl,
+			auth_completion_broker_exchange_name = @AuthCompletionBrokerExchangeName,
+			auth_completion_broker_routing_key = @AuthCompletionBrokerRoutingKey
 		WHERE id = @Id;
 		""";
 
@@ -119,10 +119,10 @@ internal sealed class ProjectPersistence(
 			owner_id AS OwnerId,
 			secret_hash AS SecretHash,
 			required_providers AS RequiredProviders,
-			auth_delivery_type AS AuthDeliveryType,
-			auth_delivery_webhook_url AS AuthDeliveryWebhookUrl,
-			auth_delivery_broker_exchange_name AS AuthDeliveryBrokerExchangeName,
-			auth_delivery_broker_routing_key AS AuthDeliveryBrokerRoutingKey
+			auth_completion_type AS AuthCompletionType,
+			auth_completion_redirect_url AS AuthCompletionRedirectUrl,
+			auth_completion_broker_exchange_name AS AuthCompletionBrokerExchangeName,
+			auth_completion_broker_routing_key AS AuthCompletionBrokerRoutingKey
 		FROM projects
 		WHERE owner_id = @OwnerId
 		ORDER BY id;

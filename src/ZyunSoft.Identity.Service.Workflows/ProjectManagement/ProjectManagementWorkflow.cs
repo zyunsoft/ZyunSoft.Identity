@@ -1,5 +1,5 @@
 using ZyunSoft.Identity.Service.Features.Project;
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion;
 using ZyunSoft.Identity.Service.Features.Project.Description;
 using ZyunSoft.Identity.Service.Features.Project.Exceptions;
 using ZyunSoft.Identity.Service.Features.Project.Name;
@@ -128,7 +128,7 @@ public sealed class ProjectManagementWorkflow(
 	/// <param name="translations">Переклади для оновлення або додавання.</param>
 	/// <param name="languagesToRemove">Мови перекладів для видалення.</param>
 	/// <param name="requiredProviders">Обов'язкові провайдери проєкта.</param>
-	/// <param name="authDelivery">Налаштування доставки успішної авторизації.</param>
+	/// <param name="authCompletion">Налаштування завершення успішної авторизації.</param>
 	/// <param name="totpCode">Код TOTP, якщо двоетапну перевірку увімкнено.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Завдання оновлення.</returns>
@@ -138,7 +138,7 @@ public sealed class ProjectManagementWorkflow(
 		IReadOnlyCollection<ProjectTranslationUpdate> translations,
 		IReadOnlyCollection<Language> languagesToRemove,
 		ProjectRequiredProviders requiredProviders,
-		ProjectAuthDelivery authDelivery,
+		ProjectAuthCompletion authCompletion,
 		string? totpCode,
 		CancellationToken cancellationToken = default)
 	{
@@ -158,7 +158,7 @@ public sealed class ProjectManagementWorkflow(
 		}
 
 		project.Data.UpdateRequiredProviders(requiredProviders);
-		project.Data.UpdateAuthDelivery(authDelivery);
+		project.Data.UpdateAuthCompletion(authCompletion);
 		_ = await projectRepository.SaveAsync(project, cancellationToken);
 	}
 

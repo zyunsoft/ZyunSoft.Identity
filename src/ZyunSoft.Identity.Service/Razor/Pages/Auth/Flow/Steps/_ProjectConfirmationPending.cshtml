@@ -18,9 +18,9 @@
 		<button class="ui-button ui-button--primary" type="submit">@Localizer["GetProjectAuthenticationTestSession"]</button>
 	</form>
 }
-else if (Model.IsProjectAuthenticationDeliveryEnabled)
+else if (Model.IsProjectAuthenticationBrokerCompletionEnabled)
 {
-	<form method="post" asp-page-handler="RetryProjectDelivery" asp-route-flowId="@Model.FlowId">
-		<button class="ui-button" type="submit">@Localizer["RetryDelivery"]</button>
+	<form method="post" asp-page-handler="RetryProjectBrokerCompletion" asp-route-flowId="@Model.FlowId">
+		<button class="ui-button" type="submit">@Localizer["RetryBrokerCompletion"]</button>
 	</form>
 }

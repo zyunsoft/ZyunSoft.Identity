@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 
@@ -18,7 +19,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.Registration;
 using ZyunSoft.Identity.Service.Features.Project;
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Enums;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Enums;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
@@ -28,6 +29,7 @@ using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
 using ZyunSoft.Identity.Service.Razor.Mapping;
+using ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
 using ZyunSoft.Identity.Service.Razor.Pages.Auth.Resources;
 using ZyunSoft.Identity.Service.Razor.Services.AuthFlow;
 using ZyunSoft.Identity.Service.Razor.Services.ExternalAuthentication;
@@ -115,7 +117,7 @@ public sealed class IndexModel(
 	public bool IsProjectAuthenticationTest { get; private set; }
 
 	/// <summary>Чи налаштовано доставку результату авторизації до цільового проєкта.</summary>
-	public bool IsProjectAuthenticationDeliveryEnabled { get; private set; }
+	public bool IsProjectAuthenticationBrokerCompletionEnabled { get; private set; }
 
 	/// <summary>Ідентифікатор сесії, створеної під час перевірки інтеграції.</summary>
 	public string? TestSessionId => TempData["project-authentication-test-session-id"] as string;
@@ -316,10 +318,6 @@ public sealed class IndexModel(
 		try
 		{
 			AuthFlow flow = await GetActiveFlowAsync(authFlowId, cancellationToken);
-			if (await IsServiceProjectFlowAsync(flow, cancellationToken))
-			{
-				return RedirectToPage("/Index");
-			}
 			flow = await ContinueAuthenticatedFlowAsync(flow, cancellationToken);
 			if (!await turnstileVerificationService.VerifyAsync(TurnstileToken, "authentication_confirmation", cancellationToken))
 			{
@@ -335,10 +333,12 @@ public sealed class IndexModel(
 			}
 
 			Project identityProject = await GetIdentityProjectAsync(cancellationToken);
+			var isIdentityProjectFlow = flow.ProjectId == identityProject.Id;
 			ConfirmIdentityAuthenticationResult result = await confirmIdentityAuthenticationWorkflow.ExecuteAsync(
 				flow,
 				identityProject.Id,
 				await HasExistingIdentitySessionAsync(),
+				deferIdentityProjectCompletion: isIdentityProjectFlow,
 				cancellationToken: cancellationToken);
 			if (result.CreatedSession is not null)
 			{
@@ -348,7 +348,9 @@ public sealed class IndexModel(
 			{
 				authFlowBrowserContext.Clear();
 			}
-			return result.RequiresProjectConfirmation ? RedirectToPage(new { flowId }) : RedirectToPage("/Index");
+			return result.RequiresProjectConfirmation
+				? await CompleteProjectAuthenticationAsync(flow, cancellationToken)
+				: RedirectToPage("/Index");
 		}
 		catch (AuthFlowNotFoundException)
 		{
@@ -386,6 +388,18 @@ public sealed class IndexModel(
 				return new StatusCodeResult(StatusCodes.Status409Conflict);
 			}
 
+			if (flow.ProjectId == identityProject.Id)
+			{
+				Uri? identityCompletionUri = await GetProjectCompletionUriAsync(flow, cancellationToken);
+				if (identityCompletionUri is null)
+				{
+					return new StatusCodeResult(StatusCodes.Status409Conflict);
+				}
+
+				Response.Headers["X-Zyun-Identity-Auth-Completion-Url"] = identityCompletionUri.AbsoluteUri;
+				return new StatusCodeResult(StatusCodes.Status204NoContent);
+			}
+
 			ConfirmIdentityAuthenticationResult result = await confirmIdentityAuthenticationWorkflow.ExecuteAsync(
 				flow,
 				identityProject.Id,
@@ -397,13 +411,20 @@ public sealed class IndexModel(
 				SetSessionCookie(result.CreatedSession);
 			}
 
+			Uri? completionUri = await GetProjectCompletionUriAsync(flow, cancellationToken);
+			if (completionUri is not null)
+			{
+				authFlowBrowserContext.Clear();
+				Response.Headers["X-Zyun-Identity-Auth-Completion-Url"] = completionUri.AbsoluteUri;
+				return new StatusCodeResult(StatusCodes.Status204NoContent);
+			}
+
 			if (result.RequiresProjectConfirmation)
 			{
 				return new StatusCodeResult(StatusCodes.Status202Accepted);
 			}
 
-			authFlowBrowserContext.Clear();
-			return new StatusCodeResult(StatusCodes.Status204NoContent);
+			return new StatusCodeResult(StatusCodes.Status202Accepted);
 		}
 		catch (AuthFlowNotFoundException)
 		{
@@ -500,8 +521,8 @@ public sealed class IndexModel(
 		}
 	}
 
-	/// <summary>Повторно надсилає flow цільовому проєкту.</summary>
-	public async Task<IActionResult> OnPostRetryProjectDeliveryAsync(Guid flowId, CancellationToken cancellationToken)
+	/// <summary>Повторно надсилає підтвердження цільовому проєкту через RabbitMQ.</summary>
+	public async Task<IActionResult> OnPostRetryProjectBrokerCompletionAsync(Guid flowId, CancellationToken cancellationToken)
 	{
 		try
 		{
@@ -511,7 +532,7 @@ public sealed class IndexModel(
 				return BadRequest();
 			}
 			Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
-			if (project.Data.AuthDelivery.Type == ProjectAuthDeliveryType.Disabled)
+			if (project.Data.AuthCompletion.Type != ProjectAuthCompletionType.MessageBroker)
 			{
 				return RedirectToPage(new { flowId });
 			}
@@ -605,12 +626,21 @@ public sealed class IndexModel(
 			}
 			flow = await ContinueAuthenticatedFlowAsync(flow, cancellationToken);
 
+			if (flow.Step is ProjectConfirmationPendingStep && await GetProjectCompletionUriAsync(flow, cancellationToken) is { } completionUri)
+			{
+				if (!await IsIdentityProjectFlowAsync(flow, cancellationToken))
+				{
+					authFlowBrowserContext.Clear();
+				}
+				return Redirect(completionUri.AbsoluteUri);
+			}
+
 			FlowId = flow.Id.Value;
 			Step = flow.Step;
 			IsServiceProjectFlow = await IsIdentityProjectFlowAsync(flow, cancellationToken);
 			IsProjectAuthenticationTest = projectAuthenticationTestContext.HasAccess(flow);
 			Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
-			IsProjectAuthenticationDeliveryEnabled = project.Data.AuthDelivery.Type != ProjectAuthDeliveryType.Disabled;
+			IsProjectAuthenticationBrokerCompletionEnabled = project.Data.AuthCompletion.Type == ProjectAuthCompletionType.MessageBroker;
 			TelegramQrCodeValue = flow.Step is AuthenticationStep
 				? AuthFlowQrCode.Create(new AuthFlowStartDto(flow.Id.Value, flow.Secret.Value))
 				: null;
@@ -653,6 +683,38 @@ public sealed class IndexModel(
 		}
 
 		return flow;
+	}
+
+	private async Task<IActionResult> CompleteProjectAuthenticationAsync(AuthFlow flow, CancellationToken cancellationToken)
+	{
+		if (await GetProjectCompletionUriAsync(flow, cancellationToken) is not { } completionUri)
+		{
+			return RedirectToPage(new { flowId = flow.Id.Value });
+		}
+
+		if (!await IsIdentityProjectFlowAsync(flow, cancellationToken))
+		{
+			authFlowBrowserContext.Clear();
+		}
+		return Redirect(completionUri.AbsoluteUri);
+	}
+
+	private async Task<Uri?> GetProjectCompletionUriAsync(AuthFlow flow, CancellationToken cancellationToken)
+	{
+		Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
+		if (project.Data.AuthCompletion.Type != ProjectAuthCompletionType.Redirect)
+		{
+			return null;
+		}
+
+		Uri redirectUrl = project.Data.AuthCompletion.Redirect?.Url
+			?? throw new InvalidOperationException("Redirect completion is not configured.");
+		Dictionary<string, string?> values = new()
+		{
+			["flowId"] = flow.Id.Value.ToString("D"),
+			["state"] = flow.State
+		};
+		return new Uri(QueryHelpers.AddQueryString(redirectUrl.AbsoluteUri, values));
 	}
 
 	private static UserId GetConfirmationUserId(AuthFlow flow)
@@ -754,17 +816,7 @@ public sealed class IndexModel(
 
 	private void SetSessionCookie(IdentitySessionCredentials session)
 	{
-		CookieOptions options = new()
-		{
-			HttpOnly = true,
-			IsEssential = true,
-			Path = "/",
-			SameSite = SameSiteMode.Lax,
-			Secure = true
-		};
-
-		var sessionCookie = SessionCookie.Create(session.SessionId.Value, session.Secret);
-		Response.Cookies.Append(AuthenticationCookieNames.Session, sessionCookie, options);
+		SessionAuthenticationCookie.Set(Response, session.SessionId.Value, session.Secret);
 	}
 
 	private Uri GetCallbackUri(Provider provider)

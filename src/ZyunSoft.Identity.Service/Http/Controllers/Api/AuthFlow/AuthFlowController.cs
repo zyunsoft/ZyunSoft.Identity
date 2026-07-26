@@ -35,7 +35,7 @@ public sealed class AuthFlowController(
 	[ProducesResponseType(StatusCodes.Status400BadRequest)]
 	public async Task<ActionResult<AuthFlowStartDto>> StartAsync(StartAuthFlowRequestDto request, CancellationToken cancellationToken)
 	{
-		if (!System.Net.IPAddress.TryParse(request.ClientIpAddress, out System.Net.IPAddress? address))
+		if (!System.Net.IPAddress.TryParse(request.ClientIpAddress, out System.Net.IPAddress? address) || string.IsNullOrWhiteSpace(request.State))
 		{
 			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.ClientIpAddressInvalid));
 		}
@@ -47,6 +47,7 @@ public sealed class AuthFlowController(
 		Features.AuthFlow.AuthFlow flow = await startAuthenticationWorkflow.ExecuteAsync(
 			User.GetAuthenticatedProjectExternalId(),
 			new IpAddress(address),
+			request.State,
 			cancellationToken: cancellationToken);
 		var authorizationUrl = Url.Page(
 			"/Auth/Flow/Index",
@@ -58,7 +59,8 @@ public sealed class AuthFlowController(
 		return Ok(new AuthFlowStartDto(
 			flow.Id.Value,
 			flow.Secret.Value,
-			authorizationUrl ?? throw new InvalidOperationException("Auth flow URL cannot be generated.")));
+			authorizationUrl ?? throw new InvalidOperationException("Auth flow URL cannot be generated."),
+			flow.State));
 	}
 
 	/// <summary>Створює адресний запит авторизації для користувача з указаним UUID.</summary>
@@ -74,7 +76,7 @@ public sealed class AuthFlowController(
 		{
 			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.UserAuthorizationRequestInvalid));
 		}
-		if (!System.Net.IPAddress.TryParse(request.ClientIpAddress, out System.Net.IPAddress? address))
+		if (!System.Net.IPAddress.TryParse(request.ClientIpAddress, out System.Net.IPAddress? address) || string.IsNullOrWhiteSpace(request.State))
 		{
 			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.ClientIpAddressInvalid));
 		}
@@ -85,13 +87,14 @@ public sealed class AuthFlowController(
 				User.GetAuthenticatedProjectExternalId(),
 				new UserExternalId(request.UserExternalId),
 				new IpAddress(address),
+				request.State,
 				cancellationToken);
 			if (result.IsCreated && result.Flow.TargetUserId is { } userId)
 			{
 				await userAuthorizationRequestWebSocketNotifier.NotifyCreatedAsync(userId, cancellationToken);
 			}
 
-			return Ok(new AuthFlowStartDto(result.Flow.Id.Value, result.Flow.Secret.Value));
+			return Ok(new AuthFlowStartDto(result.Flow.Id.Value, result.Flow.Secret.Value, State: result.Flow.State));
 		}
 		catch (UserNotFoundException)
 		{

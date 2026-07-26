@@ -8,4 +8,5 @@ internal static class EnvironmentVariableNames
 	internal const string SeedUserTelegramProviderId = "MIGRATOR_SEED_USER_TELEGRAM_PROVIDER_ID";
 	internal const string SeedUserGoogleProviderId = "MIGRATOR_SEED_USER_GOOGLE_PROVIDER_ID";
 	internal const string SeedProjectExternalId = "MIGRATOR_SEED_PROJECT_EXTERNAL_ID";
+	internal const string IdentityHost = "IDENTITY_HOST";
 }

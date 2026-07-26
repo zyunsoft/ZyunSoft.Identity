@@ -32,7 +32,7 @@ internal sealed class AuthenticationHandler(
 {
 	protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
 	{
-		SessionCredentialsDto? sessionCredentials = TryGetSessionCredentials(Request);
+		SessionCredentialsDto? sessionCredentials = SessionAuthenticationCookie.TryGet(Request);
 		if (sessionCredentials is null)
 		{
 			return AuthenticateResult.NoResult();
@@ -92,17 +92,6 @@ internal sealed class AuthenticationHandler(
 	{
 		Response.StatusCode = StatusCodes.Status403Forbidden;
 		return Task.CompletedTask;
-	}
-
-	private static SessionCredentialsDto? TryGetSessionCredentials(HttpRequest request)
-	{
-		if (!request.Cookies.TryGetValue(AuthenticationCookieNames.Session, out var sessionCookieValue)
-			|| !SessionCookie.TryParse(sessionCookieValue, out Guid sessionId, out var sessionSecret))
-		{
-			return null;
-		}
-
-		return new SessionCredentialsDto(sessionId, sessionSecret);
 	}
 
 	private Task RedirectToAuthPage()

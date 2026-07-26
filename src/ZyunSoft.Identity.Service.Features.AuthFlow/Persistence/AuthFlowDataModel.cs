@@ -6,6 +6,7 @@ internal sealed record AuthFlowDataModel(
 	long ProjectId,
 	long? TargetUserId,
 	string IpAddress,
+	string State,
 	string Secret,
 	DateTime CreatedAt,
 	DateTime ExpiresAt,

@@ -1,4 +1,4 @@
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion;
 using ZyunSoft.Identity.Service.Features.Project.Description;
 using ZyunSoft.Identity.Service.Features.Project.Name;
 using ZyunSoft.Identity.Service.Features.Project.RequiredProviders;
@@ -36,9 +36,9 @@ public sealed class ProjectData
 	public ProjectRequiredProviders RequiredProviders { get; internal set; }
 
 	/// <summary>
-	/// Налаштування доставки результатів авторизації для проєкта.
+	/// Налаштування завершення успішної авторизації для проєкта.
 	/// </summary>
-	public ProjectAuthDelivery AuthDelivery { get; internal set; }
+	public ProjectAuthCompletion AuthCompletion { get; internal set; }
 
 	/// <summary>
 	/// Локалізовані тексти проєкта.
@@ -51,14 +51,14 @@ public sealed class ProjectData
 		UserId ownerId,
 		SecretHash secretHash,
 		ProjectRequiredProviders requiredProviders,
-		ProjectAuthDelivery authDelivery,
+		ProjectAuthCompletion authCompletion,
 		IEnumerable<ProjectTranslation> translations)
 	{
 		ArgumentNullException.ThrowIfNull(externalId);
 		ArgumentNullException.ThrowIfNull(ownerId);
 		ArgumentNullException.ThrowIfNull(secretHash);
 		ArgumentNullException.ThrowIfNull(requiredProviders);
-		ArgumentNullException.ThrowIfNull(authDelivery);
+		ArgumentNullException.ThrowIfNull(authCompletion);
 		ArgumentNullException.ThrowIfNull(translations);
 
 		TranslationsMutable = [];
@@ -82,7 +82,7 @@ public sealed class ProjectData
 		OwnerId = ownerId;
 		SecretHash = secretHash;
 		RequiredProviders = requiredProviders;
-		AuthDelivery = authDelivery;
+		AuthCompletion = authCompletion;
 	}
 
 	internal ProjectTranslation GetRequiredTranslation(Language language)
@@ -175,12 +175,12 @@ public sealed class ProjectData
 	}
 
 	/// <summary>
-	/// Оновлює налаштування доставки результату авторизації.
+	/// Оновлює налаштування завершення авторизації.
 	/// </summary>
-	/// <param name="authDelivery">Нові налаштування доставки.</param>
-	public void UpdateAuthDelivery(ProjectAuthDelivery authDelivery)
+	/// <param name="authCompletion">Нові налаштування завершення.</param>
+	public void UpdateAuthCompletion(ProjectAuthCompletion authCompletion)
 	{
-		ArgumentNullException.ThrowIfNull(authDelivery);
-		AuthDelivery = authDelivery;
+		ArgumentNullException.ThrowIfNull(authCompletion);
+		AuthCompletion = authCompletion;
 	}
 }

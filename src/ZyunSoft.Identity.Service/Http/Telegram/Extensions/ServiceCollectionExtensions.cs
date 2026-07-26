@@ -7,7 +7,6 @@ internal static class ServiceCollectionExtensions
 {
 	private const string BotTokenKey = "TELEGRAM_BOT_TOKEN";
 	private const string BotUsernameKey = "TELEGRAM_BOT_USERNAME";
-	private const string PublicBaseUrlKey = "IDENTITY_PUBLIC_BASE_URL";
 	private const string HostKey = "IDENTITY_HOST";
 	private const string WebhookUrlKey = "TELEGRAM_WEBHOOK_URL";
 	private const string WebAppUrlKey = "TELEGRAM_WEB_APP_URL";
@@ -19,11 +18,8 @@ internal static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 		ArgumentNullException.ThrowIfNull(configuration);
 
-		var publicBaseUrl = configuration[PublicBaseUrlKey];
-		if (string.IsNullOrWhiteSpace(publicBaseUrl) && !string.IsNullOrWhiteSpace(configuration[HostKey]))
-		{
-			publicBaseUrl = $"https://{configuration[HostKey]}";
-		}
+		var host = configuration[HostKey];
+		var publicBaseUrl = string.IsNullOrWhiteSpace(host) ? null : $"https://{host}";
 
 		_ = services.AddSingleton(new TelegramBotOptions
 		{

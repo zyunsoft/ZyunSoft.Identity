@@ -20,6 +20,7 @@ internal sealed class AuthFlowPersistence(
 			project_id AS ProjectId,
 			target_user_id AS TargetUserId,
 			ip_address AS IpAddress,
+			state AS State,
 			secret AS Secret,
 			created_at AS CreatedAt,
 			expires_at AS ExpiresAt,
@@ -31,15 +32,16 @@ internal sealed class AuthFlowPersistence(
 
 	private const string UpsertSql = """
 		INSERT INTO auth_flows (
-			id, project_id, target_user_id, ip_address, secret, created_at, expires_at, step_type, step_data
+			id, project_id, target_user_id, ip_address, state, secret, created_at, expires_at, step_type, step_data
 		)
 		VALUES (
-			@Id, @ProjectId, @TargetUserId, @IpAddress, @Secret, @CreatedAt, @ExpiresAt, @StepType, @StepData
+			@Id, @ProjectId, @TargetUserId, @IpAddress, @State, @Secret, @CreatedAt, @ExpiresAt, @StepType, @StepData
 		)
 		ON CONFLICT (id) DO UPDATE SET
 			project_id = EXCLUDED.project_id,
 			target_user_id = COALESCE(EXCLUDED.target_user_id, auth_flows.target_user_id),
 			ip_address = EXCLUDED.ip_address,
+			state = EXCLUDED.state,
 			secret = EXCLUDED.secret,
 			created_at = EXCLUDED.created_at,
 			expires_at = EXCLUDED.expires_at,
@@ -53,6 +55,7 @@ internal sealed class AuthFlowPersistence(
 			project_id AS ProjectId,
 			target_user_id AS TargetUserId,
 			ip_address AS IpAddress,
+			state AS State,
 			secret AS Secret,
 			created_at AS CreatedAt,
 			expires_at AS ExpiresAt,
@@ -140,7 +143,7 @@ internal sealed class AuthFlowPersistence(
 		ArgumentNullException.ThrowIfNull(userId);
 		const string sql = """
 			SELECT id AS Id, project_id AS ProjectId, target_user_id AS TargetUserId,
-				ip_address AS IpAddress, secret AS Secret, created_at AS CreatedAt,
+				ip_address AS IpAddress, state AS State, secret AS Secret, created_at AS CreatedAt,
 				expires_at AS ExpiresAt, step_type AS StepType, step_data AS StepData
 			FROM auth_flows
 			WHERE target_user_id = @UserId
@@ -177,7 +180,7 @@ internal sealed class AuthFlowPersistence(
 		ArgumentNullException.ThrowIfNull(userId);
 		const string sql = """
 			SELECT id AS Id, project_id AS ProjectId, target_user_id AS TargetUserId,
-				ip_address AS IpAddress, secret AS Secret, created_at AS CreatedAt,
+				ip_address AS IpAddress, state AS State, secret AS Secret, created_at AS CreatedAt,
 				expires_at AS ExpiresAt, step_type AS StepType, step_data AS StepData
 			FROM auth_flows
 			WHERE project_id = @ProjectId

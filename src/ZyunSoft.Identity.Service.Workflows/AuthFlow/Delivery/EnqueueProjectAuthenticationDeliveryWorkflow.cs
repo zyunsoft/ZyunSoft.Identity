@@ -2,21 +2,21 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.Project;
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Enums;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Enums;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
 
 namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Delivery;
 
 /// <summary>
-/// Додає підтверджений auth flow до outbox цільового проєкта.
+/// Додає підтверджений auth flow до outbox цільового проєкта для RabbitMQ.
 /// </summary>
 public sealed class EnqueueProjectAuthenticationDeliveryWorkflow(
 	ProjectRepository projectRepository,
 	AuthFlowDeliveryRepository authFlowDeliveryRepository)
 {
 	/// <summary>
-	/// Планує доставку для вже підтвердженого auth flow.
+	/// Планує доставку через RabbitMQ для вже підтвердженого auth flow.
 	/// </summary>
 	/// <param name="flow">Auth flow, що очікує підтвердження цільовим проєктом.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
@@ -29,9 +29,9 @@ public sealed class EnqueueProjectAuthenticationDeliveryWorkflow(
 		}
 
 		Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
-		if (project.Data.AuthDelivery.Type == ProjectAuthDeliveryType.Disabled)
+		if (project.Data.AuthCompletion.Type != ProjectAuthCompletionType.MessageBroker)
 		{
-			throw new InvalidOperationException("Auth delivery is disabled for the project.");
+			return;
 		}
 
 		DateTimeOffset now = DateTimeOffset.UtcNow;

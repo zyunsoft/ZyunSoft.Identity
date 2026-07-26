@@ -773,7 +773,7 @@ public sealed class IndexModel(
 				nameof(IdentityClient.StartUserAuthorizationRequestByExternalIdAsync),
 				"/api/auth-flows/user-requests/by-user-id",
 				false,
-				new StartUserAuthorizationRequestByExternalIdDto(Guid.TryParse(UserRequestExternalId, out Guid userExternalId) ? userExternalId : Guid.Empty, clientIpAddressService.GetCurrentIpAddress().ToString())),
+				new StartUserAuthorizationRequestByExternalIdDto(Guid.TryParse(UserRequestExternalId, out Guid userExternalId) ? userExternalId : Guid.Empty, clientIpAddressService.GetCurrentIpAddress().ToString(), Guid.NewGuid().ToString("N"))),
 			"create-session" => CreateApiRequestPreview(
 				nameof(IdentityClient.CreateSessionFromConfirmedAuthFlowAsync),
 				$"/api/auth-flows/{AuthFlowId}/session",

@@ -4,7 +4,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.UserApproval;
 using ZyunSoft.Identity.Service.Features.Project;
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Enums;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Enums;
 using ZyunSoft.Identity.Service.Features.Project.Description;
 using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
@@ -78,7 +78,7 @@ public sealed class TelegramUserAuthorizationRequestWorkflow(
 			}
 
 			flow.StartProjectConfirmation();
-			if (project.Data.AuthDelivery.Type != ProjectAuthDeliveryType.Disabled)
+			if (project.Data.AuthCompletion.Type == ProjectAuthCompletionType.MessageBroker)
 			{
 				await authFlowDeliveryRepository.EnqueueAsync(
 					new AuthFlowDelivery(

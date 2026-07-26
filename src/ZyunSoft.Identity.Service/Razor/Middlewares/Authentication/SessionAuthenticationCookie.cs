@@ -1,0 +1,46 @@
+using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
+using ZyunSoft.Identity.Service.Razor.Constants;
+
+namespace ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
+
+/// <summary>
+/// Зберігає credentials браузерної сесії Identity в захищеній cookie.
+/// </summary>
+internal static class SessionAuthenticationCookie
+{
+	/// <summary>Читає credentials сесії з HTTP-запиту.</summary>
+	public static SessionCredentialsDto? TryGet(HttpRequest request)
+	{
+		ArgumentNullException.ThrowIfNull(request);
+		if (!request.Cookies.TryGetValue(AuthenticationCookieNames.Session, out var value)
+			|| !SessionCookie.TryParse(value, out Guid sessionId, out var secret))
+		{
+			return null;
+		}
+
+		return new SessionCredentialsDto(sessionId, secret);
+	}
+
+	/// <summary>Встановлює cookie для новоствореної сесії.</summary>
+	public static void Set(HttpResponse response, Guid sessionId, string secret)
+	{
+		ArgumentNullException.ThrowIfNull(response);
+		ArgumentException.ThrowIfNullOrWhiteSpace(secret);
+		response.Cookies.Append(
+			AuthenticationCookieNames.Session,
+			SessionCookie.Create(sessionId, secret),
+			Options());
+	}
+
+	private static CookieOptions Options()
+	{
+		return new()
+		{
+			HttpOnly = true,
+			IsEssential = true,
+			Path = "/",
+			SameSite = SameSiteMode.Lax,
+			Secure = true
+		};
+	}
+}

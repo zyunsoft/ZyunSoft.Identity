@@ -8,7 +8,7 @@ internal static class ServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
-		_ = services.AddScoped<ProjectDeliveryDispatcher, HttpRabbitProjectDeliveryDispatcher>();
+		_ = services.AddScoped<ProjectDeliveryDispatcher, RabbitProjectDeliveryDispatcher>();
 		return services;
 	}
 }

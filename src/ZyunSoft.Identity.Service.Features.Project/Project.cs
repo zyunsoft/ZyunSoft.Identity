@@ -1,4 +1,4 @@
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion;
 using ZyunSoft.Identity.Service.Features.Project.Description;
 using ZyunSoft.Identity.Service.Features.Project.Name;
 using ZyunSoft.Identity.Service.Features.Project.RequiredProviders;
@@ -42,7 +42,7 @@ public sealed class Project
 	/// <param name="ownerId">Ідентифікатор власника проєкта.</param>
 	/// <param name="secretHash">Хеш секрету проєкта.</param>
 	/// <param name="requiredProviders">Обов'язкові провайдери для проєкта.</param>
-	/// <param name="authDelivery">Налаштування доставки результатів авторизації для проєкта.</param>
+	/// <param name="authCompletion">Налаштування завершення авторизації для проєкта.</param>
 	/// <returns>Новий агрегат проєкта.</returns>
 	public static Project Create(
 		Language language,
@@ -51,7 +51,7 @@ public sealed class Project
 		UserId ownerId,
 		SecretHash secretHash,
 		ProjectRequiredProviders requiredProviders,
-		ProjectAuthDelivery? authDelivery = null)
+		ProjectAuthCompletion? authCompletion = null)
 	{
 		return new Project(
 			new ProjectId(0),
@@ -60,7 +60,7 @@ public sealed class Project
 				ownerId,
 				secretHash,
 				requiredProviders,
-				authDelivery ?? ProjectAuthDelivery.CreateDisabled(),
+				authCompletion ?? ProjectAuthCompletion.CreateDisabled(),
 				[ProjectTranslation.Create(language, name, description)]));
 	}
 }

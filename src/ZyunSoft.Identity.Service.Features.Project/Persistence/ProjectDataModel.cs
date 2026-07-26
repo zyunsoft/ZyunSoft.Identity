@@ -15,13 +15,13 @@ internal record ProjectDataModel
 
 	public long RequiredProviders { get; init; }
 
-	public long AuthDeliveryType { get; init; }
+	public long AuthCompletionType { get; init; }
 
-	public string? AuthDeliveryWebhookUrl { get; init; }
+	public string? AuthCompletionRedirectUrl { get; init; }
 
-	public string? AuthDeliveryBrokerExchangeName { get; init; }
+	public string? AuthCompletionBrokerExchangeName { get; init; }
 
-	public string? AuthDeliveryBrokerRoutingKey { get; init; }
+	public string? AuthCompletionBrokerRoutingKey { get; init; }
 
 	public IReadOnlyCollection<ProjectTranslationModel> Translations { get; init; } = [];
 }

@@ -249,8 +249,8 @@
     <value>Опис проєкта не може містити більше ніж {0} символів</value>
     <comment/>
   </data>
-  <data name="WebhookUrlInvalid" xml:space="preserve">
-    <value>Вкажіть коректний HTTP або HTTPS URL webhook</value>
+  <data name="RedirectUrlInvalid" xml:space="preserve">
+    <value>Вкажіть коректний HTTP або HTTPS URL для завершення авторизації</value>
     <comment/>
   </data>
   <data name="ExchangeNameEmpty" xml:space="preserve">
@@ -294,23 +294,23 @@
     <comment/>
   </data>
   <data name="Delivery" xml:space="preserve">
-    <value>Доставка успішної авторизації</value>
+    <value>Завершення успішної авторизації</value>
     <comment/>
   </data>
   <data name="Disabled" xml:space="preserve">
     <value>Вимкнено</value>
     <comment/>
   </data>
-  <data name="Webhook" xml:space="preserve">
-    <value>Webhook</value>
+  <data name="Redirect" xml:space="preserve">
+    <value>Перенаправлення браузера</value>
     <comment/>
   </data>
   <data name="MessageBroker" xml:space="preserve">
     <value>RabbitMQ</value>
     <comment/>
   </data>
-  <data name="WebhookUrl" xml:space="preserve">
-    <value>URL webhook</value>
+  <data name="RedirectUrl" xml:space="preserve">
+    <value>URL завершення авторизації</value>
     <comment/>
   </data>
   <data name="ExchangeName" xml:space="preserve">
@@ -362,7 +362,7 @@
     <comment/>
   </data>
   <data name="TestAuthenticationSecretDescription" xml:space="preserve">
-    <value>Використовується секрет, вказаний для перевірки API. Успішне підтвердження також буде доставлено через налаштований webhook або RabbitMQ</value>
+    <value>Використовується секрет, вказаний для перевірки API. Після підтвердження браузер буде перенаправлено на налаштований callback URL або подія надійде через RabbitMQ</value>
     <comment/>
   </data>
   <data name="StartAuthenticationTest" xml:space="preserve">

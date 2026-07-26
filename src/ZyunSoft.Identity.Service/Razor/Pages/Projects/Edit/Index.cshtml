@@ -47,7 +47,7 @@
 	}
 
 	<form id="project-settings-form" class="ui-form ui-form--roomy" method="post" asp-page-handler="Save"
-		x-data="{ delivery: '@Model.AuthDeliveryType', saveConfirmationOpen: @(Model.IsSaveConfirmationOpen ? "true" : "false") }">
+		x-data="{ delivery: '@Model.AuthCompletionType', saveConfirmationOpen: @(Model.IsSaveConfirmationOpen ? "true" : "false") }">
 		<div class="ui-translation-tabs">
 			<input id="project-language-uk" type="radio" name="project-language" checked />
 			<input id="project-language-en" type="radio" name="project-language" />
@@ -110,16 +110,16 @@
 		@if (!Model.IsServiceProject)
 		{
 			<div class="ui-field">
-				<label class="ui-label" asp-for="AuthDeliveryType">@Localizer["Delivery"]</label>
-				<select class="ui-input" asp-for="AuthDeliveryType" x-model="delivery">
+				<label class="ui-label" asp-for="AuthCompletionType">@Localizer["Delivery"]</label>
+				<select class="ui-input" asp-for="AuthCompletionType" x-model="delivery">
 					<option value="Disabled">@Localizer["Disabled"]</option>
-					<option value="Webhook">@Localizer["Webhook"]</option>
+					<option value="Redirect">@Localizer["Redirect"]</option>
 					<option value="MessageBroker">@Localizer["MessageBroker"]</option>
 				</select>
 			</div>
-			<div class="ui-field" x-cloak x-show="delivery === 'Webhook'">
-				<label class="ui-label" asp-for="WebhookUrl">@Localizer["WebhookUrl"]</label>
-				<input class="ui-input" asp-for="WebhookUrl" type="url" placeholder="https://example.com/authentication" />
+			<div class="ui-field" x-cloak x-show="delivery === 'Redirect'">
+				<label class="ui-label" asp-for="RedirectUrl">@Localizer["RedirectUrl"]</label>
+				<input class="ui-input" asp-for="RedirectUrl" type="url" placeholder="https://example.com/authentication/complete" />
 			</div>
 			<div class="ui-stack ui-stack--compact" x-cloak x-show="delivery === 'MessageBroker'">
 				<div class="ui-field">

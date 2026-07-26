@@ -14,6 +14,8 @@ public sealed class CreateProjects : Migration
 	private static readonly Guid SeedProjectExternalId = MigrationEnvironment.GetGuid(
 		EnvironmentVariableNames.SeedProjectExternalId);
 
+	private static readonly string ServiceProjectRedirectUrl = CreateServiceProjectRedirectUrl();
+
 	/// <inheritdoc />
 	public override void Up()
 	{
@@ -25,10 +27,10 @@ public sealed class CreateProjects : Migration
 				.WithColumn("owner_id").AsInt64().NotNullable()
 				.WithColumn("secret_hash").AsString(int.MaxValue).NotNullable()
 				.WithColumn("required_providers").AsInt64().NotNullable()
-				.WithColumn("auth_delivery_type").AsInt16().NotNullable()
-				.WithColumn("auth_delivery_webhook_url").AsString(int.MaxValue).Nullable()
-				.WithColumn("auth_delivery_broker_exchange_name").AsString(int.MaxValue).Nullable()
-				.WithColumn("auth_delivery_broker_routing_key").AsString(int.MaxValue).Nullable();
+				.WithColumn("auth_completion_type").AsInt16().NotNullable()
+				.WithColumn("auth_completion_redirect_url").AsString(int.MaxValue).Nullable()
+				.WithColumn("auth_completion_broker_exchange_name").AsString(int.MaxValue).Nullable()
+				.WithColumn("auth_completion_broker_routing_key").AsString(int.MaxValue).Nullable();
 
 			_ = Create.ForeignKey("fk_projects_users_owner")
 				.FromTable(DatabaseTableNames.Projects).ForeignColumn("owner_id")
@@ -59,10 +61,10 @@ public sealed class CreateProjects : Migration
 				owner_id,
 				secret_hash,
 				required_providers,
-				auth_delivery_type,
-				auth_delivery_webhook_url,
-				auth_delivery_broker_exchange_name,
-				auth_delivery_broker_routing_key
+				auth_completion_type,
+				auth_completion_redirect_url,
+				auth_completion_broker_exchange_name,
+				auth_completion_broker_routing_key
 			)
 			VALUES (
 				'{SeedProjectExternalId:D}',
@@ -73,8 +75,8 @@ public sealed class CreateProjects : Migration
 				),
 				'zyunsoft-identity-service',
 				0,
-				0,
-				NULL,
+				1,
+				'{ServiceProjectRedirectUrl}',
 				NULL,
 				NULL
 			);
@@ -117,6 +119,11 @@ public sealed class CreateProjects : Migration
 				'Sign in, registration, and connecting sign-in methods.'
 			);
 			""");
+	}
+
+	private static string CreateServiceProjectRedirectUrl()
+	{
+		return $"https://{MigrationEnvironment.GetString(EnvironmentVariableNames.IdentityHost)}/auth/complete";
 	}
 
 	/// <inheritdoc />

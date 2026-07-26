@@ -1,7 +1,7 @@
 using ZyunSoft.Identity.ApiClient.Contracts.Constants;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
 using ZyunSoft.Identity.Service.Features.Project;
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Enums;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Enums;
 using ZyunSoft.Identity.Service.Features.Session.Delivery;
 using ZyunSoft.Identity.Service.Workflows.Delivery;
 using ZyunSoft.Identity.Service.Workflows.ProjectDelivery;
@@ -27,7 +27,7 @@ public sealed class ProcessSessionTerminationDeliveryWorkflow(
 		try
 		{
 			Project? project = await projectRepository.FindByIdAsync(delivery.ProjectId, cancellationToken);
-			if (project is null || project.Data.AuthDelivery.Type == ProjectAuthDeliveryType.Disabled)
+			if (project is null || project.Data.AuthCompletion.Type != ProjectAuthCompletionType.MessageBroker)
 			{
 				await deliveryRepository.DeleteAsync(delivery.SessionId, cancellationToken);
 				return SessionTerminationDeliveryProcessingResult.Completed;

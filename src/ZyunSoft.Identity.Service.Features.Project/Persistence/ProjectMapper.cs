@@ -1,8 +1,8 @@
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery;
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Broker;
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Enums;
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Exceptions;
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Webhook;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Broker;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Enums;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Exceptions;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Redirect;
 using ZyunSoft.Identity.Service.Features.Project.RequiredProviders;
 using ZyunSoft.Identity.Service.Features.Project.Translation.Persistence;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
@@ -32,7 +32,7 @@ internal static class ProjectMapper
 				new UserId(model.OwnerId),
 				new SecretHash(model.SecretHash),
 				new ProjectRequiredProviders((Provider)model.RequiredProviders),
-				ToAuthDelivery(model),
+				ToAuthCompletion(model),
 				model.Translations.Select(ProjectTranslationMapper.ToDomain)));
 	}
 
@@ -51,10 +51,10 @@ internal static class ProjectMapper
 			OwnerId = data.OwnerId.Value,
 			SecretHash = data.SecretHash.Value,
 			RequiredProviders = (long)data.RequiredProviders.Value,
-			AuthDeliveryType = (long)data.AuthDelivery.Type,
-			AuthDeliveryWebhookUrl = data.AuthDelivery.Webhook?.Url.ToString(),
-			AuthDeliveryBrokerExchangeName = data.AuthDelivery.Broker?.ExchangeName,
-			AuthDeliveryBrokerRoutingKey = data.AuthDelivery.Broker?.RoutingKey,
+			AuthCompletionType = (long)data.AuthCompletion.Type,
+			AuthCompletionRedirectUrl = data.AuthCompletion.Redirect?.Url.ToString(),
+			AuthCompletionBrokerExchangeName = data.AuthCompletion.Broker?.ExchangeName,
+			AuthCompletionBrokerRoutingKey = data.AuthCompletion.Broker?.RoutingKey,
 			Translations = [.. data.Translations.Select(ProjectTranslationMapper.ToModel)]
 		};
 	}
@@ -70,27 +70,27 @@ internal static class ProjectMapper
 			OwnerId = model.OwnerId,
 			SecretHash = model.SecretHash,
 			RequiredProviders = model.RequiredProviders,
-			AuthDeliveryType = model.AuthDeliveryType,
-			AuthDeliveryWebhookUrl = model.AuthDeliveryWebhookUrl,
-			AuthDeliveryBrokerExchangeName = model.AuthDeliveryBrokerExchangeName,
-			AuthDeliveryBrokerRoutingKey = model.AuthDeliveryBrokerRoutingKey,
+			AuthCompletionType = model.AuthCompletionType,
+			AuthCompletionRedirectUrl = model.AuthCompletionRedirectUrl,
+			AuthCompletionBrokerExchangeName = model.AuthCompletionBrokerExchangeName,
+			AuthCompletionBrokerRoutingKey = model.AuthCompletionBrokerRoutingKey,
 			Translations = model.Translations
 		};
 	}
 
-	private static ProjectAuthDelivery ToAuthDelivery(ProjectModel model)
+	private static ProjectAuthCompletion ToAuthCompletion(ProjectModel model)
 	{
-		return (ProjectAuthDeliveryType)model.AuthDeliveryType switch
+		return (ProjectAuthCompletionType)model.AuthCompletionType switch
 		{
-			ProjectAuthDeliveryType.Disabled => ProjectAuthDelivery.CreateDisabled(),
-			ProjectAuthDeliveryType.Webhook => ProjectAuthDelivery.CreateWebhook(
-				new ProjectAuthDeliveryWebhook(
-					model.AuthDeliveryWebhookUrl ?? throw new ProjectAuthDeliveryInvalidStateException())),
-			ProjectAuthDeliveryType.MessageBroker => ProjectAuthDelivery.CreateBroker(
-				new ProjectAuthDeliveryBroker(
-					model.AuthDeliveryBrokerExchangeName ?? throw new ProjectAuthDeliveryInvalidStateException(),
-					model.AuthDeliveryBrokerRoutingKey)),
-			_ => throw new ProjectAuthDeliveryInvalidStateException()
+			ProjectAuthCompletionType.Disabled => ProjectAuthCompletion.CreateDisabled(),
+			ProjectAuthCompletionType.Redirect => ProjectAuthCompletion.CreateRedirect(
+				new ProjectAuthCompletionRedirect(
+					model.AuthCompletionRedirectUrl ?? throw new ProjectAuthCompletionInvalidStateException())),
+			ProjectAuthCompletionType.MessageBroker => ProjectAuthCompletion.CreateBroker(
+				new ProjectAuthCompletionBroker(
+					model.AuthCompletionBrokerExchangeName ?? throw new ProjectAuthCompletionInvalidStateException(),
+					model.AuthCompletionBrokerRoutingKey)),
+			_ => throw new ProjectAuthCompletionInvalidStateException()
 		};
 	}
 }

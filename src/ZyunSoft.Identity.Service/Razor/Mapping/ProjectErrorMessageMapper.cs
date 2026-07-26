@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Localization;
 
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Broker.Exceptions;
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Webhook.Exceptions;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Broker.Exceptions;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Redirect.Exceptions;
 using ZyunSoft.Identity.Service.Features.Project.Description.Exceptions;
 using ZyunSoft.Identity.Service.Features.Project.Exceptions;
 using ZyunSoft.Identity.Service.Features.Project.Name.Exceptions;
@@ -33,8 +33,8 @@ internal static class ProjectErrorMessageMapper
 			ProjectNameEmptyException => localizer["ProjectNameEmpty"].Value,
 			ProjectNameTooLongException nameTooLongException => localizer["ProjectNameTooLong", nameTooLongException.MaxLength].Value,
 			ProjectDescriptionTooLongException descriptionTooLongException => localizer["ProjectDescriptionTooLong", descriptionTooLongException.MaxLength].Value,
-			ProjectAuthDeliveryWebhookUrlInvalidException => localizer["WebhookUrlInvalid"].Value,
-			ProjectAuthDeliveryBrokerExchangeNameEmptyException => localizer["ExchangeNameEmpty"].Value,
+			ProjectAuthCompletionRedirectUrlInvalidException => localizer["RedirectUrlInvalid"].Value,
+			ProjectAuthCompletionBrokerExchangeNameEmptyException => localizer["ExchangeNameEmpty"].Value,
 			ProjectSecretInvalidException => localizer["ProjectSecretInvalid"].Value,
 			TotpCodeInvalidException => localizer["TotpCodeInvalid"].Value,
 			_ => throw exception

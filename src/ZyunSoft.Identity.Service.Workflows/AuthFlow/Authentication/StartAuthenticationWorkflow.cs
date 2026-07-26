@@ -18,6 +18,7 @@ public sealed class StartAuthenticationWorkflow(
 	/// <summary>Створює або повертає authentication flow, прив'язаний до браузера.</summary>
 	/// <param name="projectExternalId">Зовнішній ідентифікатор цільового проєкта.</param>
 	/// <param name="ipAddress">IP-адреса браузера.</param>
+	/// <param name="state">Непрозорий стан цільового проєкта для callback.</param>
 	/// <param name="browserFlowId">Ідентифікатор flow із захищеної browser-cookie.</param>
 	/// <param name="browserFlowSecret">Секрет flow із захищеної browser-cookie.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
@@ -25,6 +26,7 @@ public sealed class StartAuthenticationWorkflow(
 	public async Task<AuthFlowAggregate> ExecuteAsync(
 		ProjectExternalId projectExternalId,
 		IpAddress ipAddress,
+		string state,
 		Guid? browserFlowId = null,
 		string? browserFlowSecret = null,
 		CancellationToken cancellationToken = default)
@@ -53,8 +55,19 @@ public sealed class StartAuthenticationWorkflow(
 			}
 		}
 
-		AuthFlowAggregate flow = AuthFlowAggregate.CreateAuthentication(project.Id, ipAddress);
+		AuthFlowAggregate flow = AuthFlowAggregate.CreateAuthentication(project.Id, ipAddress, state);
 		await authFlowRepository.SaveAsync(flow, cancellationToken);
 		return flow;
+	}
+
+	/// <summary>Створює flow для внутрішнього браузерного сценарію без зовнішнього state.</summary>
+	public Task<AuthFlowAggregate> ExecuteAsync(
+		ProjectExternalId projectExternalId,
+		IpAddress ipAddress,
+		Guid? browserFlowId = null,
+		string? browserFlowSecret = null,
+		CancellationToken cancellationToken = default)
+	{
+		return ExecuteAsync(projectExternalId, ipAddress, "identity", browserFlowId, browserFlowSecret, cancellationToken);
 	}
 }

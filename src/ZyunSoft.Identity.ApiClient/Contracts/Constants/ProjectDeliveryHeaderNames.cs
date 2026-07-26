@@ -1,6 +1,6 @@
 namespace ZyunSoft.Identity.ApiClient.Contracts.Constants;
 
-/// <summary>Назви HTTP-заголовків інтеграційної доставки проєкту.</summary>
+/// <summary>Назви метаданих інтеграційної доставки проєкту.</summary>
 public static class ProjectDeliveryHeaderNames
 {
 	/// <summary>Тип інтеграційної події.</summary>
@@ -12,6 +12,4 @@ public static class ProjectDeliveryHeaderNames
 	/// <summary>Порядковий номер спроби доставки.</summary>
 	public const string Attempt = "X-Zyun-Identity-Delivery-Attempt";
 
-	/// <summary>HMAC SHA-256 підпис незміненого тіла повідомлення.</summary>
-	public const string Signature = "X-Zyun-Identity-Signature";
 }

@@ -3,10 +3,11 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.Project;
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Enums;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Enums;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
 using ZyunSoft.Identity.Service.Workflows.SessionManagement;
 
@@ -26,6 +27,7 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 	/// <param name="flow">Підтверджений flow авторизації.</param>
 	/// <param name="identityProjectId">Ідентифікатор системного Identity-проєкта.</param>
 	/// <param name="hasExistingIdentitySession">Чи має браузер чинну сесію Identity.</param>
+	/// <param name="deferIdentityProjectCompletion">Чи має сервісний callback окремо створити браузерну сесію.</param>
 	/// <param name="allowProjectConfirmationStep">Чи дозволено завершити вже підтверджений сервісний flow.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Результат підтвердження та, за потреби, нова сесія.</returns>
@@ -33,6 +35,7 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 		AuthFlowAggregate flow,
 		ProjectId identityProjectId,
 		bool hasExistingIdentitySession,
+		bool deferIdentityProjectCompletion = false,
 		bool allowProjectConfirmationStep = false,
 		CancellationToken cancellationToken = default)
 	{
@@ -55,29 +58,39 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 				_ => throw new AuthFlowInvalidTransitionException()
 			};
 
-			IdentitySessionCredentials? createdSession = null;
-			if (!hasExistingIdentitySession)
-			{
-				CreateSessionResult sessionResult = await createSessionWorkflow.ExecuteAsync(
-					userId,
-					identityProjectId,
-					providerIdentity.Provider,
-					flow.IpAddress,
-					transactionCancellationToken);
-				createdSession = new IdentitySessionCredentials(sessionResult.Session.Id, sessionResult.Secret);
-			}
 			if (isExternalProjectAlreadyConfirmed)
 			{
-				return new ConfirmIdentityAuthenticationResult(createdSession, true);
+				IdentitySessionCredentials? existingProjectSession = await CreateIdentitySessionAsync(
+					userId,
+					providerIdentity,
+					identityProjectId,
+					flow.IpAddress,
+					hasExistingIdentitySession,
+					transactionCancellationToken);
+				return new ConfirmIdentityAuthenticationResult(existingProjectSession, true);
 			}
 
+			if (flow.ProjectId == identityProjectId && deferIdentityProjectCompletion)
+			{
+				flow.StartProjectConfirmation();
+				await authFlowRepository.SaveAsync(flow, transactionCancellationToken);
+				return new ConfirmIdentityAuthenticationResult(CreatedSession: null, RequiresProjectConfirmation: true);
+			}
+
+			IdentitySessionCredentials? createdSession = await CreateIdentitySessionAsync(
+				userId,
+				providerIdentity,
+				identityProjectId,
+				flow.IpAddress,
+				hasExistingIdentitySession,
+				transactionCancellationToken);
 			var requiresProjectConfirmation = flow.ProjectId != identityProjectId;
 			if (requiresProjectConfirmation)
 			{
 				flow.StartProjectConfirmation();
 				await authFlowRepository.SaveAsync(flow, transactionCancellationToken);
 				Project targetProject = await projectRepository.GetByIdAsync(flow.ProjectId, transactionCancellationToken);
-				if (targetProject.Data.AuthDelivery.Type != ProjectAuthDeliveryType.Disabled)
+				if (targetProject.Data.AuthCompletion.Type == ProjectAuthCompletionType.MessageBroker)
 				{
 					AuthFlowDelivery delivery = new(
 						Guid.NewGuid(),
@@ -97,6 +110,28 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 
 			return new ConfirmIdentityAuthenticationResult(createdSession, requiresProjectConfirmation);
 		}, cancellationToken);
+	}
+
+	private async Task<IdentitySessionCredentials?> CreateIdentitySessionAsync(
+		UserId userId,
+		ProviderIdentity providerIdentity,
+		ProjectId identityProjectId,
+		IpAddress ipAddress,
+		bool hasExistingIdentitySession,
+		CancellationToken cancellationToken)
+	{
+		if (hasExistingIdentitySession)
+		{
+			return null;
+		}
+
+		CreateSessionResult sessionResult = await createSessionWorkflow.ExecuteAsync(
+			userId,
+			identityProjectId,
+			providerIdentity.Provider,
+			ipAddress,
+			cancellationToken);
+		return new IdentitySessionCredentials(sessionResult.Session.Id, sessionResult.Secret);
 	}
 }
 

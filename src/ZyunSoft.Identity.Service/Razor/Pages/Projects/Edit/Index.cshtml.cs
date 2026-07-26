@@ -6,10 +6,10 @@ using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 
 using ZyunSoft.Identity.Service.Features.Project;
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery;
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Broker;
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Enums;
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Webhook;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Broker;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Enums;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Redirect;
 using ZyunSoft.Identity.Service.Features.Project.Description;
 using ZyunSoft.Identity.Service.Features.Project.Exceptions;
 using ZyunSoft.Identity.Service.Features.Project.Name;
@@ -87,11 +87,11 @@ public sealed class IndexModel(
 
 	/// <summary>Тип доставки успішної авторизації.</summary>
 	[BindProperty]
-	public ProjectAuthDeliveryType AuthDeliveryType { get; set; }
+	public ProjectAuthCompletionType AuthCompletionType { get; set; }
 
-	/// <summary>URL webhook.</summary>
+	/// <summary>URL браузерного callback після успішної авторизації.</summary>
 	[BindProperty]
-	public string? WebhookUrl { get; set; }
+	public string? RedirectUrl { get; set; }
 
 	/// <summary>Назва RabbitMQ exchange.</summary>
 	[BindProperty]
@@ -212,7 +212,7 @@ public sealed class IndexModel(
 				translations,
 				languagesToRemove,
 				IsServiceProject ? currentProject.Data.RequiredProviders : CreateRequiredProviders(),
-				IsServiceProject ? currentProject.Data.AuthDelivery : CreateAuthDelivery(),
+				IsServiceProject ? currentProject.Data.AuthCompletion : CreateAuthCompletion(),
 				SaveTotpCode,
 				cancellationToken);
 			SuccessMessage = localizer["ProjectSaved"].Value;
@@ -336,10 +336,10 @@ public sealed class IndexModel(
 		DiscordRequired = project.Data.RequiredProviders.Contains(Provider.Discord);
 		TelegramRequired = project.Data.RequiredProviders.Contains(Provider.Telegram);
 		GoogleRequired = project.Data.RequiredProviders.Contains(Provider.Google);
-		AuthDeliveryType = project.Data.AuthDelivery.Type;
-		WebhookUrl = project.Data.AuthDelivery.Webhook?.Url.ToString();
-		BrokerExchangeName = project.Data.AuthDelivery.Broker?.ExchangeName;
-		BrokerRoutingKey = project.Data.AuthDelivery.Broker?.RoutingKey;
+		AuthCompletionType = project.Data.AuthCompletion.Type;
+		RedirectUrl = project.Data.AuthCompletion.Redirect?.Url.ToString();
+		BrokerExchangeName = project.Data.AuthCompletion.Broker?.ExchangeName;
+		BrokerRoutingKey = project.Data.AuthCompletion.Broker?.RoutingKey;
 	}
 
 	private async Task<Project> GetOwnProjectAsync(long id, CancellationToken cancellationToken)
@@ -375,14 +375,14 @@ public sealed class IndexModel(
 		return new ProjectRequiredProviders(providers);
 	}
 
-	private ProjectAuthDelivery CreateAuthDelivery()
+	private ProjectAuthCompletion CreateAuthCompletion()
 	{
-		return AuthDeliveryType switch
+		return AuthCompletionType switch
 		{
-			ProjectAuthDeliveryType.Disabled => ProjectAuthDelivery.CreateDisabled(),
-			ProjectAuthDeliveryType.Webhook => ProjectAuthDelivery.CreateWebhook(new ProjectAuthDeliveryWebhook(WebhookUrl ?? string.Empty)),
-			ProjectAuthDeliveryType.MessageBroker => ProjectAuthDelivery.CreateBroker(
-				new ProjectAuthDeliveryBroker(BrokerExchangeName ?? string.Empty, BrokerRoutingKey)),
+			ProjectAuthCompletionType.Disabled => ProjectAuthCompletion.CreateDisabled(),
+			ProjectAuthCompletionType.Redirect => ProjectAuthCompletion.CreateRedirect(new ProjectAuthCompletionRedirect(RedirectUrl ?? string.Empty)),
+			ProjectAuthCompletionType.MessageBroker => ProjectAuthCompletion.CreateBroker(
+				new ProjectAuthCompletionBroker(BrokerExchangeName ?? string.Empty, BrokerRoutingKey)),
 			_ => throw new InvalidOperationException()
 		};
 	}

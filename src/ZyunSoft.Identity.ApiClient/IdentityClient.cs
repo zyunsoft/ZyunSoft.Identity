@@ -18,10 +18,11 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 	private const int MaximumSessionExistenceCheckSize = 500;
 
 	/// <summary>Створює auth flow для браузерного клієнта.</summary>
-	public async Task<AuthFlowStartDto> StartAuthFlowAsync(string clientIpAddress, CancellationToken cancellationToken = default)
+	public async Task<AuthFlowStartDto> StartAuthFlowAsync(string clientIpAddress, string? state = null, CancellationToken cancellationToken = default)
 	{
+		state ??= Guid.NewGuid().ToString("N");
 		using HttpRequestMessage request = CreateRequest(HttpMethod.Post, "api/auth-flows");
-		request.Content = JsonContent.Create(new StartAuthFlowRequestDto(clientIpAddress));
+		request.Content = JsonContent.Create(new StartAuthFlowRequestDto(clientIpAddress, state));
 		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
 		if (response.StatusCode == HttpStatusCode.BadRequest)
 		{
@@ -33,6 +34,12 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 			?? throw new InvalidOperationException("Identity returned an empty auth flow response.");
 	}
 
+	/// <summary>Створює auth flow з автоматично згенерованим state.</summary>
+	public Task<AuthFlowStartDto> StartAuthFlowAsync(string clientIpAddress, CancellationToken cancellationToken)
+	{
+		return StartAuthFlowAsync(clientIpAddress, state: null, cancellationToken);
+	}
+
 	/// <summary>
 	/// Створює адресний запит авторизації, який з'являється в обліковому записі користувача з указаним UUID.
 	/// Повторний виклик для того самого активного запиту повертає той самий flow.
@@ -40,16 +47,27 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 	public async Task<AuthFlowStartDto> StartUserAuthorizationRequestByExternalIdAsync(
 		Guid userExternalId,
 		string clientIpAddress,
+		string? state = null,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentOutOfRangeException.ThrowIfEqual(userExternalId, Guid.Empty);
+		state ??= Guid.NewGuid().ToString("N");
 
 		using HttpRequestMessage request = CreateRequest(HttpMethod.Post, "api/auth-flows/user-requests/by-user-id");
-		request.Content = JsonContent.Create(new StartUserAuthorizationRequestByExternalIdDto(userExternalId, clientIpAddress));
+		request.Content = JsonContent.Create(new StartUserAuthorizationRequestByExternalIdDto(userExternalId, clientIpAddress, state));
 		using HttpResponseMessage response = await httpClient.SendAsync(request, cancellationToken);
 		await EnsureUserAuthorizationRequestStartSuccessAsync(response, cancellationToken);
 		return await response.Content.ReadFromJsonAsync<AuthFlowStartDto>(cancellationToken)
 			?? throw new InvalidOperationException("Identity returned an empty user authorization request response.");
+	}
+
+	/// <summary>Створює адресний запит з автоматично згенерованим state.</summary>
+	public Task<AuthFlowStartDto> StartUserAuthorizationRequestByExternalIdAsync(
+		Guid userExternalId,
+		string clientIpAddress,
+		CancellationToken cancellationToken)
+	{
+		return StartUserAuthorizationRequestByExternalIdAsync(userExternalId, clientIpAddress, state: null, cancellationToken);
 	}
 
 	/// <summary>Створює сесію проєкта на основі вже підтвердженого auth flow.</summary>

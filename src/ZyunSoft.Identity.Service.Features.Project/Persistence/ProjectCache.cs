@@ -81,10 +81,10 @@ internal sealed class ProjectCache(
 			&& left.OwnerId == right.OwnerId
 			&& left.SecretHash == right.SecretHash
 			&& left.RequiredProviders == right.RequiredProviders
-			&& left.AuthDeliveryType == right.AuthDeliveryType
-			&& left.AuthDeliveryWebhookUrl == right.AuthDeliveryWebhookUrl
-			&& left.AuthDeliveryBrokerExchangeName == right.AuthDeliveryBrokerExchangeName
-			&& left.AuthDeliveryBrokerRoutingKey == right.AuthDeliveryBrokerRoutingKey;
+			&& left.AuthCompletionType == right.AuthCompletionType
+			&& left.AuthCompletionRedirectUrl == right.AuthCompletionRedirectUrl
+			&& left.AuthCompletionBrokerExchangeName == right.AuthCompletionBrokerExchangeName
+			&& left.AuthCompletionBrokerRoutingKey == right.AuthCompletionBrokerRoutingKey;
 	}
 
 	/// <summary>

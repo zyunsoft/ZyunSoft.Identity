@@ -22,6 +22,7 @@ public sealed class StartUserAuthorizationRequestWorkflow(
 		ProjectExternalId projectExternalId,
 		UserExternalId userExternalId,
 		IpAddress ipAddress,
+		string state,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(projectExternalId);
@@ -29,13 +30,24 @@ public sealed class StartUserAuthorizationRequestWorkflow(
 		ArgumentNullException.ThrowIfNull(ipAddress);
 
 		User user = await userRepository.GetByExternalIdAsync(userExternalId, cancellationToken);
-		return await CreateAsync(projectExternalId, user, ipAddress, cancellationToken);
+		return await CreateAsync(projectExternalId, user, ipAddress, state, cancellationToken);
+	}
+
+	/// <summary>Створює внутрішній адресний запит без зовнішнього state.</summary>
+	public Task<UserAuthorizationRequestStartResult> ExecuteAsync(
+		ProjectExternalId projectExternalId,
+		UserExternalId userExternalId,
+		IpAddress ipAddress,
+		CancellationToken cancellationToken = default)
+	{
+		return ExecuteAsync(projectExternalId, userExternalId, ipAddress, "identity", cancellationToken);
 	}
 
 	private async Task<UserAuthorizationRequestStartResult> CreateAsync(
 		ProjectExternalId projectExternalId,
 		User user,
 		IpAddress ipAddress,
+		string state,
 		CancellationToken cancellationToken)
 	{
 		return await postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
@@ -50,7 +62,7 @@ public sealed class StartUserAuthorizationRequestWorkflow(
 				return new UserAuthorizationRequestStartResult(existingFlow, false);
 			}
 
-			AuthFlowAggregate flow = AuthFlowAggregate.CreateUserApproval(project.Id, ipAddress, user.Id);
+			AuthFlowAggregate flow = AuthFlowAggregate.CreateUserApproval(project.Id, ipAddress, user.Id, state);
 			await authFlowRepository.SaveAsync(flow, transactionCancellationToken);
 			await enqueueAuthorizationRequestReceivedNotificationWorkflow.ExecuteAsync(user, project, flow, transactionCancellationToken);
 			return new UserAuthorizationRequestStartResult(flow, true);

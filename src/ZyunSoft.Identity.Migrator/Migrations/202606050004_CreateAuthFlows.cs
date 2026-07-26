@@ -21,6 +21,7 @@ public sealed class CreateAuthFlows : Migration
 			.WithColumn("project_id").AsInt64().NotNullable()
 			.WithColumn("target_user_id").AsInt64().Nullable()
 			.WithColumn("ip_address").AsString(45).NotNullable()
+			.WithColumn("state").AsString(2048).NotNullable()
 			.WithColumn("secret").AsString(int.MaxValue).NotNullable()
 			.WithColumn("created_at").AsDateTimeOffset().NotNullable()
 			.WithColumn("expires_at").AsDateTimeOffset().NotNullable()

@@ -1,11 +1,11 @@
-using ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Broker.Exceptions;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Broker.Exceptions;
 
-namespace ZyunSoft.Identity.Service.Features.Project.AuthDelivery.Broker;
+namespace ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Broker;
 
 /// <summary>
 /// Налаштування доставки через брокер повідомлень.
 /// </summary>
-public sealed record ProjectAuthDeliveryBroker
+public sealed record ProjectAuthCompletionBroker
 {
 	/// <summary>
 	/// Назва exchange для доставки.
@@ -22,12 +22,12 @@ public sealed record ProjectAuthDeliveryBroker
 	/// </summary>
 	/// <param name="exchangeName">Назва exchange.</param>
 	/// <param name="routingKey">Додатковий ключ маршрутизації.</param>
-	/// <exception cref="ProjectAuthDeliveryBrokerExchangeNameEmptyException">Виникає, коли exchange name порожній.</exception>
-	public ProjectAuthDeliveryBroker(string exchangeName, string? routingKey = null)
+	/// <exception cref="ProjectAuthCompletionBrokerExchangeNameEmptyException">Виникає, коли exchange name порожній.</exception>
+	public ProjectAuthCompletionBroker(string exchangeName, string? routingKey = null)
 	{
 		if (string.IsNullOrWhiteSpace(exchangeName))
 		{
-			throw new ProjectAuthDeliveryBrokerExchangeNameEmptyException();
+			throw new ProjectAuthCompletionBrokerExchangeNameEmptyException();
 		}
 
 		ExchangeName = exchangeName.Trim();

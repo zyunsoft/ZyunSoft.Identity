@@ -15,6 +15,8 @@ internal sealed record AuthFlowModel
 
 	public IPAddress IpAddress { get; init; } = IPAddress.Loopback;
 
+	public string State { get; init; } = string.Empty;
+
 	public string Secret { get; init; } = string.Empty;
 
 	public DateTimeOffset CreatedAt { get; init; }

@@ -43,7 +43,7 @@
   <data name="AuthenticationConfirmedDescription" xml:space="preserve"><value>Авторизацію підтверджено. Проєкт може отримати сесію через API</value></data>
   <data name="ProjectAuthenticationCompletedTitle" xml:space="preserve"><value>Авторизацію успішно завершено</value></data>
   <data name="ProjectAuthenticationCompletedDescription" xml:space="preserve"><value>Ви можете повернутися до проєкта та продовжити роботу</value></data>
-  <data name="RetryDelivery" xml:space="preserve"><value>Надіслати ще раз</value></data>
+  <data name="RetryBrokerCompletion" xml:space="preserve"><value>Надіслати через RabbitMQ ще раз</value></data>
   <data name="ProjectAuthenticationTestReady" xml:space="preserve"><value>Авторизацію підтверджено й надіслано проєкту. Тепер можна отримати тестову сесію</value></data>
   <data name="GetProjectAuthenticationTestSession" xml:space="preserve"><value>Отримати тестову сесію</value></data>
   <data name="ProjectAuthenticationTestSession" xml:space="preserve"><value>Тестова сесія проєкта</value></data>

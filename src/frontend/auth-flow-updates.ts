@@ -70,20 +70,21 @@ export function initializeAuthFlowUpdates(): void {
 
 		isHandlingUpdate = true;
 		socket?.close();
-		if (await completeTelegramAuthenticationAsync()) {
-			window.location.replace("/");
+		const completionUrl = await completeTelegramAuthenticationAsync();
+		if (completionUrl !== undefined) {
+			window.location.replace(completionUrl);
 			return;
 		}
 
 		window.location.reload();
 	}
 
-	async function completeTelegramAuthenticationAsync(): Promise<boolean> {
+	async function completeTelegramAuthenticationAsync(): Promise<string | undefined> {
 		const token = document.querySelector<HTMLInputElement>(
 			"input[name='__RequestVerificationToken']"
 		)?.value;
 		if (token === undefined || token.length === 0) {
-			return false;
+			return undefined;
 		}
 
 		const completionUrl = resolvedUpdatesUrl.replace(
@@ -97,9 +98,13 @@ export function initializeAuthFlowUpdates(): void {
 				headers: { "Content-Type": "application/x-www-form-urlencoded" },
 				body: new URLSearchParams({ __RequestVerificationToken: token }),
 			});
-			return response.status === 204;
+			if (response.status !== 204) {
+				return undefined;
+			}
+
+			return response.headers.get("X-Zyun-Identity-Auth-Completion-Url") ?? "/";
 		} catch {
-			return false;
+			return undefined;
 		}
 	}
 }

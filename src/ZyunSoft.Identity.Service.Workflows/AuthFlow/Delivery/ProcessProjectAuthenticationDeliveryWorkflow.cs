@@ -11,14 +11,14 @@ using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
 
 namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Delivery;
 
-/// <summary>Обробляє один захоплений запис outbox доставки auth flow.</summary>
+/// <summary>Обробляє один захоплений запис outbox RabbitMQ для auth flow.</summary>
 public sealed class ProcessProjectAuthenticationDeliveryWorkflow(
 	AuthFlowRepository authFlowRepository,
 	AuthFlowDeliveryRepository authFlowDeliveryRepository,
 	ProjectRepository projectRepository,
 	ProjectDeliveryDispatcher dispatcher)
 {
-	/// <summary>Виконує доставку, видаляє завершений запис або планує повторну спробу.</summary>
+	/// <summary>Надсилає RabbitMQ-подію, видаляє завершений запис або планує повторну спробу.</summary>
 	/// <param name="delivery">Захоплений запис outbox.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Результат обробки.</returns>

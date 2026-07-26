@@ -89,8 +89,13 @@ IEnumerable<Guid> expiredOrTerminatedSessionIds = localSessionIds.Where(id => !a
 одноразовий секрет, тому не логуйтесь і не зберігайте його довше строку дії flow.
 
 Користувач сканує код у Telegram Mini App Zyun ID. Після успішного
-підтвердження сервіс доставляє ідентифікатор flow за налаштованим для проєкта
-webhook або через брокер повідомлень.
+підтвердження браузер перенаправляється на callback URL проєкта або подія
+публікується через RabbitMQ — залежно від налаштувань проєкта.
+
+Для режиму перенаправлення Identity додає до callback URL параметри `flowId` і
+`state`. Проєкт має зчитати їх, перевірити власний `state` і викликати
+`CreateSessionFromConfirmedAuthFlowAsync(flowId)`. Для сервісного проєкта
+використовується маршрут `/auth/complete`.
 
 ## Надійна доставка подій проєкту
 
@@ -99,22 +104,12 @@ Identity доставляє два типи подій:
 - `auth-flow.confirmed` з тілом `AuthFlowDeliveryDto`;
 - `session.terminated` з тілом `SessionTerminatedDeliveryDto`.
 
-Тип webhook-події передається в `X-Zyun-Identity-Event-Type`, а для RabbitMQ — у
-`BasicProperties.Type`. `deliveryId` не змінюється між повторними спробами,
+Для RabbitMQ тип події передається у `BasicProperties.Type`. `deliveryId` не змінюється між повторними спробами,
 тому отримувач має зберігати його та ігнорувати повторну обробку вже отриманої
 доставки. Для `session.terminated` потрібно завершити локальний доступ,
 пов'язаний із переданим `sessionId`.
 
-Для webhook сервіс надсилає JSON-тіло й заголовки
-`X-Zyun-Identity-Event-Type`, `X-Zyun-Identity-Delivery-Id`, `X-Zyun-Identity-Delivery-Attempt` та
-`X-Zyun-Identity-Signature`. Останній має формат `sha256=<hex>` і є HMAC-SHA-256 від
-незмінених байтів HTTP-тіла. Для перевірки використовуйте
-`ProjectDeliveryWebhookSignature.Verify(signature, projectSecret, body)` з
-пакета ApiClient; вона обчислює ключ із секрету проєкта та порівнює підпис у
-сталому часі. Лише після успішної перевірки обробляйте повідомлення. Відповідь `2xx`
-підтверджує доставку; усі інші відповіді повторюються, доки outbox-подія чинна.
-
-Приклад маршрутизації webhook після перевірки підпису:
+Приклад маршрутизації RabbitMQ-події:
 
 ```csharp
 switch (eventType)
