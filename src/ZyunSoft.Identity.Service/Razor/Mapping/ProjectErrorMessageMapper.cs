@@ -34,6 +34,7 @@ internal static class ProjectErrorMessageMapper
 			ProjectNameTooLongException nameTooLongException => localizer["ProjectNameTooLong", nameTooLongException.MaxLength].Value,
 			ProjectDescriptionTooLongException descriptionTooLongException => localizer["ProjectDescriptionTooLong", descriptionTooLongException.MaxLength].Value,
 			ProjectAuthCompletionRedirectUrlInvalidException => localizer["RedirectUrlInvalid"].Value,
+			ProjectAuthCompletionSessionTerminationCallbackUrlInvalidException => localizer["SessionTerminationCallbackUrlInvalid"].Value,
 			ProjectAuthCompletionBrokerExchangeNameEmptyException => localizer["ExchangeNameEmpty"].Value,
 			ProjectSecretInvalidException => localizer["ProjectSecretInvalid"].Value,
 			TotpCodeInvalidException => localizer["TotpCodeInvalid"].Value,

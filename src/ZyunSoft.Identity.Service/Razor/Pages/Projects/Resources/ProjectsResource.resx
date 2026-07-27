@@ -253,6 +253,10 @@
     <value>Вкажіть коректний HTTP або HTTPS URL для завершення авторизації</value>
     <comment/>
   </data>
+  <data name="SessionTerminationCallbackUrlInvalid" xml:space="preserve">
+    <value>Вкажіть коректний HTTP або HTTPS URL для сповіщення про завершення сесії</value>
+    <comment/>
+  </data>
   <data name="ExchangeNameEmpty" xml:space="preserve">
     <value>Вкажіть назву RabbitMQ exchange</value>
     <comment/>
@@ -311,6 +315,14 @@
   </data>
   <data name="RedirectUrl" xml:space="preserve">
     <value>URL завершення авторизації</value>
+    <comment/>
+  </data>
+  <data name="SessionTerminationCallbackUrl" xml:space="preserve">
+    <value>URL сповіщення про завершення сесії</value>
+    <comment/>
+  </data>
+  <data name="SessionTerminationCallbackUrlHelp" xml:space="preserve">
+    <value>Використовується лише для фонового повідомлення про завершення сесії</value>
     <comment/>
   </data>
   <data name="ExchangeName" xml:space="preserve">

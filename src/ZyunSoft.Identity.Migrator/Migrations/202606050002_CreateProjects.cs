@@ -29,6 +29,7 @@ public sealed class CreateProjects : Migration
 				.WithColumn("required_providers").AsInt64().NotNullable()
 				.WithColumn("auth_completion_type").AsInt16().NotNullable()
 				.WithColumn("auth_completion_redirect_url").AsString(int.MaxValue).Nullable()
+				.WithColumn("auth_completion_session_termination_callback_url").AsString(int.MaxValue).Nullable()
 				.WithColumn("auth_completion_broker_exchange_name").AsString(int.MaxValue).Nullable()
 				.WithColumn("auth_completion_broker_routing_key").AsString(int.MaxValue).Nullable();
 
@@ -36,7 +37,6 @@ public sealed class CreateProjects : Migration
 				.FromTable(DatabaseTableNames.Projects).ForeignColumn("owner_id")
 				.ToTable(DatabaseTableNames.Users).PrimaryColumn("id");
 		}
-
 		if (!Schema.Table(DatabaseTableNames.ProjectTranslations).Exists())
 		{
 			_ = Create.Table(DatabaseTableNames.ProjectTranslations)
@@ -63,6 +63,7 @@ public sealed class CreateProjects : Migration
 				required_providers,
 				auth_completion_type,
 				auth_completion_redirect_url,
+				auth_completion_session_termination_callback_url,
 				auth_completion_broker_exchange_name,
 				auth_completion_broker_routing_key
 			)
@@ -78,8 +79,18 @@ public sealed class CreateProjects : Migration
 				1,
 				'{ServiceProjectRedirectUrl}',
 				NULL,
+				NULL,
 				NULL
-			);
+			)
+			ON CONFLICT (external_id) DO UPDATE SET
+				owner_id = EXCLUDED.owner_id,
+				secret_hash = EXCLUDED.secret_hash,
+				required_providers = EXCLUDED.required_providers,
+				auth_completion_type = EXCLUDED.auth_completion_type,
+				auth_completion_redirect_url = EXCLUDED.auth_completion_redirect_url,
+				auth_completion_session_termination_callback_url = EXCLUDED.auth_completion_session_termination_callback_url,
+				auth_completion_broker_exchange_name = EXCLUDED.auth_completion_broker_exchange_name,
+				auth_completion_broker_routing_key = EXCLUDED.auth_completion_broker_routing_key;
 			""");
 
 		Execute.Sql($"""
@@ -98,7 +109,10 @@ public sealed class CreateProjects : Migration
 				{LanguageCodes.Ukrainian},
 				'Zyun ID',
 				'Вхід, реєстрація та підключення способів входу.'
-			);
+			)
+			ON CONFLICT (project_id, language) DO UPDATE SET
+				name = EXCLUDED.name,
+				description = EXCLUDED.description;
 			""");
 
 		Execute.Sql($"""
@@ -117,7 +131,10 @@ public sealed class CreateProjects : Migration
 				{LanguageCodes.English},
 				'Zyun ID',
 				'Sign in, registration, and connecting sign-in methods.'
-			);
+			)
+			ON CONFLICT (project_id, language) DO UPDATE SET
+				name = EXCLUDED.name,
+				description = EXCLUDED.description;
 			""");
 	}
 

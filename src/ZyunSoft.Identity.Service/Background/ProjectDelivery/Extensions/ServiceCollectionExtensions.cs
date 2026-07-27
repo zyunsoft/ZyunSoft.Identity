@@ -8,6 +8,7 @@ internal static class ServiceCollectionExtensions
 	{
 		ArgumentNullException.ThrowIfNull(services);
 
+		_ = services.AddHttpClient("ProjectDeliveryCallback");
 		_ = services.AddScoped<ProjectDeliveryDispatcher, RabbitProjectDeliveryDispatcher>();
 		return services;
 	}

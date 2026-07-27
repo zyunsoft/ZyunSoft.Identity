@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 using RabbitMQ.Client;
@@ -13,9 +14,12 @@ namespace ZyunSoft.Identity.Service.Background.ProjectDelivery;
 
 /// <summary>Доставляє інтеграційні події проєкту через RabbitMQ.</summary>
 internal sealed class RabbitProjectDeliveryDispatcher(
+	IHttpClientFactory httpClientFactory,
 	IConnection rabbitMqConnection,
 	JsonSerializerOptions jsonSerializerOptions) : ProjectDeliveryDispatcher
 {
+	private const string CallbackHttpClientName = "ProjectDeliveryCallback";
+
 	/// <inheritdoc />
 	public override async Task DispatchAsync(
 		ProjectAggregate project,
@@ -29,6 +33,12 @@ internal sealed class RabbitProjectDeliveryDispatcher(
 		{
 			case ProjectAuthCompletionType.MessageBroker:
 				await DispatchMessageAsync(project, eventType, deliveryId, attempt, message, cancellationToken);
+				return;
+			case ProjectAuthCompletionType.Redirect when string.Equals(
+				eventType,
+				ProjectDeliveryEventTypes.SessionTerminated,
+				StringComparison.Ordinal):
+				await DispatchCallbackAsync(project, eventType, deliveryId, attempt, message, cancellationToken);
 				return;
 			case ProjectAuthCompletionType.Disabled:
 				break;
@@ -75,5 +85,32 @@ internal sealed class RabbitProjectDeliveryDispatcher(
 			basicProperties: properties,
 			body: body,
 			cancellationToken: cancellationToken);
+	}
+
+	private async Task DispatchCallbackAsync(
+		ProjectAggregate project,
+		string eventType,
+		Guid deliveryId,
+		int attempt,
+		object message,
+		CancellationToken cancellationToken)
+	{
+		Uri? callbackUrl = project.Data.AuthCompletion.Redirect?.SessionTerminationCallbackUrl;
+		if (callbackUrl is null)
+		{
+			return;
+		}
+
+		HttpClient client = httpClientFactory.CreateClient(CallbackHttpClientName);
+		using HttpRequestMessage request = new(HttpMethod.Post, callbackUrl)
+		{
+			Content = JsonContent.Create(message, options: jsonSerializerOptions)
+		};
+		_ = request.Headers.TryAddWithoutValidation(ProjectDeliveryHeaderNames.EventType, eventType);
+		_ = request.Headers.TryAddWithoutValidation(ProjectDeliveryHeaderNames.DeliveryId, deliveryId.ToString("D"));
+		_ = request.Headers.TryAddWithoutValidation(ProjectDeliveryHeaderNames.Attempt, attempt.ToString(CultureInfo.InvariantCulture));
+
+		using HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
+		_ = response.EnsureSuccessStatusCode();
 	}
 }

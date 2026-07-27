@@ -27,7 +27,7 @@ public sealed class ProcessSessionTerminationDeliveryWorkflow(
 		try
 		{
 			Project? project = await projectRepository.FindByIdAsync(delivery.ProjectId, cancellationToken);
-			if (project is null || project.Data.AuthCompletion.Type != ProjectAuthCompletionType.MessageBroker)
+			if (project is null || project.Data.AuthCompletion.Type == ProjectAuthCompletionType.Disabled)
 			{
 				await deliveryRepository.DeleteAsync(delivery.SessionId, cancellationToken);
 				return SessionTerminationDeliveryProcessingResult.Completed;
