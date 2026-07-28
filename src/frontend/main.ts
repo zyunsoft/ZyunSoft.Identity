@@ -32,6 +32,8 @@ initializeTelegramWebApp();
 initializeTelegramAuthorizationRequest();
 initializeUserAuthorizationRequestUpdates();
 
+let targetHighlightTimeout: number | undefined;
+
 function scrollToHashTarget(): void {
 	const hash = window.location.hash;
 	if (hash.length <= 1) {
@@ -47,6 +49,15 @@ function scrollToHashTarget(): void {
 	void target.offsetWidth;
 	target.classList.add("ui-note--targeted");
 	target.scrollIntoView({ behavior: "smooth", block: "start" });
+
+	if (targetHighlightTimeout !== undefined) {
+		window.clearTimeout(targetHighlightTimeout);
+	}
+
+	targetHighlightTimeout = window.setTimeout(() => {
+		target.classList.remove("ui-note--targeted");
+		targetHighlightTimeout = undefined;
+	}, 1800);
 }
 
 document.addEventListener("submit", (event) => {
@@ -120,3 +131,4 @@ document.addEventListener("htmx:historyRestore", () => {
 });
 
 window.addEventListener("hashchange", scrollToHashTarget);
+window.setTimeout(scrollToHashTarget);

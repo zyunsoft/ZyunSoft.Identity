@@ -14,20 +14,24 @@
 		scroll-margin-top: 7rem;
 	}
 
-	.ui-note--targetable:is(:target, .ui-note--targeted) {
-		border-color: rgb(103 232 249 / 0.7);
-		background-color: rgb(34 211 238 / 0.1);
-		box-shadow:
-			0 0 0 1px rgb(103 232 249 / 0.16),
-			0 0 32px rgb(34 211 238 / 0.12);
+	.ui-note--targetable.ui-note--targeted {
 		animation: ui-note-target-pulse 1.6s ease-out;
 	}
 
 	@keyframes ui-note-target-pulse {
-		from {
+		0%,
+		55% {
+			border-color: rgb(103 232 249 / 0.7);
+			background-color: rgb(34 211 238 / 0.1);
 			box-shadow:
 				0 0 0 1px rgb(103 232 249 / 0.5),
 				0 0 42px rgb(34 211 238 / 0.28);
+		}
+
+		100% {
+			border-color: rgb(255 255 255 / 0.1);
+			background-color: rgb(255 255 255 / 0.05);
+			box-shadow: none;
 		}
 	}
 }

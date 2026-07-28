@@ -64,13 +64,19 @@
 					</template>
 				</div>
 			}
-			<section class="ui-note ui-stack ui-stack--tight">
-				<p class="ui-label">@Localizer["ProjectName"]</p>
-				<p class="ui-value">@Model.Project.Data.GetName(Model.Language)</p>
-				@if (!Model.Project.Data.GetDescription(Model.Language).IsEmpty)
-				{
-					<p class="ui-context-text">@Model.Project.Data.GetDescription(Model.Language)</p>
-				}
+			<section class="ui-note ui-stack ui-stack--tight relative">
+				<div class="pr-14">
+					<p class="ui-label">@Localizer["ProjectName"]</p>
+					<p class="ui-value">@Model.Project.Data.GetName(Model.Language)</p>
+					@if (!Model.Project.Data.GetDescription(Model.Language).IsEmpty)
+					{
+						<p class="ui-context-text">@Model.Project.Data.GetDescription(Model.Language)</p>
+					}
+				</div>
+				<a class="ui-button ui-icon-button absolute top-5 right-5" asp-page="/Projects/Edit/Index" asp-route-id="@Model.Project.Id.Value"
+					aria-label="@Localizer["Settings"]" title="@Localizer["Settings"]">
+					<iconify-icon icon="solar:settings-bold"></iconify-icon>
+				</a>
 			</section>
 			<section class="ui-note ui-stack ui-stack--compact">
 				<p class="ui-label">@Localizer["ApiTestConfigurationTitle"]</p>
