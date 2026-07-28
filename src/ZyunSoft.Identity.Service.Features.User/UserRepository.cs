@@ -131,6 +131,20 @@ public abstract class UserRepository
 		string providerId,
 		CancellationToken cancellationToken = default);
 
+	/// <summary>Шукає користувачів за нікнеймом, UUID або ідентифікатором зовнішнього акаунта.</summary>
+	public abstract Task<IReadOnlyCollection<User>> SearchAsync(
+		string query,
+		int limit,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>Шукає сторінку користувачів за курсором внутрішнього ідентифікатора.</summary>
+	public abstract Task<SharedKernel.Pagination.CursorPage<User>> SearchPageAsync(
+		string query,
+		long? cursor,
+		bool previous,
+		int pageSize,
+		CancellationToken cancellationToken = default);
+
 	/// <summary>
 	/// Зберігає агрегат користувача.
 	/// </summary>

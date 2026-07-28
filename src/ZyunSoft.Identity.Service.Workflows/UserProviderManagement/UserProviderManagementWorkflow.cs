@@ -23,6 +23,62 @@ public sealed class UserProviderManagementWorkflow(
 	EnqueueProviderChangedNotificationWorkflow enqueueProviderChangedNotificationWorkflow,
 	PostgreSqlTransaction postgreSqlTransaction)
 {
+	/// <summary>Прив'язує зовнішній акаунт користувача вручну.</summary>
+	public async Task LinkAsync(
+		UserId userId,
+		Provider provider,
+		string providerId,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(userId);
+		ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+
+		_ = await postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
+		{
+			User user = await userRepository.GetByIdAsync(userId, transactionCancellationToken);
+			user.Data.LinkProvider(user.Id, provider, providerId);
+			_ = await userRepository.SaveAsync(user, transactionCancellationToken);
+			await enqueueProviderChangedNotificationWorkflow.ExecuteAsync(
+				user,
+				provider,
+				UserNotificationType.ProviderLinked,
+				cancellationToken: transactionCancellationToken);
+			return true;
+		}, cancellationToken);
+	}
+
+	/// <summary>Змінює ідентифікатор зовнішнього акаунта та завершує пов’язані сесії.</summary>
+	public async Task<int> ChangeProviderIdAsync(
+		UserId userId,
+		Provider provider,
+		string providerId,
+		string newProviderId,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(userId);
+		ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+		ArgumentException.ThrowIfNullOrWhiteSpace(newProviderId);
+
+		return await postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
+		{
+			User user = await userRepository.GetByIdAsync(userId, transactionCancellationToken);
+			if (!user.ChangeProviderId(provider, providerId, newProviderId))
+			{
+				throw new UserProviderNotLinkedException();
+			}
+
+			IReadOnlyCollection<Session> sessions = await sessionRepository.FindActiveByUserIdAsync(userId, transactionCancellationToken);
+			IReadOnlyCollection<Session> sessionsToTerminate = [.. sessions.Where(session => session.Data.Provider == provider)];
+			_ = await userRepository.SaveAsync(user, transactionCancellationToken);
+			foreach (Session session in sessionsToTerminate)
+			{
+				await sessionRepository.DeleteAsync(session.Id, transactionCancellationToken);
+			}
+
+			return sessionsToTerminate.Count;
+		}, cancellationToken);
+	}
+
 	/// <summary>
 	/// Відв'язує спосіб входу та завершує сесії проєктів, вимоги яких більше не виконуються.
 	/// </summary>

@@ -1,4 +1,5 @@
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
+using ZyunSoft.Identity.Service.SharedKernel.Pagination;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 namespace ZyunSoft.Identity.Service.Features.AuthFlow;
@@ -57,6 +58,14 @@ public abstract class AuthFlowRepository
 	/// <summary>Повертає чинні адресні запити авторизації користувача.</summary>
 	public abstract Task<IReadOnlyCollection<AuthFlow>> GetUserApprovalAsync(
 		UserId userId,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>Повертає сторінку чинних адресних запитів авторизації користувача.</summary>
+	public abstract Task<CursorPage<AuthFlow, Guid>> GetUserApprovalPageAsync(
+		UserId userId,
+		Guid? cursor,
+		bool previous,
+		int pageSize,
 		CancellationToken cancellationToken = default);
 
 	/// <summary>Знаходить чинний адресний запит конкретного проєкта до користувача.</summary>

@@ -1,6 +1,7 @@
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.Session.Exceptions;
+using ZyunSoft.Identity.Service.SharedKernel.Pagination;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 namespace ZyunSoft.Identity.Service.Workflows.SessionManagement;
@@ -12,6 +13,24 @@ public sealed class SessionManagementWorkflow(
 	SessionRepository sessionRepository,
 	ProjectRepository projectRepository)
 {
+	/// <summary>Повертає сторінку активних сесій користувача для вказаного проєкта.</summary>
+	public Task<CursorPage<Session, Guid>> GetPageAsync(
+		UserId userId,
+		ProjectId projectId,
+		Guid? cursor,
+		bool previous,
+		int pageSize,
+		CancellationToken cancellationToken = default)
+	{
+		return sessionRepository.FindActivePageByUserAndProjectAsync(
+			userId,
+			projectId,
+			cursor,
+			previous,
+			pageSize,
+			cancellationToken);
+	}
+
 	/// <summary>
 	/// Повертає активні сесії користувача, згруповані за проєктами.
 	/// </summary>

@@ -23,7 +23,7 @@ public sealed record UserPermissions
 	/// <exception cref="PermissionsInvalidException">Виникає, коли значення містить невідомі біти.</exception>
 	public UserPermissions(UserAccessRight value = UserAccessRight.None)
 	{
-		if (!FlagsHelper.HasOnlyKnownBits(value, UserAccessRight.ManageProjects))
+		if (!FlagsHelper.HasOnlyKnownBits(value, UserAccessRight.ManageProjects | UserAccessRight.ManageUsers))
 		{
 			throw new PermissionsInvalidException();
 		}
@@ -62,5 +62,14 @@ public sealed record UserPermissions
 	public bool CanManageProjects()
 	{
 		return Has(UserAccessRight.ManageProjects);
+	}
+
+	/// <summary>
+	/// Перевіряє право на керування користувачами.
+	/// </summary>
+	/// <returns>True, якщо доступ є.</returns>
+	public bool CanManageUsers()
+	{
+		return Has(UserAccessRight.ManageUsers);
 	}
 }

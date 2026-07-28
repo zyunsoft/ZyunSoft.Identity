@@ -8,11 +8,23 @@
 }
 
 <section class="ui-card ui-stack ui-stack--roomy relative mx-auto w-full max-w-6xl" x-data="{ deleteOthersOpen: false }">
-	<div class="border-b border-white/10 pb-5">
+	<div class="ui-stack ui-stack--roomy border-b border-white/10 pb-5">
 		<div class="ui-hero max-w-2xl pr-14">
 			<h1 class="ui-hero-title">@Localizer["Heading"]</h1>
 			<p class="ui-context-text">@Localizer["Description"]</p>
 		</div>
+		<form class="grid gap-4 rounded-2xl border border-white/10 bg-slate-900/45 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end" method="get">
+			<div class="min-w-0">
+				<label class="ui-label" for="ProjectId">@Localizer["ProjectFilter"]</label>
+				<select class="ui-input" asp-for="ProjectId">
+					@foreach (var filterProject in Model.FilterProjects)
+					{
+						<option value="@filterProject.Project.Id.Value">@filterProject.Project.Data.GetName(Model.Language)</option>
+					}
+				</select>
+			</div>
+			<button class="ui-button ui-button--primary sm:mb-px" type="submit">@Localizer["ApplyFilter"]</button>
+		</form>
 	</div>
 	@if (Model.HasOtherSessions)
 	{
@@ -62,25 +74,16 @@
 		@foreach (var group in Model.SessionGroups)
 		{
 			<section class="ui-stack gap-4">
-				<div class="grid gap-4 rounded-2xl border border-white/10 bg-slate-900/45 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+				<div class="flex items-start justify-between gap-4 border-b border-white/10 pb-5">
 					<div class="min-w-0">
-						<form class="w-full sm:w-80" method="get" data-hx-navigation-form hx-boost="true" hx-target="#page-content"
-							hx-select="#page-content-response > *" hx-swap="innerHTML" hx-push-url="true">
-							<label class="ui-label" for="ProjectId">@Localizer["ProjectFilter"]</label>
-							<select class="ui-input" asp-for="ProjectId" onchange="this.form.requestSubmit()">
-								@foreach (var filterProject in Model.FilterProjects)
-								{
-									<option value="@filterProject.Project.Id.Value">@filterProject.Project.Data.GetName(Model.Language)</option>
-								}
-							</select>
-						</form>
-					@if (!group.Project.Data.GetDescription(Model.Language).IsEmpty)
-					{
-						<p class="ui-context-text mt-3">@group.Project.Data.GetDescription(Model.Language)</p>
-					}
+						<h2 class="ui-value">@group.Project.Data.GetName(Model.Language)</h2>
+						@if (!group.Project.Data.GetDescription(Model.Language).IsEmpty)
+						{
+							<p class="ui-context-text mt-1">@group.Project.Data.GetDescription(Model.Language)</p>
+						}
 					</div>
-					<div class="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-slate-950/35 px-4 py-3 sm:justify-end">
-						<div class="text-right">
+					<div class="flex shrink-0 items-center gap-3">
+						<div class="rounded-xl border border-white/10 bg-slate-950/35 px-4 py-3 text-right">
 							<p class="ui-label">@Localizer["SessionsCount"]</p>
 							<p class="ui-value mt-1">@group.Sessions.Count</p>
 						</div>
@@ -186,8 +189,31 @@
 							</template>
 						}
 					</article>
-				}
+					}
 				</div>
+				@if (Model.PreviousCursor is not null || Model.NextCursor is not null)
+				{
+					<nav class="ui-actions justify-between" aria-label="Пагінація сесій">
+						@if (Model.PreviousCursor is not null)
+						{
+							<a class="ui-button" asp-route-project-id="@Model.ProjectId" asp-route-cursor="@Model.PreviousCursor" asp-route-previous="true">
+								<iconify-icon icon="solar:alt-arrow-left-linear"></iconify-icon>
+								Попередні
+							</a>
+						}
+						else
+						{
+							<span></span>
+						}
+						@if (Model.NextCursor is not null)
+						{
+							<a class="ui-button" asp-route-project-id="@Model.ProjectId" asp-route-cursor="@Model.NextCursor">
+								Наступні
+								<iconify-icon icon="solar:alt-arrow-right-linear"></iconify-icon>
+							</a>
+						}
+					</nav>
+				}
 			</section>
 		}
 		@if (Model.SessionGroups.Count == 0)

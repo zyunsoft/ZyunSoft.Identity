@@ -1,4 +1,5 @@
 using ZyunSoft.Identity.Service.Features.Project.Exceptions;
+using ZyunSoft.Identity.Service.SharedKernel.Pagination;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 namespace ZyunSoft.Identity.Service.Features.Project;
@@ -66,6 +67,14 @@ public abstract class ProjectRepository
 	/// <returns>Проєкти власника.</returns>
 	public abstract Task<IReadOnlyCollection<Project>> FindByOwnerIdAsync(
 		UserId ownerId,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>Повертає сторінку проєктів власника за курсором внутрішнього ідентифікатора.</summary>
+	public abstract Task<CursorPage<Project>> FindPageByOwnerIdAsync(
+		UserId ownerId,
+		long? cursor,
+		bool previous,
+		int pageSize,
 		CancellationToken cancellationToken = default);
 
 	/// <summary>

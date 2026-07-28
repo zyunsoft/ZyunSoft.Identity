@@ -1,4 +1,5 @@
 using ZyunSoft.Identity.Service.Features.Session.Exceptions;
+using ZyunSoft.Identity.Service.SharedKernel.Pagination;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 namespace ZyunSoft.Identity.Service.Features.Session;
@@ -39,6 +40,15 @@ public abstract class SessionRepository
 	/// <returns>Активні сесії користувача.</returns>
 	public abstract Task<IReadOnlyCollection<Session>> FindActiveByUserIdAsync(
 		UserId userId,
+		CancellationToken cancellationToken = default);
+
+	/// <summary>Повертає сторінку активних сесій користувача в одному проєкті.</summary>
+	public abstract Task<CursorPage<Session, Guid>> FindActivePageByUserAndProjectAsync(
+		UserId userId,
+		ProjectId projectId,
+		Guid? cursor,
+		bool previous,
+		int pageSize,
 		CancellationToken cancellationToken = default);
 
 	/// <summary>

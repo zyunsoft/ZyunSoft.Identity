@@ -4,6 +4,7 @@ using Npgsql;
 
 using ZyunSoft.Identity.Service.Features.Project.Translation.Persistence;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
+using ZyunSoft.Identity.Service.SharedKernel.Pagination;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 namespace ZyunSoft.Identity.Service.Features.Project.Persistence;
@@ -147,6 +148,53 @@ internal sealed class ProjectPersistence(
 		ORDER BY project_id, language;
 		""";
 
+	private const string SelectPageByOwnerIdForwardSql = """
+		SELECT
+			id AS Id,
+			external_id AS ExternalId,
+			owner_id AS OwnerId,
+			secret_hash AS SecretHash,
+			required_providers AS RequiredProviders,
+			auth_completion_type AS AuthCompletionType,
+			auth_completion_redirect_url AS AuthCompletionRedirectUrl,
+			auth_completion_broker_exchange_name AS AuthCompletionBrokerExchangeName,
+			auth_completion_broker_routing_key AS AuthCompletionBrokerRoutingKey
+		FROM projects
+		WHERE owner_id = @OwnerId
+			AND (@Cursor IS NULL OR id > @Cursor)
+		ORDER BY id
+		LIMIT @Limit;
+		""";
+
+	private const string SelectPageByOwnerIdBackwardSql = """
+		SELECT
+			id AS Id,
+			external_id AS ExternalId,
+			owner_id AS OwnerId,
+			secret_hash AS SecretHash,
+			required_providers AS RequiredProviders,
+			auth_completion_type AS AuthCompletionType,
+			auth_completion_redirect_url AS AuthCompletionRedirectUrl,
+			auth_completion_broker_exchange_name AS AuthCompletionBrokerExchangeName,
+			auth_completion_broker_routing_key AS AuthCompletionBrokerRoutingKey
+		FROM projects
+		WHERE owner_id = @OwnerId
+			AND id < @Cursor
+		ORDER BY id DESC
+		LIMIT @Limit;
+		""";
+
+	private const string SelectTranslationsByProjectIdsSql = """
+		SELECT
+			project_id AS ProjectId,
+			language AS Language,
+			name AS Name,
+			description AS Description
+		FROM project_translations
+		WHERE project_id = ANY(@ProjectIds)
+		ORDER BY project_id, language;
+		""";
+
 	private const string DeleteByIdSql = """
 		DELETE FROM projects
 		WHERE id = @Id;
@@ -213,6 +261,58 @@ internal sealed class ProjectPersistence(
 
 		await Task.WhenAll(modelsWithTranslations.Select(model => projectCache.StoreAsync(model, cancellationToken)));
 		return [.. modelsWithTranslations.Select(ProjectMapper.ToDomain)];
+	}
+
+	/// <inheritdoc />
+	public override async Task<CursorPage<Project>> FindPageByOwnerIdAsync(
+		UserId ownerId,
+		long? cursor,
+		bool previous,
+		int pageSize,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(ownerId);
+		ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+		if (previous && cursor is null)
+		{
+			throw new ArgumentNullException(nameof(cursor));
+		}
+
+		await using NpgsqlConnection connection = dataSource.CreateConnection();
+		ProjectModel[] loadedModels = [.. await connection.QueryAsync<ProjectModel>(new CommandDefinition(
+			previous ? SelectPageByOwnerIdBackwardSql : SelectPageByOwnerIdForwardSql,
+			new { OwnerId = ownerId.Value, Cursor = cursor, Limit = pageSize + 1 },
+			cancellationToken: cancellationToken))];
+		var hasAdjacentPage = loadedModels.Length > pageSize;
+		ProjectModel[] pageModels = [.. loadedModels.Take(pageSize)];
+		if (previous)
+		{
+			Array.Reverse(pageModels);
+		}
+
+		if (pageModels.Length == 0)
+		{
+			return new CursorPage<Project>([], null, null);
+		}
+
+		long[] projectIds = [.. pageModels.Select(static model => model.Id)];
+		IReadOnlyCollection<ProjectTranslationModel> translations = [.. await connection.QueryAsync<ProjectTranslationModel>(
+			new CommandDefinition(SelectTranslationsByProjectIdsSql, new { ProjectIds = projectIds }, cancellationToken: cancellationToken))];
+		Dictionary<long, IReadOnlyCollection<ProjectTranslationModel>> translationsByProjectId = translations
+			.GroupBy(static translation => translation.ProjectId)
+			.ToDictionary(group => group.Key, group => (IReadOnlyCollection<ProjectTranslationModel>)[.. group]);
+		ProjectModel[] modelsWithTranslations = [.. pageModels.Select(model => model with
+		{
+			Translations = translationsByProjectId.GetValueOrDefault(model.Id, [])
+		})];
+		await Task.WhenAll(modelsWithTranslations.Select(model => projectCache.StoreAsync(model, cancellationToken)));
+
+		long? nextCursor = previous || hasAdjacentPage ? modelsWithTranslations[^1].Id : null;
+		long? previousCursor = previous ? (hasAdjacentPage ? modelsWithTranslations[0].Id : null) : cursor is null ? null : modelsWithTranslations[0].Id;
+		return new CursorPage<Project>(
+			[.. modelsWithTranslations.Select(ProjectMapper.ToDomain)],
+			nextCursor,
+			previousCursor);
 	}
 
 	/// <inheritdoc />

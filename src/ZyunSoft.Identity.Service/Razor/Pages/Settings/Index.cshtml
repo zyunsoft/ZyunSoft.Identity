@@ -23,6 +23,13 @@
 		? ViewData.ModelState[nameof(Model.NotificationTotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
 			?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
 		: null;
+	var isNicknameConfirmationOpen = Model.HasTotp
+		&& (ViewData.ModelState.ContainsKey(nameof(Model.NewNickname))
+			|| ViewData.ModelState.ContainsKey(nameof(Model.NicknameTotpCode)));
+	var nicknameError = ViewData.ModelState[nameof(Model.NicknameTotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
+		?? ViewData.ModelState[nameof(Model.NewNickname)]?.Errors.FirstOrDefault()?.ErrorMessage
+		?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage;
+	var nicknameConfirmationError = isNicknameConfirmationOpen ? nicknameError : null;
 }
 
 <section class="ui-card ui-stack ui-stack--roomy mx-auto w-full max-w-6xl">
@@ -43,6 +50,69 @@
 	{
 		<div asp-validation-summary="ModelOnly" class="ui-error" role="alert"></div>
 	}
+
+	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="nickname-title"
+		x-data="{ nicknameConfirmationOpen: @(isNicknameConfirmationOpen ? "true" : "false") }">
+		<div>
+			<h2 id="nickname-title" class="ui-value">@Localizer["NicknameTitle"]</h2>
+			<p class="ui-context-text">@Localizer["NicknameDescription"]</p>
+		</div>
+		@if (!Model.HasTotp && !string.IsNullOrWhiteSpace(nicknameError))
+		{
+			<div class="ui-error" role="alert">@nicknameError</div>
+		}
+		<form id="nickname-form" class="ui-form ui-form--compact" method="post" asp-page-handler="ChangeNickname">
+			<div class="ui-field">
+				<label class="ui-label" asp-for="NewNickname">@Localizer["Nickname"]</label>
+				<input class="ui-input" asp-for="NewNickname" value="@Model.Nickname" minlength="3" maxlength="20" required />
+			</div>
+			<div class="ui-actions">
+				@if (Model.HasTotp)
+				{
+					<button class="ui-button ui-button--primary" type="button" x-on:click="nicknameConfirmationOpen = true">@Localizer["SaveNickname"]</button>
+				}
+				else
+				{
+					<button class="ui-button ui-button--primary" type="submit">@Localizer["SaveNickname"]</button>
+				}
+			</div>
+		</form>
+		@if (Model.HasTotp)
+		{
+			<template x-teleport="body">
+				<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
+					x-show="nicknameConfirmationOpen" x-on:keydown.escape.window="nicknameConfirmationOpen = false"
+					x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+					x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
+					<div class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
+						aria-labelledby="nickname-confirmation-title" x-on:click.outside="nicknameConfirmationOpen = false">
+						<div class="flex items-start justify-between gap-4">
+							<div>
+								<h2 id="nickname-confirmation-title" class="ui-value">@Localizer["SaveNickname"]</h2>
+								<p class="ui-context-text">@Localizer["NicknameConfirmationDescription"]</p>
+							</div>
+							<button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="nicknameConfirmationOpen = false"
+								aria-label="@Localizer["Cancel"]" title="@Localizer["Cancel"]">
+								<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
+							</button>
+						</div>
+						@if (!string.IsNullOrWhiteSpace(nicknameConfirmationError))
+						{
+							<div class="ui-error" role="alert">@nicknameConfirmationError</div>
+						}
+						<div class="ui-field">
+							<label class="ui-label" asp-for="NicknameTotpCode">@Localizer["TotpCode"]</label>
+							<input class="ui-input" asp-for="NicknameTotpCode" form="nickname-form" inputmode="numeric"
+								autocomplete="one-time-code" maxlength="6" placeholder="123456" required />
+						</div>
+						<div class="ui-actions">
+							<button class="ui-button ui-button--primary" form="nickname-form" type="submit">@Localizer["SaveNickname"]</button>
+						</div>
+					</div>
+				</div>
+			</template>
+		}
+	</section>
 
 
 	<section id="login-methods" class="ui-note ui-note--targetable ui-scroll-target ui-stack ui-stack--compact" aria-labelledby="providers-title">
@@ -204,42 +274,71 @@
 	</section>
 
 	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="notifications-title"
-		x-data="{ notificationConfirmationOpen: @(isNotificationConfirmationOpen ? "true" : "false") }">
+		x-data="{ notificationConfirmationOpen: @(isNotificationConfirmationOpen ? "true" : "false"), telegramNotificationsEnabled: @(Model.TelegramNotificationsEnabled ? "true" : "false") }">
 		<div>
 			<h2 id="notifications-title" class="ui-value">@Localizer["NotificationsTitle"]</h2>
 			<p class="ui-context-text">@Localizer["NotificationsDescription"]</p>
 		</div>
 		<form id="notifications-form" class="ui-form ui-form--roomy border-t border-white/10 pt-4" method="post" asp-page-handler="SaveNotifications">
-			<div class="ui-stack ui-stack--compact">
-				<div class="flex items-center gap-3">
-					<span class="ui-choice-icon ui-choice-icon--telegram">
-						<iconify-icon class="ui-choice-icon-mark" icon="simple-icons:telegram"></iconify-icon>
+			<fieldset class="ui-stack ui-stack--compact">
+				<legend class="ui-label">@Localizer["NotificationDestinationTitle"]</legend>
+				<label class="ui-choice-card @(Model.TelegramNotificationsAvailable ? string.Empty : "cursor-not-allowed opacity-60")"
+					x-bind:class="{ 'border-cyan-300/50 bg-cyan-300/15': telegramNotificationsEnabled }"
+					aria-disabled="@(!Model.TelegramNotificationsAvailable)">
+					<span class="ui-choice-main">
+						<input class="ui-channel-checkbox" asp-for="TelegramNotificationsEnabled" x-model="telegramNotificationsEnabled"
+							disabled="@(!Model.TelegramNotificationsAvailable)" />
+						<span class="ui-checkbox-mark ui-channel-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
+						<span class="ui-choice-icon ui-choice-icon--telegram">
+							<iconify-icon class="ui-choice-icon-mark" icon="simple-icons:telegram"></iconify-icon>
+						</span>
+						<span>
+							<span class="ui-value">Telegram</span>
+							<span class="ui-context-text block">@Localizer["TelegramNotificationsDescription"]</span>
+						</span>
 					</span>
-					<div>
-						<p class="ui-value">Telegram</p>
-						<p class="ui-context-text">@Localizer["TelegramNotificationsDescription"]</p>
-					</div>
-				</div>
-				<label class="ui-checkbox self-start" aria-disabled="@(!Model.TelegramNotificationsAvailable)">
-					<input asp-for="TelegramSessionCreatedNotifications" disabled="@(!Model.TelegramNotificationsAvailable)" />
-					<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
-					@Localizer["NotifySessionCreated"]
-				</label>
-				<label class="ui-checkbox self-start" aria-disabled="@(!Model.TelegramNotificationsAvailable)">
-					<input asp-for="TelegramProviderChangedNotifications" disabled="@(!Model.TelegramNotificationsAvailable)" />
-					<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
-					@Localizer["NotifyProviderChanged"]
-				</label>
-				<label class="ui-checkbox self-start" aria-disabled="@(!Model.TelegramNotificationsAvailable)">
-					<input asp-for="TelegramAuthorizationRequestNotifications" disabled="@(!Model.TelegramNotificationsAvailable)" />
-					<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
-					@Localizer["NotifyAuthorizationRequest"]
+					<span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-cyan-100" x-cloak
+						x-show="telegramNotificationsEnabled">
+						<iconify-icon icon="solar:check-circle-bold"></iconify-icon>
+						@Localizer["NotificationDestinationSelected"]
+					</span>
 				</label>
 				@if (!Model.TelegramNotificationsAvailable)
 				{
 					<p class="ui-context-text">@Localizer["TelegramNotificationsUnavailable"]</p>
 				}
-			</div>
+			</fieldset>
+
+			<fieldset class="ui-stack ui-stack--compact border-t border-white/10 pt-4" x-cloak
+				x-show="telegramNotificationsEnabled"
+				x-transition:enter="transition ease-out duration-150"
+				x-transition:enter-start="opacity-0 -translate-y-1"
+				x-transition:enter-end="opacity-100 translate-y-0"
+				x-transition:leave="transition ease-in duration-100"
+				x-transition:leave-start="opacity-100 translate-y-0"
+				x-transition:leave-end="opacity-0 -translate-y-1">
+				<legend class="ui-label">@Localizer["NotificationEventsTitle"]</legend>
+				<div class="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+					<label class="ui-checkbox" aria-disabled="@(!Model.TelegramNotificationsAvailable)">
+						<input asp-for="TelegramSessionCreatedNotifications" x-bind:disabled="!telegramNotificationsEnabled"
+							disabled="@(!Model.TelegramNotificationsAvailable)" />
+						<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
+						@Localizer["NotifySessionCreated"]
+					</label>
+					<label class="ui-checkbox" aria-disabled="@(!Model.TelegramNotificationsAvailable)">
+						<input asp-for="TelegramProviderChangedNotifications" x-bind:disabled="!telegramNotificationsEnabled"
+							disabled="@(!Model.TelegramNotificationsAvailable)" />
+						<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
+						@Localizer["NotifyProviderChanged"]
+					</label>
+					<label class="ui-checkbox" aria-disabled="@(!Model.TelegramNotificationsAvailable)">
+						<input asp-for="TelegramAuthorizationRequestNotifications" x-bind:disabled="!telegramNotificationsEnabled"
+							disabled="@(!Model.TelegramNotificationsAvailable)" />
+						<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
+						@Localizer["NotifyAuthorizationRequest"]
+					</label>
+				</div>
+			</fieldset>
 			@if (Model.HasTotp)
 			{
 				<button class="ui-button ui-button--primary self-start" type="button"
@@ -383,9 +482,8 @@
 						<div class="ui-error" role="alert">@deleteAccountError</div>
 					}
 					<div class="ui-field">
-						<label class="ui-label" asp-for="DeleteAccountNickname">@Localizer["DeleteAccountNickname"]</label>
+						<label class="ui-label" asp-for="DeleteAccountNickname">@Localizer["DeleteAccountNicknameDescription", Model.Nickname]</label>
 						<input class="ui-input" asp-for="DeleteAccountNickname" autocomplete="username" placeholder="@Model.Nickname" required />
-						<p class="ui-context-text">@Localizer["DeleteAccountNicknameDescription", Model.Nickname]</p>
 					</div>
 					@if (Model.HasTotp)
 					{

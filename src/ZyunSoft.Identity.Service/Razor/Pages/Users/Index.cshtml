@@ -1,0 +1,65 @@
+@page "/users"
+@model ZyunSoft.Identity.Service.Razor.Pages.Users.IndexModel
+@{
+	ViewData["Title"] = "Користувачі";
+}
+
+<section class="ui-card ui-stack ui-stack--roomy mx-auto w-full max-w-6xl">
+	<div class="ui-hero">
+		<h1 class="ui-hero-title">Користувачі</h1>
+		<p class="ui-context-text">Знайдіть користувача за ім’ям, UUID або ідентифікатором прив’язаного облікового запису</p>
+	</div>
+	<form class="grid gap-4 rounded-2xl border border-white/10 bg-slate-900/45 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end" method="get">
+		<div class="min-w-0">
+			<label class="ui-label" asp-for="Query">Пошук</label>
+			<input class="ui-input" asp-for="Query" name="query" autocomplete="off" placeholder="Ім’я, UUID або ідентифікатор провайдера" />
+		</div>
+		<button class="ui-button ui-button--primary sm:mb-px" type="submit">Знайти</button>
+	</form>
+	@if (!string.IsNullOrWhiteSpace(Model.Query))
+	{
+		<div class="ui-stack ui-stack--compact">
+			@foreach (var user in Model.Users)
+			{
+				<a class="ui-note block" asp-page="/Users/Edit/Index" asp-route-id="@user.Id.Value">
+					<div class="flex flex-wrap items-center gap-3">
+						<p class="ui-value">@user.Data.Nickname.Value</p>
+						@if (Model.IsServiceUser(user))
+						{
+							<span class="ui-badge border-cyan-300/30 bg-cyan-300/10 text-cyan-100">Сервісний користувач</span>
+						}
+					</div>
+					<p class="ui-context-text">@user.Data.ExternalId.Value</p>
+					<p class="ui-context-text">@string.Join(", ", user.Data.ExternalAccounts.Select(static account => account.ProviderIdentity.Provider))</p>
+				</a>
+			}
+			@if (Model.Users.Count == 0)
+			{
+				<p class="ui-context-text">Користувачів не знайдено</p>
+			}
+			@if (Model.PreviousCursor is not null || Model.NextCursor is not null)
+			{
+				<nav class="ui-actions justify-between" aria-label="Пагінація користувачів">
+					@if (Model.PreviousCursor is not null)
+					{
+						<a class="ui-button" asp-route-query="@Model.Query" asp-route-cursor="@Model.PreviousCursor" asp-route-previous="true">
+							<iconify-icon icon="solar:alt-arrow-left-linear"></iconify-icon>
+							Попередні
+						</a>
+					}
+					else
+					{
+						<span></span>
+					}
+					@if (Model.NextCursor is not null)
+					{
+						<a class="ui-button" asp-route-query="@Model.Query" asp-route-cursor="@Model.NextCursor">
+							Наступні
+							<iconify-icon icon="solar:alt-arrow-right-linear"></iconify-icon>
+						</a>
+					}
+				</nav>
+			}
+		</div>
+	}
+</section>

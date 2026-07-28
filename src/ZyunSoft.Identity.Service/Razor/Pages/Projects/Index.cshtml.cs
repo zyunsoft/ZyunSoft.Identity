@@ -15,6 +15,7 @@ using ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
 using ZyunSoft.Identity.Service.Razor.Pages.Projects.Resources;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
+using ZyunSoft.Identity.Service.SharedKernel.Pagination;
 using ZyunSoft.Identity.Service.Workflows.ProjectManagement;
 
 namespace ZyunSoft.Identity.Service.Razor.Pages.Projects;
@@ -29,10 +30,26 @@ public sealed class IndexModel(
 	IStringLocalizer<ProjectsResource> localizer,
 	IOptions<AuthenticationEnvironmentOptions> authenticationOptions) : PageModel
 {
+	private const int PageSize = 10;
+
 	/// <summary>
 	/// Власні проєкти поточного користувача.
 	/// </summary>
 	public IReadOnlyCollection<OwnedProjectUsage> Projects { get; private set; } = [];
+
+	/// <summary>Курсор поточної сторінки.</summary>
+	[BindProperty(SupportsGet = true)]
+	public long? Cursor { get; set; }
+
+	/// <summary>Чи завантажується попередня сторінка.</summary>
+	[BindProperty(SupportsGet = true)]
+	public bool Previous { get; set; }
+
+	/// <summary>Курсор наступної сторінки.</summary>
+	public long? NextCursor { get; private set; }
+
+	/// <summary>Курсор попередньої сторінки.</summary>
+	public long? PreviousCursor { get; private set; }
 
 	/// <summary>
 	/// Мова текстів проєктів на поточній сторінці.
@@ -121,6 +138,14 @@ public sealed class IndexModel(
 
 	private async Task LoadProjectsAsync(CancellationToken cancellationToken)
 	{
-		Projects = await projectManagementWorkflow.GetOwnWithUsageAsync(User.GetRequiredUserId(), cancellationToken);
+		CursorPage<OwnedProjectUsage> page = await projectManagementWorkflow.GetOwnWithUsagePageAsync(
+			User.GetRequiredUserId(),
+			Cursor,
+			Previous,
+			PageSize,
+			cancellationToken);
+		Projects = page.Items;
+		NextCursor = page.NextCursor;
+		PreviousCursor = page.PreviousCursor;
 	}
 }

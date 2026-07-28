@@ -13,6 +13,7 @@ using ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
 using ZyunSoft.Identity.Service.Razor.Pages.Sessions.Resources;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
+using ZyunSoft.Identity.Service.SharedKernel.Pagination;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.Workflows.SessionManagement;
 
@@ -28,11 +29,21 @@ public sealed class IndexModel(
 	IStringLocalizer<SessionsResource> localizer,
 	IOptions<AuthenticationEnvironmentOptions> authenticationOptions) : PageModel
 {
+	private const int PageSize = 10;
+
 	/// <summary>
 	/// Обраний проєкт, сесії якого потрібно відобразити.
 	/// </summary>
 	[BindProperty(SupportsGet = true)]
 	public long? ProjectId { get; set; }
+
+	/// <summary>Курсор сторінки сесій.</summary>
+	[BindProperty(SupportsGet = true)]
+	public Guid? Cursor { get; set; }
+
+	/// <summary>Чи потрібно завантажити попередню сторінку.</summary>
+	[BindProperty(SupportsGet = true)]
+	public bool Previous { get; set; }
 
 	/// <summary>
 	/// Групи активних сесій після застосування фільтра.
@@ -43,6 +54,12 @@ public sealed class IndexModel(
 	/// Усі проєкти, які мають активні сесії користувача.
 	/// </summary>
 	public IReadOnlyCollection<UserSessionProjectGroup> FilterProjects { get; private set; } = [];
+
+	/// <summary>Курсор наступної сторінки сесій.</summary>
+	public Guid? NextCursor { get; private set; }
+
+	/// <summary>Курсор попередньої сторінки сесій.</summary>
+	public Guid? PreviousCursor { get; private set; }
 
 	/// <summary>
 	/// Ідентифікатор сесії, з якої користувач відкрив сторінку.
@@ -91,7 +108,7 @@ public sealed class IndexModel(
 				CurrentSessionId,
 				cancellationToken);
 			SuccessMessage = localizer["SessionDeleted"].Value;
-			return RedirectToPage(new { ProjectId });
+			return RedirectToPage(new { ProjectId, Cursor, Previous });
 		}
 		catch (DomainException exception)
 		{
@@ -116,7 +133,7 @@ public sealed class IndexModel(
 		SuccessMessage = deletedCount > 0
 			? localizer["OtherSessionsDeleted"].Value
 			: localizer["NoOtherSessions"].Value;
-		return RedirectToPage(new { ProjectId });
+		return RedirectToPage(new { ProjectId, Cursor, Previous });
 	}
 
 	/// <summary>
@@ -135,7 +152,7 @@ public sealed class IndexModel(
 		SuccessMessage = deletedCount > 0
 			? localizer["ProjectOtherSessionsDeleted"].Value
 			: localizer["NoOtherSessions"].Value;
-		return RedirectToPage(new { ProjectId });
+		return RedirectToPage(new { ProjectId, Cursor, Previous });
 	}
 
 	/// <summary>Чи існує принаймні одна інша активна сесія.</summary>
@@ -190,6 +207,16 @@ public sealed class IndexModel(
 			ProjectId = selectedProjectId;
 		}
 
-		SessionGroups = [.. FilterProjects.Where(group => group.Project.Id.Value == selectedProjectId)];
+		UserSessionProjectGroup selectedGroup = FilterProjects.First(group => group.Project.Id.Value == selectedProjectId);
+		CursorPage<Session, Guid> page = await sessionManagementWorkflow.GetPageAsync(
+			userId,
+			selectedGroup.Project.Id,
+			Cursor,
+			Previous,
+			PageSize,
+			cancellationToken);
+		NextCursor = page.NextCursor;
+		PreviousCursor = page.PreviousCursor;
+		SessionGroups = [new UserSessionProjectGroup(selectedGroup.Project, page.Items)];
 	}
 }

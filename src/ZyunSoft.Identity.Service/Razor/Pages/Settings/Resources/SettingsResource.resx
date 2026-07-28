@@ -1,9 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
   <data name="Title" xml:space="preserve"><value>Налаштування</value></data>
-  <data name="Heading" xml:space="preserve"><value>Налаштування безпеки</value></data>
-  <data name="Description" xml:space="preserve"><value>Керуйте додатковим захистом свого облікового запису</value></data>
+  <data name="Heading" xml:space="preserve"><value>Налаштування облікового запису</value></data>
+  <data name="Description" xml:space="preserve"><value>Керуйте способами входу, сповіщеннями та захистом свого облікового запису</value></data>
   <data name="TotpTitle" xml:space="preserve"><value>Двоетапна перевірка</value></data>
+  <data name="NicknameTitle" xml:space="preserve"><value>Ім’я користувача</value></data>
+  <data name="NicknameDescription" xml:space="preserve"><value>Змініть ім’я, яке бачать інші сервіси та яке використовується для входу</value></data>
+  <data name="Nickname" xml:space="preserve"><value>Ім’я користувача</value></data>
+  <data name="SaveNickname" xml:space="preserve"><value>Зберегти ім’я</value></data>
+  <data name="NicknameSaved" xml:space="preserve"><value>Ім’я користувача змінено</value></data>
+	<data name="NicknameConfirmationDescription" xml:space="preserve"><value>Підтвердьте зміну імені кодом із застосунку-автентифікатора</value></data>
   <data name="TotpDisabledDescription" xml:space="preserve"><value>Додайте код із застосунку-автентифікатора, щоб захистити підтвердження входу</value></data>
   <data name="TotpEnabledDescription" xml:space="preserve"><value>Двоетапну перевірку через застосунок-автентифікатор увімкнено</value></data>
   <data name="EnableTotp" xml:space="preserve"><value>Налаштувати TOTP</value></data>
@@ -12,7 +18,7 @@
   <data name="TotpSecret" xml:space="preserve"><value>Ключ налаштування</value></data>
   <data name="TotpQrCode" xml:space="preserve"><value>QR-код для налаштування TOTP</value></data>
   <data name="OpenAuthenticator" xml:space="preserve"><value>Відкрити в застосунку-автентифікаторі</value></data>
-  <data name="TotpCode" xml:space="preserve"><value>Код із застосунку</value></data>
+  <data name="TotpCode" xml:space="preserve"><value>Код із застосунку-автентифікатора</value></data>
   <data name="ConfirmTotp" xml:space="preserve"><value>Підтвердити та увімкнути</value></data>
   <data name="Cancel" xml:space="preserve"><value>Скасувати</value></data>
   <data name="DisableTotp" xml:space="preserve"><value>Вимкнути TOTP</value></data>
@@ -46,6 +52,10 @@
   <data name="ProviderUnavailable" xml:space="preserve"><value>Тимчасово недоступний</value></data>
   <data name="NotificationsTitle" xml:space="preserve"><value>Сповіщення</value></data>
   <data name="NotificationsDescription" xml:space="preserve"><value>Оберіть події, про які Ви хочете отримувати повідомлення</value></data>
+  <data name="NotificationDestinationTitle" xml:space="preserve"><value>Куди надсилати</value></data>
+  <data name="NotificationDestinationSelected" xml:space="preserve"><value>Обрано</value></data>
+  <data name="NotificationChannelRequired" xml:space="preserve"><value>Оберіть канал для надсилання сповіщень або вимкніть усі події</value></data>
+  <data name="NotificationEventsTitle" xml:space="preserve"><value>Про що повідомляти</value></data>
   <data name="TelegramNotificationsDescription" xml:space="preserve"><value>Отримуйте повідомлення у прив’язаний обліковий запис Telegram</value></data>
   <data name="NotifySessionCreated" xml:space="preserve"><value>Повідомляти про нові входи</value></data>
   <data name="NotifyProviderChanged" xml:space="preserve"><value>Повідомляти про зміни способів входу</value></data>

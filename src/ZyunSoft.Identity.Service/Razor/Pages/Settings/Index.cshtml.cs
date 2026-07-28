@@ -23,6 +23,7 @@ using ZyunSoft.Identity.Service.Razor.Services.ExternalAuthentication;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Provider;
 using ZyunSoft.Identity.Service.Workflows.UserAccountManagement;
 using ZyunSoft.Identity.Service.Workflows.UserProviderManagement;
@@ -48,6 +49,7 @@ public sealed class IndexModel(
 	ExternalAuthenticationProviders externalAuthenticationProviders,
 	UserNotificationSubscriptionManager notificationSubscriptionManager,
 	DeleteUserAccountWorkflow deleteUserAccountWorkflow,
+	ChangeOwnNicknameWorkflow changeOwnNicknameWorkflow,
 	IStringLocalizer<SettingsResource> localizer) : PageModel
 {
 	/// <summary>
@@ -60,6 +62,14 @@ public sealed class IndexModel(
 	/// </summary>
 	public string Nickname { get; private set; } = string.Empty;
 
+	/// <summary>Новий нікнейм поточного користувача.</summary>
+	[BindProperty]
+	public string? NewNickname { get; set; }
+
+	/// <summary>Код TOTP для підтвердження зміни нікнейма.</summary>
+	[BindProperty]
+	public string? NicknameTotpCode { get; set; }
+
 	/// <summary>
 	/// Доступні способи входу та їхній стан для поточного користувача.
 	/// </summary>
@@ -67,6 +77,10 @@ public sealed class IndexModel(
 
 	/// <summary>Чи можна надсилати сповіщення через прив'язаний Telegram.</summary>
 	public bool TelegramNotificationsAvailable { get; private set; }
+
+	/// <summary>Чи вибрано Telegram каналом для надсилання сповіщень.</summary>
+	[BindProperty]
+	public bool TelegramNotificationsEnabled { get; set; }
 
 	/// <summary>Чи ввімкнені Telegram-сповіщення про нові сесії.</summary>
 	[BindProperty]
@@ -326,6 +340,23 @@ public sealed class IndexModel(
 	public async Task<IActionResult> OnPostSaveNotificationsAsync(CancellationToken cancellationToken)
 	{
 		UserId userId = User.GetRequiredUserId();
+		var notificationEventSelected = TelegramSessionCreatedNotifications
+			|| TelegramProviderChangedNotifications
+			|| TelegramAuthorizationRequestNotifications;
+		if (!TelegramNotificationsEnabled && notificationEventSelected)
+		{
+			var sessionCreatedNotifications = TelegramSessionCreatedNotifications;
+			var providerChangedNotifications = TelegramProviderChangedNotifications;
+			var authorizationRequestNotifications = TelegramAuthorizationRequestNotifications;
+			ModelState.AddModelError(string.Empty, localizer["NotificationChannelRequired"].Value);
+			await LoadAsync(cancellationToken);
+			TelegramNotificationsEnabled = false;
+			TelegramSessionCreatedNotifications = sessionCreatedNotifications;
+			TelegramProviderChangedNotifications = providerChangedNotifications;
+			TelegramAuthorizationRequestNotifications = authorizationRequestNotifications;
+			return Page();
+		}
+
 		try
 		{
 			await userTotpAuthentication.VerifyForAuthenticationAsync(
@@ -334,14 +365,14 @@ public sealed class IndexModel(
 				cancellationToken);
 
 			List<UserNotificationSubscription> subscriptions = [];
-			if (TelegramSessionCreatedNotifications)
+			if (TelegramNotificationsEnabled && TelegramSessionCreatedNotifications)
 			{
 				subscriptions.Add(new UserNotificationSubscription(
 					userId,
 					UserNotificationChannel.Telegram,
 					UserNotificationType.SessionCreated));
 			}
-			if (TelegramProviderChangedNotifications)
+			if (TelegramNotificationsEnabled && TelegramProviderChangedNotifications)
 			{
 				subscriptions.Add(new UserNotificationSubscription(
 					userId,
@@ -352,7 +383,7 @@ public sealed class IndexModel(
 					UserNotificationChannel.Telegram,
 					UserNotificationType.ProviderUnlinked));
 			}
-			if (TelegramAuthorizationRequestNotifications)
+			if (TelegramNotificationsEnabled && TelegramAuthorizationRequestNotifications)
 			{
 				subscriptions.Add(new UserNotificationSubscription(
 					userId,
@@ -417,6 +448,34 @@ public sealed class IndexModel(
 		return Page();
 	}
 
+	/// <summary>Змінює нікнейм поточного користувача.</summary>
+	public async Task<IActionResult> OnPostChangeNicknameAsync(CancellationToken cancellationToken)
+	{
+		try
+		{
+			await changeOwnNicknameWorkflow.ExecuteAsync(
+				User.GetRequiredUserId(),
+				new Nickname(NewNickname ?? string.Empty),
+				NicknameTotpCode,
+				cancellationToken);
+			SuccessMessage = localizer["NicknameSaved"].Value;
+			return RedirectToPage();
+		}
+		catch (DomainException exception)
+		{
+			if (exception is TotpCodeInvalidException)
+			{
+				ModelState.AddModelError(nameof(NicknameTotpCode), localizer["TotpCodeInvalid"].Value);
+			}
+			else
+			{
+				ModelState.AddModelError(nameof(NewNickname), "Не вдалося змінити ім’я користувача");
+			}
+			await LoadAsync(cancellationToken);
+			return Page();
+		}
+	}
+
 	private async Task LoadAsync(CancellationToken cancellationToken)
 	{
 		User user = await userRepository.GetByIdAsync(User.GetRequiredUserId(), cancellationToken);
@@ -430,6 +489,8 @@ public sealed class IndexModel(
 		TelegramNotificationsAvailable = user.Data.HasProvider(Provider.Telegram);
 		IReadOnlyCollection<UserNotificationSubscription> subscriptions =
 			await notificationSubscriptionManager.GetAsync(user.Id, cancellationToken);
+		TelegramNotificationsEnabled = subscriptions.Any(subscription =>
+			subscription.Channel == UserNotificationChannel.Telegram);
 		TelegramSessionCreatedNotifications = subscriptions.Any(subscription =>
 			subscription.Channel == UserNotificationChannel.Telegram
 			&& subscription.Type == UserNotificationType.SessionCreated);

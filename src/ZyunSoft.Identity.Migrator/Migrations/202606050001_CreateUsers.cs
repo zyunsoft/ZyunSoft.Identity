@@ -15,7 +15,7 @@ public sealed class CreateUsers : Migration
 		EnvironmentVariableNames.SeedUserExternalId);
 	private static readonly string SeedUserNickname = MigrationEnvironment.GetString(
 		EnvironmentVariableNames.SeedUserNickname);
-	private const long SeedUserPermissions = 1;
+	private const long SeedUserPermissions = 3;
 	private static readonly string? SeedUserDiscordProviderId = MigrationEnvironment.GetOptionalString(EnvironmentVariableNames.SeedUserDiscordProviderId);
 	private static readonly string? SeedUserTelegramProviderId = MigrationEnvironment.GetOptionalString(EnvironmentVariableNames.SeedUserTelegramProviderId);
 	private static readonly string? SeedUserGoogleProviderId = MigrationEnvironment.GetOptionalString(EnvironmentVariableNames.SeedUserGoogleProviderId);

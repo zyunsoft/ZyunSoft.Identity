@@ -1,5 +1,6 @@
 using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.Project;
+using ZyunSoft.Identity.Service.SharedKernel.Pagination;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
@@ -11,6 +12,31 @@ public sealed class GetUserAuthorizationRequestsWorkflow(
 	AuthFlowRepository authFlowRepository,
 	ProjectRepository projectRepository)
 {
+	/// <summary>Завантажує сторінку активних запитів разом з їхніми цільовими проєктами.</summary>
+	public async Task<CursorPage<UserAuthorizationRequest, Guid>> ExecutePageAsync(
+		UserId userId,
+		Guid? cursor,
+		bool previous,
+		int pageSize,
+		CancellationToken cancellationToken = default)
+	{
+		CursorPage<AuthFlowAggregate, Guid> page = await authFlowRepository.GetUserApprovalPageAsync(
+			userId,
+			cursor,
+			previous,
+			pageSize,
+			cancellationToken);
+		Task<UserAuthorizationRequest>[] loadingRequests = [.. page.Items.Select(async flow =>
+		{
+			Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
+			return new UserAuthorizationRequest(flow, project);
+		})];
+		return new CursorPage<UserAuthorizationRequest, Guid>(
+			await Task.WhenAll(loadingRequests),
+			page.NextCursor,
+			page.PreviousCursor);
+	}
+
 	/// <summary>Завантажує активні запити разом з їхніми цільовими проєктами.</summary>
 	public async Task<IReadOnlyCollection<UserAuthorizationRequest>> ExecuteAsync(
 		UserId userId,

@@ -27,6 +27,14 @@ internal static class ServiceCollectionExtensions
 					policy.AuthenticationSchemes.Add(AuthenticationDefaults.Scheme);
 					_ = policy.RequireAuthenticatedUser();
 					_ = policy.RequireClaim(AuthenticationClaimNames.ManageProjects, bool.TrueString);
+				})
+			.AddPolicy(
+				AuthorizationPolicies.ManageUsers,
+				policy =>
+				{
+					policy.AuthenticationSchemes.Add(AuthenticationDefaults.Scheme);
+					_ = policy.RequireAuthenticatedUser();
+					_ = policy.RequireClaim(AuthenticationClaimNames.ManageUsers, bool.TrueString);
 				});
 
 		return services;

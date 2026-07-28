@@ -14,4 +14,7 @@ public static class ProjectDeliveryEventTypes
 
 	/// <summary>Сесію проєкта завершено.</summary>
 	public const string SessionTerminated = "session.terminated";
+
+	/// <summary>Обліковий запис користувача незворотно видалено.</summary>
+	public const string UserDeleted = "user.deleted";
 }

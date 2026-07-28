@@ -5,6 +5,7 @@
 @{
 	var currentPage = ViewContext.ActionDescriptor.RouteValues["page"];
 	var isProjectsPage = currentPage?.StartsWith("/Projects", StringComparison.OrdinalIgnoreCase) == true;
+	var isUsersPage = currentPage?.StartsWith("/Users", StringComparison.OrdinalIgnoreCase) == true;
 	var isSessionsPage = currentPage?.StartsWith("/Sessions", StringComparison.OrdinalIgnoreCase) == true;
 	var isAuthorizationRequestsPage = currentPage?.StartsWith("/AuthorizationRequests", StringComparison.OrdinalIgnoreCase) == true;
 	var isSettingsPage = currentPage?.StartsWith("/Settings", StringComparison.OrdinalIgnoreCase) == true;
@@ -42,6 +43,18 @@
 		{
 			<a href="/projects" class="ui-navigation-link" hx-get="/projects" hx-target="#page-content"
 				hx-select="#page-content-response > *" hx-swap="innerHTML show:window:top" hx-push-url="true">@Localizer["Projects"]</a>
+		}
+	}
+	@if (User.HasClaim(AuthenticationClaimNames.ManageUsers, bool.TrueString))
+	{
+		@if (isUsersPage)
+		{
+			<span class="ui-navigation-current" aria-current="page">@Localizer["Users"]</span>
+		}
+		else
+		{
+			<a href="/users" class="ui-navigation-link" hx-get="/users" hx-target="#page-content"
+				hx-select="#page-content-response > *" hx-swap="innerHTML show:window:top" hx-push-url="true">@Localizer["Users"]</a>
 		}
 	}
 	@if (isSettingsPage)

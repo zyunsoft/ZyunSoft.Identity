@@ -5,6 +5,7 @@ using ZyunSoft.Identity.Service.Features.User.AccountDeletion;
 using ZyunSoft.Identity.Service.Features.User.AccountDeletion.Exceptions;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
+using ZyunSoft.Identity.Service.Workflows.UserAccountManagement.UserDeletionDelivery;
 
 namespace ZyunSoft.Identity.Service.Workflows.UserAccountManagement;
 
@@ -16,6 +17,7 @@ public sealed class DeleteUserAccountWorkflow(
 	ProjectRepository projectRepository,
 	SessionRepository sessionRepository,
 	UserAccountDeletion userAccountDeletion,
+	EnqueueUserDeletionDeliveriesWorkflow enqueueUserDeletionDeliveriesWorkflow,
 	PostgreSqlTransaction postgreSqlTransaction)
 {
 	/// <summary>
@@ -49,7 +51,9 @@ public sealed class DeleteUserAccountWorkflow(
 				await sessionRepository.DeleteAsync(session.Id, transactionCancellationToken);
 			}
 
-			await userAccountDeletion.DeleteAsync(user, confirmationNickname, totpCode, transactionCancellationToken);
+			await userAccountDeletion.ValidateAsync(user, confirmationNickname, totpCode, transactionCancellationToken);
+			await enqueueUserDeletionDeliveriesWorkflow.ExecuteAsync(user, transactionCancellationToken);
+			await userRepository.DeleteAsync(user.Id, transactionCancellationToken);
 			return true;
 		}, cancellationToken);
 	}

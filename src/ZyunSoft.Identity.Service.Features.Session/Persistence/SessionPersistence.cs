@@ -4,6 +4,7 @@ using Npgsql;
 
 using ZyunSoft.Identity.Service.Features.Session.Delivery;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
+using ZyunSoft.Identity.Service.SharedKernel.Pagination;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 namespace ZyunSoft.Identity.Service.Features.Session.Persistence;
@@ -63,6 +64,46 @@ internal sealed class SessionPersistence(
 		FROM sessions
 		WHERE user_id = @UserId
 		ORDER BY project_id, last_renewed_at DESC;
+		""";
+
+	private const string SelectActivePageByUserAndProjectSql = """
+		SELECT
+			id AS Id,
+			user_id AS UserId,
+			project_id AS ProjectId,
+			provider AS Provider,
+			ip_address AS IpAddress,
+			secret_hash AS SecretHash,
+			created_at AS CreatedAt,
+			last_renewed_at AS LastRenewedAt,
+			expires_at AS ExpiresAt
+		FROM sessions
+		WHERE user_id = @UserId
+			AND project_id = @ProjectId
+			AND expires_at > @Now
+			AND (@Cursor IS NULL OR id < @Cursor)
+		ORDER BY id DESC
+		LIMIT @Limit;
+		""";
+
+	private const string SelectPreviousActivePageByUserAndProjectSql = """
+		SELECT
+			id AS Id,
+			user_id AS UserId,
+			project_id AS ProjectId,
+			provider AS Provider,
+			ip_address AS IpAddress,
+			secret_hash AS SecretHash,
+			created_at AS CreatedAt,
+			last_renewed_at AS LastRenewedAt,
+			expires_at AS ExpiresAt
+		FROM sessions
+		WHERE user_id = @UserId
+			AND project_id = @ProjectId
+			AND expires_at > @Now
+			AND id > @Cursor
+		ORDER BY id ASC
+		LIMIT @Limit;
 		""";
 
 	private const string CountActiveUsersByProjectIdsSql = """
@@ -174,6 +215,50 @@ internal sealed class SessionPersistence(
 			new { UserId = userId.Value, Now = DateTimeOffset.UtcNow.UtcDateTime },
 			cancellationToken);
 		return [.. models.Select(SessionMapper.ToDomain)];
+	}
+
+	/// <inheritdoc />
+	public override async Task<CursorPage<Session, Guid>> FindActivePageByUserAndProjectAsync(
+		UserId userId,
+		ProjectId projectId,
+		Guid? cursor,
+		bool previous,
+		int pageSize,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(userId);
+		ArgumentNullException.ThrowIfNull(projectId);
+		ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+		if (previous && cursor is null)
+		{
+			return new CursorPage<Session, Guid>([], null, null);
+		}
+
+		IReadOnlyCollection<SessionModel> models = await LoadSessionModelsAsync(
+			previous ? SelectPreviousActivePageByUserAndProjectSql : SelectActivePageByUserAndProjectSql,
+			new
+			{
+				UserId = userId.Value,
+				ProjectId = projectId.Value,
+				Cursor = cursor,
+				Now = DateTimeOffset.UtcNow.UtcDateTime,
+				Limit = pageSize + 1
+			},
+			cancellationToken);
+
+		var hasAdjacentPage = models.Count > pageSize;
+		SessionModel[] pageModels = [.. models.Take(pageSize)];
+		if (previous)
+		{
+			Array.Reverse(pageModels);
+		}
+
+		Session[] sessions = [.. pageModels.Select(SessionMapper.ToDomain)];
+		Guid? nextCursor = previous || !hasAdjacentPage || sessions.Length == 0 ? null : sessions[^1].Id.Value;
+		Guid? previousCursor = previous
+			? hasAdjacentPage && sessions.Length > 0 ? sessions[0].Id.Value : null
+			: cursor is null || sessions.Length == 0 ? null : sessions[0].Id.Value;
+		return new CursorPage<Session, Guid>(sessions, nextCursor, previousCursor);
 	}
 
 	/// <inheritdoc />

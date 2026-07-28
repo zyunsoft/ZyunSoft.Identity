@@ -18,6 +18,7 @@ using ZyunSoft.Identity.Service.Razor.Pages.AuthorizationRequests.Resources;
 using ZyunSoft.Identity.Service.Razor.Services.AuthFlow;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
+using ZyunSoft.Identity.Service.SharedKernel.Pagination;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 
@@ -37,8 +38,23 @@ public sealed class IndexModel(
 	IOptions<AuthenticationEnvironmentOptions> authenticationOptions,
 	IStringLocalizer<AuthorizationRequestsResource> localizer) : PageModel
 {
+	private const int PageSize = 10;
+
+	/// <summary>Курсор сторінки запитів.</summary>
+	[BindProperty(SupportsGet = true)]
+	public Guid? Cursor { get; set; }
+
+	/// <summary>Чи потрібно завантажити попередню сторінку.</summary>
+	[BindProperty(SupportsGet = true)]
+	public bool Previous { get; set; }
 	/// <summary>Чинні адресні запити.</summary>
 	public IReadOnlyCollection<UserAuthorizationRequest> Requests { get; private set; } = [];
+
+	/// <summary>Курсор наступної сторінки запитів.</summary>
+	public Guid? NextCursor { get; private set; }
+
+	/// <summary>Курсор попередньої сторінки запитів.</summary>
+	public Guid? PreviousCursor { get; private set; }
 
 	/// <summary>Чи потрібно показувати поле TOTP у модалці підтвердження.</summary>
 	public bool RequiresTotpCode { get; private set; }
@@ -139,7 +155,15 @@ public sealed class IndexModel(
 	private async Task LoadAsync(CancellationToken cancellationToken)
 	{
 		UserId userId = User.GetRequiredUserId();
-		Requests = await getUserAuthorizationRequestsWorkflow.ExecuteAsync(userId, cancellationToken);
+		CursorPage<UserAuthorizationRequest, Guid> page = await getUserAuthorizationRequestsWorkflow.ExecutePageAsync(
+			userId,
+			Cursor,
+			Previous,
+			PageSize,
+			cancellationToken);
+		Requests = page.Items;
+		NextCursor = page.NextCursor;
+		PreviousCursor = page.PreviousCursor;
 		RequiresTotpCode = await userTotpAuthentication.IsEnabledAsync(userId, cancellationToken);
 	}
 

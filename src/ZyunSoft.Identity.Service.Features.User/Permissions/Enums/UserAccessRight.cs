@@ -14,4 +14,8 @@ public enum UserAccessRight : long
 	/// Право керування проєктами.
 	/// </summary>
 	ManageProjects = 1 << 0,
+	/// <summary>
+	/// Право керування користувачами.
+	/// </summary>
+	ManageUsers = 1 << 1,
 }

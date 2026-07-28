@@ -9,6 +9,7 @@ using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
 using ZyunSoft.Identity.Service.Platform.Cryptography;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
+using ZyunSoft.Identity.Service.SharedKernel.Pagination;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.SecretHash;
 
@@ -51,6 +52,29 @@ public sealed class ProjectManagementWorkflow(
 		IReadOnlyDictionary<ProjectId, int> activeUsersByProjectId = await sessionRepository
 			.CountActiveUsersByProjectIdsAsync([.. projects.Select(project => project.Id)], cancellationToken);
 		return [.. projects.Select(project => new OwnedProjectUsage(project, activeUsersByProjectId.GetValueOrDefault(project.Id)))];
+	}
+
+	/// <summary>Повертає сторінку власних проєктів разом з активним використанням.</summary>
+	public async Task<CursorPage<OwnedProjectUsage>> GetOwnWithUsagePageAsync(
+		UserId userId,
+		long? cursor,
+		bool previous,
+		int pageSize,
+		CancellationToken cancellationToken = default)
+	{
+		await EnsureCanManageProjectsAsync(userId, cancellationToken);
+		CursorPage<Project> page = await projectRepository.FindPageByOwnerIdAsync(
+			userId,
+			cursor,
+			previous,
+			pageSize,
+			cancellationToken);
+		IReadOnlyDictionary<ProjectId, int> activeUsersByProjectId = await sessionRepository
+			.CountActiveUsersByProjectIdsAsync([.. page.Items.Select(project => project.Id)], cancellationToken);
+		return new CursorPage<OwnedProjectUsage>(
+			[.. page.Items.Select(project => new OwnedProjectUsage(project, activeUsersByProjectId.GetValueOrDefault(project.Id)))],
+			page.NextCursor,
+			page.PreviousCursor);
 	}
 
 	/// <summary>

@@ -13,4 +13,7 @@ internal static class AuthenticationClaimNames
 
 	/// <summary>Право керувати власними проєктами.</summary>
 	internal const string ManageProjects = "manage_projects";
+
+	/// <summary>Право керувати користувачами.</summary>
+	internal const string ManageUsers = "manage_users";
 }

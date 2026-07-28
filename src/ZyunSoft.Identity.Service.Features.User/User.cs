@@ -5,6 +5,7 @@ using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
+using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.ProviderIdentity;
 
 namespace ZyunSoft.Identity.Service.Features.User;
 
@@ -67,6 +68,33 @@ public sealed class User
 		}
 
 		return removed;
+	}
+
+	/// <summary>Змінює ідентифікатор зовнішнього акаунта.</summary>
+	/// <returns><see langword="true"/>, якщо спосіб входу знайдено та змінено.</returns>
+	public bool ChangeProviderId(Provider provider, string providerId, string newProviderId)
+	{
+		UserExternalAccount? externalAccount = Data.ExternalAccounts.FirstOrDefault(account => account.MatchesProvider(provider, providerId));
+		if (externalAccount is null)
+		{
+			return false;
+		}
+
+		ProviderIdentity newIdentity = new(provider, newProviderId);
+		if (externalAccount.ProviderIdentity == newIdentity)
+		{
+			return false;
+		}
+
+		if (Data.ExternalAccounts.Any(account => account != externalAccount && account.MatchesProvider(provider, newIdentity.ProviderId)))
+		{
+			throw new UserProviderAlreadyLinkedException();
+		}
+
+		_ = Data.ExternalAccountsMutable.Remove(externalAccount);
+		Data.ExternalAccountsMutable.Add(new UserExternalAccount(Id, newIdentity));
+		Data.Touch();
+		return true;
 	}
 
 	/// <summary>

@@ -68,6 +68,29 @@
 		{
 			<p class="ui-context-text">@Localizer["NoProjects"]</p>
 		}
+		@if (Model.PreviousCursor is not null || Model.NextCursor is not null)
+		{
+			<nav class="ui-actions justify-between" aria-label="Пагінація проєктів">
+				@if (Model.PreviousCursor is not null)
+				{
+					<a class="ui-button" asp-route-cursor="@Model.PreviousCursor" asp-route-previous="true">
+						<iconify-icon icon="solar:alt-arrow-left-linear"></iconify-icon>
+						Попередні
+					</a>
+				}
+				else
+				{
+					<span></span>
+				}
+				@if (Model.NextCursor is not null)
+				{
+					<a class="ui-button" asp-route-cursor="@Model.NextCursor">
+						Наступні
+						<iconify-icon icon="solar:alt-arrow-right-linear"></iconify-icon>
+					</a>
+				}
+			</nav>
+		}
 	</div>
 
 	<template x-teleport="body">

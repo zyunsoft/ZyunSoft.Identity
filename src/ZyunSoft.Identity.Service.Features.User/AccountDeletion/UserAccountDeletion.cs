@@ -25,17 +25,24 @@ public sealed class UserAccountDeletion(
 		string? totpCode,
 		CancellationToken cancellationToken = default)
 	{
+		await ValidateAsync(user, confirmationNickname, totpCode, cancellationToken);
+		await userRepository.DeleteAsync(user.Id, cancellationToken);
+	}
+
+	/// <summary>Перевіряє підтвердження видалення без зміни стану.</summary>
+	public async Task ValidateAsync(
+		User user,
+		string? confirmationNickname,
+		string? totpCode,
+		CancellationToken cancellationToken = default)
+	{
 		ArgumentNullException.ThrowIfNull(user);
 
-		if (!string.Equals(
-			user.Data.Nickname.Value,
-			confirmationNickname?.Trim().ToLowerInvariant(),
-			StringComparison.Ordinal))
+		if (!string.Equals(user.Data.Nickname.Value, confirmationNickname?.Trim().ToLowerInvariant(), StringComparison.Ordinal))
 		{
 			throw new UserDeletionConfirmationInvalidException();
 		}
 
 		await userTotpAuthentication.VerifyForAuthenticationAsync(user.Id, totpCode, cancellationToken);
-		await userRepository.DeleteAsync(user.Id, cancellationToken);
 	}
 }

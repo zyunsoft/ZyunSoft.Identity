@@ -11,13 +11,13 @@
 		: null;
 }
 
-<section class="ui-card ui-stack ui-stack--spacious mx-auto w-full max-w-6xl">
+<section class="ui-card ui-stack ui-stack--spacious relative mx-auto w-full max-w-6xl">
 	<div class="flex items-start gap-4">
-		<a class="ui-button ui-icon-button shrink-0" asp-page="/Projects/Index" aria-label="@Localizer["BackToProjects"]"
+		<a class="ui-button ui-icon-button relative z-10 shrink-0" asp-page="/Projects/Index" aria-label="@Localizer["BackToProjects"]"
 			title="@Localizer["BackToProjects"]">
 			<iconify-icon icon="solar:arrow-left-linear"></iconify-icon>
 		</a>
-		<div class="ui-hero min-w-0">
+		<div class="ui-hero min-w-0 pr-14">
 			<div class="flex flex-wrap items-center gap-3">
 				<h1 class="ui-hero-title">@Localizer["Settings"]</h1>
 				@if (Model.IsServiceProject)
@@ -27,6 +27,13 @@
 			</div>
 			<p class="ui-context-text break-all">@Model.Project?.Data.ExternalId.Value</p>
 		</div>
+		@if (!Model.IsServiceProject && Model.Project is not null)
+		{
+			<a class="ui-button ui-icon-button absolute right-5 top-5 z-10 shrink-0" asp-page="/Projects/Api/Index" asp-route-id="@Model.Project.Id.Value"
+				aria-label="@Localizer["ApiTestTitle"]" title="@Localizer["ApiTestTitle"]">
+				<iconify-icon icon="solar:code-square-bold"></iconify-icon>
+			</a>
+		}
 	</div>
 
 	@if (!Model.IsServiceProject && Model.NewSecret is not null)
@@ -80,9 +87,9 @@
 			</div>
 		</div>
 
-		<div class="ui-stack ui-stack--roomy border-t border-white/10 pt-5">
 		@if (!Model.IsServiceProject)
 		{
+			<div class="ui-stack ui-stack--roomy border-t border-white/10 pt-5">
 			<div class="ui-field">
 				<p class="ui-label">@Localizer["RequiredProviders"]</p>
 				<div class="flex flex-wrap gap-3">
@@ -106,9 +113,6 @@
 					</label>
 				</div>
 			</div>
-		}
-		@if (!Model.IsServiceProject)
-		{
 			<div class="ui-field">
 				<label class="ui-label" asp-for="AuthCompletionType">@Localizer["Delivery"]</label>
 				<select class="ui-input" asp-for="AuthCompletionType" x-model="delivery">
@@ -136,8 +140,8 @@
 					<input class="ui-input" asp-for="BrokerRoutingKey" />
 				</div>
 			</div>
+			</div>
 		}
-		</div>
 		<div class="ui-actions">
 			@if (Model.HasTotp)
 			{

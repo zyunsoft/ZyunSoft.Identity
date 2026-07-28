@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Options;
 
 using ZyunSoft.Identity.ApiClient;
 using ZyunSoft.Identity.ApiClient.Contracts.Constants;
@@ -18,6 +19,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Project.Exceptions;
 using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
+using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
 using ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
 using ZyunSoft.Identity.Service.Razor.Pages.Projects.Resources;
@@ -36,6 +38,7 @@ public sealed class IndexModel(
 	ClientIpAddressService clientIpAddressService,
 	ProjectApiTestClientFactory projectApiTestClientFactory,
 	CurrentLanguageContext currentLanguageContext,
+	IOptions<AuthenticationEnvironmentOptions> authenticationOptions,
 	IStringLocalizer<ProjectsResource> localizer) : PageModel
 {
 	/// <summary>Дія створення тестового запиту авторизації.</summary>
@@ -466,6 +469,12 @@ public sealed class IndexModel(
 
 		if (Project is not null)
 		{
+			if (Project.Data.ExternalId.Value == authenticationOptions.Value.ProjectExternalId)
+			{
+				Project = null;
+				return false;
+			}
+
 			await RefreshSessionStateAsync(Project, cancellationToken);
 		}
 

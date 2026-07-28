@@ -76,6 +76,11 @@ internal sealed class AuthenticationHandler(
 			claims.Add(new Claim(AuthenticationClaimNames.ManageProjects, bool.TrueString));
 		}
 
+		if (user.Data.Permissions.CanManageUsers())
+		{
+			claims.Add(new Claim(AuthenticationClaimNames.ManageUsers, bool.TrueString));
+		}
+
 		ClaimsIdentity identity = new(claims, AuthenticationDefaults.Scheme);
 		ClaimsPrincipal principal = new(identity);
 		AuthenticationTicket ticket = new(principal, AuthenticationDefaults.Scheme);

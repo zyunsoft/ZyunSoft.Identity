@@ -5,6 +5,7 @@ using Npgsql;
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Persistence;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
+using ZyunSoft.Identity.Service.SharedKernel.Pagination;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
 
@@ -155,6 +156,53 @@ internal sealed class UserPersistence(
 				AND provider_id = @ProviderId
 		)
 		ORDER BY provider, provider_id;
+		""";
+
+	private const string SearchIdsSql = """
+		SELECT found.id
+		FROM
+		(
+			SELECT DISTINCT u.id, u.nickname
+			FROM users u
+			LEFT JOIN user_external_accounts account ON account.user_id = u.id
+			WHERE u.nickname ILIKE @Pattern
+				OR CAST(u.external_id AS TEXT) ILIKE @Pattern
+				OR account.provider_id ILIKE @Pattern
+		) found
+		ORDER BY found.nickname, found.id
+		LIMIT @Limit;
+		""";
+
+	private const string SearchPageIdsForwardSql = """
+		SELECT found.id
+		FROM
+		(
+			SELECT DISTINCT u.id
+			FROM users u
+			LEFT JOIN user_external_accounts account ON account.user_id = u.id
+			WHERE u.nickname ILIKE @Pattern
+				OR CAST(u.external_id AS TEXT) ILIKE @Pattern
+				OR account.provider_id ILIKE @Pattern
+		) found
+		WHERE @Cursor IS NULL OR found.id > @Cursor
+		ORDER BY found.id
+		LIMIT @Limit;
+		""";
+
+	private const string SearchPageIdsBackwardSql = """
+		SELECT found.id
+		FROM
+		(
+			SELECT DISTINCT u.id
+			FROM users u
+			LEFT JOIN user_external_accounts account ON account.user_id = u.id
+			WHERE u.nickname ILIKE @Pattern
+				OR CAST(u.external_id AS TEXT) ILIKE @Pattern
+				OR account.provider_id ILIKE @Pattern
+		) found
+		WHERE found.id < @Cursor
+		ORDER BY found.id DESC
+		LIMIT @Limit;
 		""";
 
 	private const string InsertSql = """
@@ -318,6 +366,90 @@ internal sealed class UserPersistence(
 				ProviderId = providerId.Trim()
 			},
 			cancellationToken);
+	}
+
+	/// <inheritdoc />
+	public override async Task<IReadOnlyCollection<User>> SearchAsync(
+		string query,
+		int limit,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(query);
+		ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+
+		var parameters = new { Pattern = $"%{query.Trim()}%", Limit = limit };
+		IEnumerable<long> ids;
+		if (postgreSqlTransaction.Connection is { } transactionConnection)
+		{
+			ids = await transactionConnection.QueryAsync<long>(new CommandDefinition(
+				SearchIdsSql,
+				parameters,
+				postgreSqlTransaction.Transaction,
+				cancellationToken: cancellationToken));
+		}
+		else
+		{
+			await using NpgsqlConnection connection = dataSource.CreateConnection();
+			ids = await connection.QueryAsync<long>(new CommandDefinition(SearchIdsSql, parameters, cancellationToken: cancellationToken));
+		}
+
+		Task<User?>[] loadingUsers = [.. ids.Select(id => FindByIdAsync(new UserId(id), cancellationToken))];
+		User?[] users = await Task.WhenAll(loadingUsers);
+		return [.. users.Where(static user => user is not null).Select(static user => user!)];
+	}
+
+	/// <inheritdoc />
+	public override async Task<CursorPage<User>> SearchPageAsync(
+		string query,
+		long? cursor,
+		bool previous,
+		int pageSize,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(query);
+		ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+		if (previous && cursor is null)
+		{
+			throw new ArgumentNullException(nameof(cursor));
+		}
+
+		var parameters = new { Pattern = $"%{query.Trim()}%", Cursor = cursor, Limit = pageSize + 1 };
+		IEnumerable<long> ids;
+		if (postgreSqlTransaction.Connection is { } transactionConnection)
+		{
+			ids = await transactionConnection.QueryAsync<long>(new CommandDefinition(
+				previous ? SearchPageIdsBackwardSql : SearchPageIdsForwardSql,
+				parameters,
+				postgreSqlTransaction.Transaction,
+				cancellationToken: cancellationToken));
+		}
+		else
+		{
+			await using NpgsqlConnection connection = dataSource.CreateConnection();
+			ids = await connection.QueryAsync<long>(new CommandDefinition(
+				previous ? SearchPageIdsBackwardSql : SearchPageIdsForwardSql,
+				parameters,
+				cancellationToken: cancellationToken));
+		}
+
+		long[] loadedIds = [.. ids];
+		var hasAdjacentPage = loadedIds.Length > pageSize;
+		long[] pageIds = [.. loadedIds.Take(pageSize)];
+		if (previous)
+		{
+			Array.Reverse(pageIds);
+		}
+
+		Task<User?>[] loadingUsers = [.. pageIds.Select(id => FindByIdAsync(new UserId(id), cancellationToken))];
+		User[] users = [.. (await Task.WhenAll(loadingUsers)).OfType<User>()];
+		if (users.Length == 0)
+		{
+			return new CursorPage<User>([], null, null);
+		}
+
+		long? nextCursor = previous || hasAdjacentPage ? users[^1].Id.Value : null;
+		long? previousCursor = previous ? (hasAdjacentPage ? users[0].Id.Value : null) : cursor is null ? null : users[0].Id.Value;
+		return new CursorPage<User>(users, nextCursor, previousCursor);
 	}
 
 	/// <inheritdoc />

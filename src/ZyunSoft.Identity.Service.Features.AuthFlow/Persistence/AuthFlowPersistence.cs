@@ -4,6 +4,7 @@ using Npgsql;
 
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
+using ZyunSoft.Identity.Service.SharedKernel.Pagination;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
 namespace ZyunSoft.Identity.Service.Features.AuthFlow.Persistence;
@@ -190,6 +191,72 @@ internal sealed class AuthFlowPersistence(
 		return [.. models
 			.Select(AuthFlowPersistenceMapper.ToModel)
 			.Select(AuthFlowMapper.ToDomain)];
+	}
+
+	/// <inheritdoc />
+	public override async Task<CursorPage<AuthFlow, Guid>> GetUserApprovalPageAsync(
+		UserId userId,
+		Guid? cursor,
+		bool previous,
+		int pageSize,
+		CancellationToken cancellationToken = default)
+	{
+		ArgumentNullException.ThrowIfNull(userId);
+		ArgumentOutOfRangeException.ThrowIfLessThan(pageSize, 1);
+		if (previous && cursor is null)
+		{
+			return new CursorPage<AuthFlow, Guid>([], null, null);
+		}
+
+		var comparison = previous ? ">" : "<";
+		var order = previous ? "ASC" : "DESC";
+		var sql = $"""
+			SELECT id AS Id, project_id AS ProjectId, target_user_id AS TargetUserId,
+				ip_address AS IpAddress, state AS State, secret AS Secret, created_at AS CreatedAt,
+				expires_at AS ExpiresAt, step_type AS StepType, step_data AS StepData
+			FROM auth_flows
+			WHERE target_user_id = @UserId
+				AND step_type NOT IN ('project_confirmation_pending', 'project_confirmation_completed', 'expired')
+				AND expires_at > @Now
+				AND (@Cursor IS NULL OR id {comparison} @Cursor)
+			ORDER BY id {order}
+			LIMIT @Limit;
+			""";
+		var parameters = new
+		{
+			UserId = userId.Value,
+			Cursor = cursor,
+			Now = DateTimeOffset.UtcNow.UtcDateTime,
+			Limit = pageSize + 1
+		};
+		IEnumerable<AuthFlowDataModel> models;
+		if (transaction.Connection is { } transactionConnection)
+		{
+			models = await transactionConnection.QueryAsync<AuthFlowDataModel>(
+				new CommandDefinition(sql, parameters, transaction.Transaction, cancellationToken: cancellationToken));
+		}
+		else
+		{
+			await using NpgsqlConnection connection = dataSource.CreateConnection();
+			models = await connection.QueryAsync<AuthFlowDataModel>(
+				new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
+		}
+
+		AuthFlow[] flows = [.. models
+			.Take(pageSize)
+			.Select(AuthFlowPersistenceMapper.ToModel)
+			.Select(AuthFlowMapper.ToDomain)];
+		var hasAdjacentPage = models.Skip(pageSize).Any();
+		if (previous)
+		{
+			Array.Reverse(flows);
+		}
+
+		Guid? nextCursor = previous || !hasAdjacentPage || flows.Length == 0 ? null : flows[^1].Id.Value;
+		Guid? previousCursor = previous
+			? hasAdjacentPage && flows.Length > 0 ? flows[0].Id.Value : null
+			: cursor is null || flows.Length == 0 ? null : flows[0].Id.Value;
+		return new CursorPage<AuthFlow, Guid>(flows, nextCursor, previousCursor);
 	}
 
 	public override async Task<AuthFlow?> FindUserApprovalAsync(

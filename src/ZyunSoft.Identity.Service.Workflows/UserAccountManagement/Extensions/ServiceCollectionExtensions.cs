@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 
+using ZyunSoft.Identity.Service.Workflows.UserAccountManagement.UserDeletionDelivery;
+
 namespace ZyunSoft.Identity.Service.Workflows.UserAccountManagement.Extensions;
 
 /// <summary>Реєстрація workflow видалення облікового запису.</summary>
@@ -13,6 +15,10 @@ internal static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 
 		_ = services.AddScoped<DeleteUserAccountWorkflow>();
+		_ = services.AddScoped<ChangeOwnNicknameWorkflow>();
+		_ = services.AddScoped<UserManagementWorkflow>();
+		_ = services.AddScoped<EnqueueUserDeletionDeliveriesWorkflow>();
+		_ = services.AddScoped<ProcessUserDeletionDeliveryWorkflow>();
 		return services;
 	}
 }
