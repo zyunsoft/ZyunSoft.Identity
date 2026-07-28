@@ -32,6 +32,14 @@ internal static class SessionAuthenticationCookie
 			Options());
 	}
 
+	/// <summary>Видаляє browser-cookie сесії Identity.</summary>
+	/// <param name="response">HTTP-відповідь.</param>
+	public static void Delete(HttpResponse response)
+	{
+		ArgumentNullException.ThrowIfNull(response);
+		response.Cookies.Delete(AuthenticationCookieNames.Session, Options());
+	}
+
 	private static CookieOptions Options()
 	{
 		return new()

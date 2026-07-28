@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 using ZyunSoft.Identity.Service.Features.Session;
@@ -63,13 +64,18 @@ public sealed class IndexModel(
 	/// <summary>
 	/// Обробляє GET-запит головної сторінки.
 	/// </summary>
-	public async Task OnGetAsync(CancellationToken cancellationToken)
+	public async Task<IActionResult> OnGetAsync(CancellationToken cancellationToken)
 	{
 		User user = await userRepository.GetByIdAsync(User.GetRequiredUserId(), cancellationToken);
 		IReadOnlyCollection<Session> activeSessions = await sessionRepository.FindActiveByUserIdAsync(
 			user.Id,
 			cancellationToken);
-		Session currentSession = activeSessions.Single(session => session.Id == User.GetRequiredSessionId());
+		Session? currentSession = activeSessions.FirstOrDefault(session => session.Id == User.GetRequiredSessionId());
+		if (currentSession is null)
+		{
+			SessionAuthenticationCookie.Delete(Response);
+			return RedirectToPage("/Auth/Index");
+		}
 
 		Nickname = user.Data.Nickname.Value;
 		HasTotp = user.Data.HasTotp;
@@ -79,5 +85,6 @@ public sealed class IndexModel(
 		CurrentSessionExpiresAt = currentSession.Data.ExpiresAt;
 		CreatedAt = user.Data.CreatedAt;
 		ClientIpAddress = clientIpAddressService.GetCurrentIpAddress();
+		return Page();
 	}
 }

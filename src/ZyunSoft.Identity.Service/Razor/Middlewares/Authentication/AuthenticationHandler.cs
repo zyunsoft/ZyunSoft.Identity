@@ -45,7 +45,7 @@ internal sealed class AuthenticationHandler(
 			Context.RequestAborted);
 		if (project is null)
 		{
-			return AuthenticateResult.Fail("Session authentication failed.");
+			return FailAuthentication();
 		}
 
 		var secretHash = SecretHasher.Hash(sessionCredentials.Secret);
@@ -55,14 +55,14 @@ internal sealed class AuthenticationHandler(
 			Context.RequestAborted);
 		if (session is null || !session.CanAuthenticateFor(project.Id, secretHash))
 		{
-			return AuthenticateResult.Fail("Session authentication failed.");
+			return FailAuthentication();
 		}
 
 		_ = await renewSession.ExecuteAsync(session, Context.RequestAborted);
 		User? user = await userRepository.FindByIdAsync(session.Data.UserId, Context.RequestAborted);
 		if (user is null)
 		{
-			return AuthenticateResult.Fail("Session authentication failed.");
+			return FailAuthentication();
 		}
 
 		List<Claim> claims =
@@ -105,5 +105,11 @@ internal sealed class AuthenticationHandler(
 
 		Response.Redirect("/auth");
 		return Task.CompletedTask;
+	}
+
+	private AuthenticateResult FailAuthentication()
+	{
+		SessionAuthenticationCookie.Delete(Response);
+		return AuthenticateResult.Fail("Session authentication failed.");
 	}
 }
