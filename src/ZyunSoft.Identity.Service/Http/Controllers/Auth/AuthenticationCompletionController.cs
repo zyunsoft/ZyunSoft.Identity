@@ -26,11 +26,17 @@ public sealed class AuthenticationCompletionController(
 {
 	/// <summary>Створює браузерну сесію сервісного проєкта та повертає користувача на головну.</summary>
 	[HttpGet]
-	public async Task<IActionResult> Get(Guid flowId, string state, CancellationToken cancellationToken)
+	public async Task<IActionResult> Get(Guid flowId, string state, bool canceled, CancellationToken cancellationToken)
 	{
 		if (flowId == Guid.Empty || string.IsNullOrWhiteSpace(state))
 		{
 			return NotFound();
+		}
+
+		if (canceled)
+		{
+			authFlowBrowserContext.Clear();
+			return LocalRedirect("/auth");
 		}
 
 		try
