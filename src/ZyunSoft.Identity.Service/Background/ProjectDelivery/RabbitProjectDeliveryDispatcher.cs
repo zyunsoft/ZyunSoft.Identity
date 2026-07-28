@@ -34,15 +34,10 @@ internal sealed class RabbitProjectDeliveryDispatcher(
 			case ProjectAuthCompletionType.MessageBroker:
 				await DispatchMessageAsync(project, eventType, deliveryId, attempt, message, cancellationToken);
 				return;
-			case ProjectAuthCompletionType.Redirect when string.Equals(
-				eventType,
-				ProjectDeliveryEventTypes.SessionTerminated,
-				StringComparison.Ordinal):
+			case ProjectAuthCompletionType.Redirect:
 				await DispatchCallbackAsync(project, eventType, deliveryId, attempt, message, cancellationToken);
 				return;
 			case ProjectAuthCompletionType.Disabled:
-				break;
-			case ProjectAuthCompletionType.Redirect:
 				break;
 			default:
 				throw new InvalidOperationException("Через RabbitMQ можна доставляти лише події проєктів з відповідним способом завершення авторизації.");
@@ -95,7 +90,7 @@ internal sealed class RabbitProjectDeliveryDispatcher(
 		object message,
 		CancellationToken cancellationToken)
 	{
-		Uri? callbackUrl = project.Data.AuthCompletion.Redirect?.SessionTerminationCallbackUrl;
+		Uri? callbackUrl = project.Data.AuthCompletion.Redirect?.EventCallbackUrl;
 		if (callbackUrl is null)
 		{
 			return;

@@ -1,10 +1,10 @@
+using ZyunSoft.Identity.ApiClient.Contracts.Constants;
 using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.UserApproval;
 using ZyunSoft.Identity.Service.Features.Project;
-using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Enums;
 using ZyunSoft.Identity.Service.Features.Project.Description;
 using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
@@ -78,12 +78,11 @@ public sealed class TelegramUserAuthorizationRequestWorkflow(
 			}
 
 			flow.StartProjectConfirmation();
-			if (!flow.IsIntegrationTest
-				&& project.Data.AuthCompletion.Type == ProjectAuthCompletionType.MessageBroker)
+			if (!flow.IsIntegrationTest)
 			{
 				await authFlowDeliveryRepository.EnqueueAsync(
 					new AuthFlowDelivery(
-						Guid.NewGuid(), flow.Id, flow.ProjectId, 0, DateTimeOffset.UtcNow, flow.ExpiresAt, null),
+						Guid.NewGuid(), flow.Id, flow.ProjectId, ProjectDeliveryEventTypes.AuthFlowConfirmed, flow.State, 0, DateTimeOffset.UtcNow, flow.ExpiresAt, null),
 					transactionCancellationToken);
 			}
 			await authFlowRepository.SaveAsync(flow, transactionCancellationToken);
@@ -100,6 +99,13 @@ public sealed class TelegramUserAuthorizationRequestWorkflow(
 				?? throw new AuthFlowNotFoundException();
 			User user = await GetUserAsync(telegramUserId, transactionCancellationToken);
 			EnsureTargetUser(flow, user.Id);
+			if (!flow.IsIntegrationTest)
+			{
+				DateTimeOffset now = DateTimeOffset.UtcNow;
+				await authFlowDeliveryRepository.EnqueueAsync(
+					new AuthFlowDelivery(Guid.NewGuid(), flow.Id, flow.ProjectId, ProjectDeliveryEventTypes.AuthFlowCancelled, flow.State, 0, now, now.AddDays(1), null),
+					transactionCancellationToken);
+			}
 			await authFlowRepository.DeleteAsync(flow.Id, transactionCancellationToken);
 			return true;
 		}, cancellationToken);

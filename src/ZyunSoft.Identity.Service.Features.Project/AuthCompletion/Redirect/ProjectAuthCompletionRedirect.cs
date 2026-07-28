@@ -13,21 +13,21 @@ public sealed record ProjectAuthCompletionRedirect
 	public Uri Url { get; }
 
 	/// <summary>
-	/// Цільовий callback URL для сповіщення про завершення сесії.
+	/// Цільовий callback URL для фонових інтеграційних подій.
 	/// </summary>
-	public Uri? SessionTerminationCallbackUrl { get; }
+	public Uri? EventCallbackUrl { get; }
 
 	/// <summary>
 	/// Створює налаштування callback.
 	/// </summary>
 	/// <param name="url">Цільовий URL.</param>
-	/// <param name="sessionTerminationCallbackUrl">Цільовий URL для сповіщення про завершення сесії.</param>
+	/// <param name="eventCallbackUrl">Цільовий URL для фонових інтеграційних подій.</param>
 	/// <exception cref="ProjectAuthCompletionRedirectUrlInvalidException">Виникає, коли URL некоректний.</exception>
-	/// <exception cref="ProjectAuthCompletionSessionTerminationCallbackUrlInvalidException">Виникає, коли URL сповіщення про завершення сесії некоректний.</exception>
-	public ProjectAuthCompletionRedirect(string url, string? sessionTerminationCallbackUrl = null)
+	/// <exception cref="ProjectAuthCompletionEventCallbackUrlInvalidException">Виникає, коли URL фонових подій некоректний.</exception>
+	public ProjectAuthCompletionRedirect(string url, string? eventCallbackUrl = null)
 	{
 		Url = ParseRequiredHttpUrl(url);
-		SessionTerminationCallbackUrl = ParseOptionalHttpUrl(sessionTerminationCallbackUrl);
+		EventCallbackUrl = ParseOptionalHttpUrl(eventCallbackUrl);
 	}
 
 	/// <summary>
@@ -57,10 +57,10 @@ public sealed record ProjectAuthCompletionRedirect
 
 		if (!TryCreateHttpUrl(url, out Uri? uri))
 		{
-			throw new ProjectAuthCompletionSessionTerminationCallbackUrlInvalidException();
+			throw new ProjectAuthCompletionEventCallbackUrlInvalidException();
 		}
 
-		return uri ?? throw new ProjectAuthCompletionSessionTerminationCallbackUrlInvalidException();
+		return uri ?? throw new ProjectAuthCompletionEventCallbackUrlInvalidException();
 	}
 
 	private static bool TryCreateHttpUrl(string url, out Uri? uri)

@@ -385,7 +385,7 @@ public sealed class IndexModel(
 
 			if (flow.ProjectId == identityProject.Id)
 			{
-				Uri? identityCompletionUri = await GetProjectCompletionUriAsync(flow, cancellationToken);
+				Uri? identityCompletionUri = await GetProjectCompletionUriAsync(flow, cancellationToken: cancellationToken);
 				if (identityCompletionUri is null)
 				{
 					return new StatusCodeResult(StatusCodes.Status409Conflict);
@@ -406,7 +406,7 @@ public sealed class IndexModel(
 				SetSessionCookie(result.CreatedSession);
 			}
 
-			Uri? completionUri = await GetProjectCompletionUriAsync(flow, cancellationToken);
+			Uri? completionUri = await GetProjectCompletionUriAsync(flow, cancellationToken: cancellationToken);
 			if (completionUri is not null)
 			{
 				authFlowBrowserContext.Clear();
@@ -439,14 +439,22 @@ public sealed class IndexModel(
 		try
 		{
 			AuthFlow flow = await GetActiveFlowAsync(authFlowId, cancellationToken);
+			Uri? cancellationUri = await GetProjectCompletionUriAsync(
+				flow,
+				isCancelled: true,
+				cancellationToken: cancellationToken);
 			if (await IsServiceProjectFlowAsync(flow, cancellationToken))
 			{
+				await cancelAuthFlowWorkflow.ExecuteAsync(flow, cancellationToken);
+				authFlowBrowserContext.Clear();
 				return RedirectToPage("/Index");
 			}
 
 			await cancelAuthFlowWorkflow.ExecuteAsync(flow, cancellationToken);
 			authFlowBrowserContext.Clear();
-			return RedirectToPage("/Auth/Index");
+			return cancellationUri is not null
+				? Redirect(cancellationUri.AbsoluteUri)
+				: RedirectToPage("/Auth/Index");
 		}
 		catch (AuthFlowNotFoundException)
 		{
@@ -480,7 +488,7 @@ public sealed class IndexModel(
 			}
 
 			await enqueueProjectAuthenticationDeliveryWorkflow.ExecuteAsync(flow, cancellationToken);
-			await authFlowDeliveryRepository.RequeueAsync(flow.Id, DateTimeOffset.UtcNow, cancellationToken);
+			await authFlowDeliveryRepository.RequeueConfirmationAsync(flow.Id, DateTimeOffset.UtcNow, cancellationToken);
 			return RedirectToPage(new { flowId });
 		}
 		catch (AuthFlowNotFoundException)
@@ -570,7 +578,7 @@ public sealed class IndexModel(
 
 			if (!flow.IsIntegrationTest
 				&& flow.Step is ProjectConfirmationPendingStep
-				&& await GetProjectCompletionUriAsync(flow, cancellationToken) is { } completionUri)
+				&& await GetProjectCompletionUriAsync(flow, cancellationToken: cancellationToken) is { } completionUri)
 			{
 				if (!await IsIdentityProjectFlowAsync(flow, cancellationToken))
 				{
@@ -638,7 +646,7 @@ public sealed class IndexModel(
 			return RedirectToPage("/Projects/Api/Index", new { id = flow.ProjectId.Value, authFlowId = flow.Id.Value });
 		}
 
-		if (await GetProjectCompletionUriAsync(flow, cancellationToken) is not { } completionUri)
+		if (await GetProjectCompletionUriAsync(flow, cancellationToken: cancellationToken) is not { } completionUri)
 		{
 			return RedirectToPage(new { flowId = flow.Id.Value });
 		}
@@ -657,7 +665,10 @@ public sealed class IndexModel(
 		return new Uri($"{Request.Scheme}://{Request.Host}{Request.PathBase}{path}");
 	}
 
-	private async Task<Uri?> GetProjectCompletionUriAsync(AuthFlow flow, CancellationToken cancellationToken)
+	private async Task<Uri?> GetProjectCompletionUriAsync(
+		AuthFlow flow,
+		bool isCancelled = false,
+		CancellationToken cancellationToken = default)
 	{
 		Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
 		if (project.Data.AuthCompletion.Type != ProjectAuthCompletionType.Redirect)
@@ -670,7 +681,8 @@ public sealed class IndexModel(
 		Dictionary<string, string?> values = new()
 		{
 			["flowId"] = flow.Id.Value.ToString("D"),
-			["state"] = flow.State
+			["state"] = flow.State,
+			["canceled"] = isCancelled ? "true" : null
 		};
 		return new Uri(QueryHelpers.AddQueryString(redirectUrl.AbsoluteUri, values));
 	}

@@ -25,7 +25,7 @@ internal sealed class ProjectPersistence(
 			required_providers AS RequiredProviders,
 			auth_completion_type AS AuthCompletionType,
 			auth_completion_redirect_url AS AuthCompletionRedirectUrl,
-			auth_completion_session_termination_callback_url AS AuthCompletionSessionTerminationCallbackUrl,
+			auth_completion_event_callback_url AS AuthCompletionEventCallbackUrl,
 			auth_completion_broker_exchange_name AS AuthCompletionBrokerExchangeName,
 			auth_completion_broker_routing_key AS AuthCompletionBrokerRoutingKey
 		FROM projects
@@ -49,7 +49,7 @@ internal sealed class ProjectPersistence(
 			required_providers AS RequiredProviders,
 			auth_completion_type AS AuthCompletionType,
 			auth_completion_redirect_url AS AuthCompletionRedirectUrl,
-			auth_completion_session_termination_callback_url AS AuthCompletionSessionTerminationCallbackUrl,
+			auth_completion_event_callback_url AS AuthCompletionEventCallbackUrl,
 			auth_completion_broker_exchange_name AS AuthCompletionBrokerExchangeName,
 			auth_completion_broker_routing_key AS AuthCompletionBrokerRoutingKey
 		FROM projects
@@ -76,7 +76,7 @@ internal sealed class ProjectPersistence(
 			required_providers,
 			auth_completion_type,
 			auth_completion_redirect_url,
-			auth_completion_session_termination_callback_url,
+			auth_completion_event_callback_url,
 			auth_completion_broker_exchange_name,
 			auth_completion_broker_routing_key
 		)
@@ -87,7 +87,7 @@ internal sealed class ProjectPersistence(
 			@RequiredProviders,
 			@AuthCompletionType,
 			@AuthCompletionRedirectUrl,
-			@AuthCompletionSessionTerminationCallbackUrl,
+			@AuthCompletionEventCallbackUrl,
 			@AuthCompletionBrokerExchangeName,
 			@AuthCompletionBrokerRoutingKey
 		)
@@ -97,7 +97,7 @@ internal sealed class ProjectPersistence(
 			required_providers = EXCLUDED.required_providers,
 			auth_completion_type = EXCLUDED.auth_completion_type,
 			auth_completion_redirect_url = EXCLUDED.auth_completion_redirect_url,
-			auth_completion_session_termination_callback_url = EXCLUDED.auth_completion_session_termination_callback_url,
+			auth_completion_event_callback_url = EXCLUDED.auth_completion_event_callback_url,
 			auth_completion_broker_exchange_name = EXCLUDED.auth_completion_broker_exchange_name,
 			auth_completion_broker_routing_key = EXCLUDED.auth_completion_broker_routing_key
 		RETURNING id;
@@ -112,7 +112,7 @@ internal sealed class ProjectPersistence(
 			required_providers = @RequiredProviders,
 			auth_completion_type = @AuthCompletionType,
 			auth_completion_redirect_url = @AuthCompletionRedirectUrl,
-			auth_completion_session_termination_callback_url = @AuthCompletionSessionTerminationCallbackUrl,
+			auth_completion_event_callback_url = @AuthCompletionEventCallbackUrl,
 			auth_completion_broker_exchange_name = @AuthCompletionBrokerExchangeName,
 			auth_completion_broker_routing_key = @AuthCompletionBrokerRoutingKey
 		WHERE id = @Id;

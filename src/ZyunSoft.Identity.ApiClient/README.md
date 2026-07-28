@@ -93,16 +93,23 @@ IEnumerable<Guid> expiredOrTerminatedSessionIds = localSessionIds.Where(id => !a
 публікується через RabbitMQ — залежно від налаштувань проєкта.
 
 Для режиму перенаправлення Identity додає до callback URL параметри `flowId` і
-`state`. Проєкт має зчитати їх, перевірити власний `state` і викликати
-`CreateSessionFromConfirmedAuthFlowAsync(flowId)`. Для сервісного проєкта
-використовується маршрут `/auth/complete`.
+`state`. Під час скасування також додається `canceled=true`. Проєкт має зчитати
+їх, перевірити власний `state` і викликати
+`CreateSessionFromConfirmedAuthFlowAsync(flowId)` лише за відсутності
+`canceled`. Для сервісного проєкта використовується маршрут `/auth/complete`.
 
 ## Надійна доставка подій проєкту
 
-Identity доставляє два типи подій:
+Identity доставляє такі типи подій:
 
 - `auth-flow.confirmed` з тілом `AuthFlowDeliveryDto`;
+- `auth-flow.cancelled` з тілом `AuthFlowLifecycleDeliveryDto`;
+- `auth-flow.expired` з тілом `AuthFlowLifecycleDeliveryDto`;
 - `session.terminated` з тілом `SessionTerminatedDeliveryDto`.
+
+Для режиму Redirect `auth-flow.confirmed` надходить браузерним перенаправленням,
+а всі фонові події надсилаються POST-запитом на `Event callback URL`, якщо він
+налаштований. Для RabbitMQ усі події доставляються через outbox.
 
 Для RabbitMQ тип події передається у `BasicProperties.Type`. `deliveryId` не змінюється між повторними спробами,
 тому отримувач має зберігати його та ігнорувати повторну обробку вже отриманої
@@ -116,6 +123,10 @@ switch (eventType)
 {
     case ProjectDeliveryEventTypes.AuthFlowConfirmed:
         AuthFlowDeliveryDto authFlow = JsonSerializer.Deserialize<AuthFlowDeliveryDto>(body)!;
+        break;
+    case ProjectDeliveryEventTypes.AuthFlowCancelled:
+    case ProjectDeliveryEventTypes.AuthFlowExpired:
+        AuthFlowLifecycleDeliveryDto lifecycle = JsonSerializer.Deserialize<AuthFlowLifecycleDeliveryDto>(body)!;
         break;
     case ProjectDeliveryEventTypes.SessionTerminated:
         SessionTerminatedDeliveryDto terminated = JsonSerializer.Deserialize<SessionTerminatedDeliveryDto>(body)!;

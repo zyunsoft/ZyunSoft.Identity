@@ -1,9 +1,9 @@
+using ZyunSoft.Identity.ApiClient.Contracts.Constants;
+
 using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
-using ZyunSoft.Identity.Service.Features.Project;
-using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Enums;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
@@ -19,7 +19,6 @@ namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 public sealed class ConfirmIdentityAuthenticationWorkflow(
 	AuthFlowRepository authFlowRepository,
 	AuthFlowDeliveryRepository authFlowDeliveryRepository,
-	ProjectRepository projectRepository,
 	CreateSessionWorkflow createSessionWorkflow,
 	PostgreSqlTransaction postgreSqlTransaction)
 {
@@ -89,14 +88,14 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 			{
 				flow.StartProjectConfirmation();
 				await authFlowRepository.SaveAsync(flow, transactionCancellationToken);
-				Project targetProject = await projectRepository.GetByIdAsync(flow.ProjectId, transactionCancellationToken);
-				if (!flow.IsIntegrationTest
-					&& targetProject.Data.AuthCompletion.Type == ProjectAuthCompletionType.MessageBroker)
+				if (!flow.IsIntegrationTest)
 				{
 					AuthFlowDelivery delivery = new(
 						Guid.NewGuid(),
 						flow.Id,
 						flow.ProjectId,
+						ProjectDeliveryEventTypes.AuthFlowConfirmed,
+						flow.State,
 						AttemptCount: 0,
 						NextAttemptAt: DateTimeOffset.UtcNow,
 						flow.ExpiresAt,

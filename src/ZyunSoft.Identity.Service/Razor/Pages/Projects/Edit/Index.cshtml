@@ -122,9 +122,9 @@
 				<input class="ui-input" asp-for="RedirectUrl" type="url" placeholder="https://example.com/authentication/complete" />
 			</div>
 			<div class="ui-field" x-cloak x-show="delivery === 'Redirect'">
-				<label class="ui-label" asp-for="SessionTerminationCallbackUrl">@Localizer["SessionTerminationCallbackUrl"]</label>
-				<input class="ui-input" asp-for="SessionTerminationCallbackUrl" type="url" placeholder="https://example.com/api/identity/session-terminated" />
-				<p class="ui-context-text">@Localizer["SessionTerminationCallbackUrlHelp"]</p>
+				<label class="ui-label" asp-for="EventCallbackUrl">@Localizer["EventCallbackUrl"]</label>
+				<input class="ui-input" asp-for="EventCallbackUrl" type="url" placeholder="https://example.com/api/identity/events" />
+				<p class="ui-context-text">@Localizer["EventCallbackUrlHelp"]</p>
 			</div>
 			<div class="ui-stack ui-stack--compact" x-cloak x-show="delivery === 'MessageBroker'">
 				<div class="ui-field">

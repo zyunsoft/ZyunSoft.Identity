@@ -9,9 +9,9 @@ public abstract class AuthFlowDeliveryRepository
 	public abstract Task EnqueueAsync(AuthFlowDelivery delivery, CancellationToken cancellationToken = default);
 
 	/// <summary>Видаляє завершену доставку.</summary>
-	/// <param name="flowId">Ідентифікатор flow.</param>
+	/// <param name="id">Ідентифікатор доставки.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
-	public abstract Task DeleteAsync(AuthFlowId flowId, CancellationToken cancellationToken = default);
+	public abstract Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 
 	/// <summary>Захоплює доставки для безпечного виконання одним екземпляром сервісу.</summary>
 	/// <param name="now">Поточний момент часу.</param>
@@ -26,18 +26,18 @@ public abstract class AuthFlowDeliveryRepository
 		CancellationToken cancellationToken = default);
 
 	/// <summary>Планує повторну доставку після помилки.</summary>
-	/// <param name="flowId">Ідентифікатор flow.</param>
+	/// <param name="id">Ідентифікатор доставки.</param>
 	/// <param name="attemptCount">Кількість виконаних спроб.</param>
 	/// <param name="nextAttemptAt">Час наступної спроби.</param>
 	/// <param name="error">Опис помилки.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
-	public abstract Task ScheduleRetryAsync(AuthFlowId flowId, int attemptCount, DateTimeOffset nextAttemptAt, string error, CancellationToken cancellationToken = default);
+	public abstract Task ScheduleRetryAsync(Guid id, int attemptCount, DateTimeOffset nextAttemptAt, string error, CancellationToken cancellationToken = default);
 
-	/// <summary>Повертає доставку до черги для негайної повторної спроби.</summary>
+	/// <summary>Повертає доставку підтвердження до черги для негайної повторної спроби.</summary>
 	/// <param name="flowId">Ідентифікатор flow.</param>
 	/// <param name="now">Поточний момент часу.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
-	public abstract Task RequeueAsync(AuthFlowId flowId, DateTimeOffset now, CancellationToken cancellationToken = default);
+	public abstract Task RequeueConfirmationAsync(AuthFlowId flowId, DateTimeOffset now, CancellationToken cancellationToken = default);
 
 	/// <summary>Видаляє прострочені записи outbox.</summary>
 	/// <param name="now">Поточний момент часу.</param>

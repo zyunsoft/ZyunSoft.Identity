@@ -29,7 +29,7 @@ public sealed class CreateProjects : Migration
 				.WithColumn("required_providers").AsInt64().NotNullable()
 				.WithColumn("auth_completion_type").AsInt16().NotNullable()
 				.WithColumn("auth_completion_redirect_url").AsString(int.MaxValue).Nullable()
-				.WithColumn("auth_completion_session_termination_callback_url").AsString(int.MaxValue).Nullable()
+				.WithColumn("auth_completion_event_callback_url").AsString(int.MaxValue).Nullable()
 				.WithColumn("auth_completion_broker_exchange_name").AsString(int.MaxValue).Nullable()
 				.WithColumn("auth_completion_broker_routing_key").AsString(int.MaxValue).Nullable();
 
@@ -63,7 +63,7 @@ public sealed class CreateProjects : Migration
 				required_providers,
 				auth_completion_type,
 				auth_completion_redirect_url,
-				auth_completion_session_termination_callback_url,
+				auth_completion_event_callback_url,
 				auth_completion_broker_exchange_name,
 				auth_completion_broker_routing_key
 			)
@@ -88,7 +88,7 @@ public sealed class CreateProjects : Migration
 				required_providers = EXCLUDED.required_providers,
 				auth_completion_type = EXCLUDED.auth_completion_type,
 				auth_completion_redirect_url = EXCLUDED.auth_completion_redirect_url,
-				auth_completion_session_termination_callback_url = EXCLUDED.auth_completion_session_termination_callback_url,
+				auth_completion_event_callback_url = EXCLUDED.auth_completion_event_callback_url,
 				auth_completion_broker_exchange_name = EXCLUDED.auth_completion_broker_exchange_name,
 				auth_completion_broker_routing_key = EXCLUDED.auth_completion_broker_routing_key;
 			""");

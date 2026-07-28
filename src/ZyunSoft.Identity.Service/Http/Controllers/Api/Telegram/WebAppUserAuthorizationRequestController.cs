@@ -4,6 +4,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
+using ZyunSoft.Identity.Service.Http.AuthFlow;
 using ZyunSoft.Identity.Service.Http.Telegram;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Telegram;
 
@@ -14,7 +15,8 @@ namespace ZyunSoft.Identity.Service.Http.Controllers.Api.Telegram;
 [Route("api/telegram/webapp/authorization-requests")]
 public sealed class WebAppUserAuthorizationRequestController(
 	TelegramWebAppAuthenticator telegramWebAppAuthenticator,
-	TelegramUserAuthorizationRequestWorkflow telegramUserAuthorizationRequestWorkflow) : ControllerBase
+	TelegramUserAuthorizationRequestWorkflow telegramUserAuthorizationRequestWorkflow,
+	AuthFlowWebSocketNotifier authFlowWebSocketNotifier) : ControllerBase
 {
 	/// <summary>Повертає дані запиту перед підтвердженням.</summary>
 	[HttpPost("preview")]
@@ -68,6 +70,7 @@ public sealed class WebAppUserAuthorizationRequestController(
 			var telegramUserId = telegramWebAppAuthenticator.Authenticate(request.InitData);
 			TelegramUserAuthorizationRequestResult result = await telegramUserAuthorizationRequestWorkflow.ConfirmAsync(
 				new AuthFlowId(request.FlowId), telegramUserId, request.TotpCode, cancellationToken);
+			await authFlowWebSocketNotifier.NotifyUpdatedAsync(request.FlowId, CancellationToken.None);
 			return Ok(new TelegramUserAuthorizationRequestConfirmationDto(
 				result.IsConfirmed,
 				[.. result.MissingProviders.Select(provider => provider.ToString())],
@@ -109,6 +112,7 @@ public sealed class WebAppUserAuthorizationRequestController(
 		{
 			var telegramUserId = telegramWebAppAuthenticator.Authenticate(request.InitData);
 			await telegramUserAuthorizationRequestWorkflow.RejectAsync(new AuthFlowId(request.FlowId), telegramUserId, cancellationToken);
+			await authFlowWebSocketNotifier.NotifyUpdatedAsync(request.FlowId, CancellationToken.None);
 			return NoContent();
 		}
 		catch (TelegramWebAppUnauthorizedException)

@@ -49,6 +49,11 @@ public abstract class AuthFlowRepository
 		DateTimeOffset now,
 		CancellationToken cancellationToken = default);
 
+	/// <summary>Повертає прострочені flow для контрольованої очистки та доставки подій.</summary>
+	public abstract Task<IReadOnlyCollection<AuthFlow>> GetExpiredAsync(
+		DateTimeOffset now,
+		CancellationToken cancellationToken = default);
+
 	/// <summary>Повертає чинні адресні запити авторизації користувача.</summary>
 	public abstract Task<IReadOnlyCollection<AuthFlow>> GetUserApprovalAsync(
 		UserId userId,

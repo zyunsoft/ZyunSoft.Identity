@@ -3,6 +3,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.IpAddress;
+using ZyunSoft.Identity.Service.Workflows.AuthFlow.Lifecycle;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
 
@@ -13,7 +14,8 @@ namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 /// </summary>
 public sealed class StartAuthenticationWorkflow(
 	ProjectRepository projectRepository,
-	AuthFlowRepository authFlowRepository)
+	AuthFlowRepository authFlowRepository,
+	CancelAuthFlowWorkflow cancelAuthFlowWorkflow)
 {
 	/// <summary>Створює або повертає authentication flow, прив'язаний до браузера.</summary>
 	/// <param name="projectExternalId">Зовнішній ідентифікатор цільового проєкта.</param>
@@ -51,7 +53,7 @@ public sealed class StartAuthenticationWorkflow(
 					return existingFlow;
 				}
 
-				await authFlowRepository.DeleteAsync(existingFlow.Id, cancellationToken);
+				await cancelAuthFlowWorkflow.ExecuteAsync(existingFlow, cancellationToken);
 			}
 		}
 

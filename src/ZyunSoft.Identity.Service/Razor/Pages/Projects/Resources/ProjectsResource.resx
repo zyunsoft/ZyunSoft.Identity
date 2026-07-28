@@ -253,8 +253,8 @@
     <value>Вкажіть коректний HTTP або HTTPS URL для завершення авторизації</value>
     <comment/>
   </data>
-  <data name="SessionTerminationCallbackUrlInvalid" xml:space="preserve">
-    <value>Вкажіть коректний HTTP або HTTPS URL для сповіщення про завершення сесії</value>
+  <data name="EventCallbackUrlInvalid" xml:space="preserve">
+    <value>Вкажіть коректний HTTP або HTTPS URL для фонових подій</value>
     <comment/>
   </data>
   <data name="ExchangeNameEmpty" xml:space="preserve">
@@ -317,12 +317,12 @@
     <value>URL завершення авторизації</value>
     <comment/>
   </data>
-  <data name="SessionTerminationCallbackUrl" xml:space="preserve">
-    <value>URL сповіщення про завершення сесії</value>
+  <data name="EventCallbackUrl" xml:space="preserve">
+    <value>URL фонових подій</value>
     <comment/>
   </data>
-  <data name="SessionTerminationCallbackUrlHelp" xml:space="preserve">
-    <value>Використовується лише для фонового повідомлення про завершення сесії</value>
+  <data name="EventCallbackUrlHelp" xml:space="preserve">
+    <value>Отримує події про скасування або завершення авторизації та завершення сесії</value>
     <comment/>
   </data>
   <data name="ExchangeName" xml:space="preserve">

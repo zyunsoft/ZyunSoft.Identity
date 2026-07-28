@@ -53,7 +53,7 @@ internal static class ProjectMapper
 			RequiredProviders = (long)data.RequiredProviders.Value,
 			AuthCompletionType = (long)data.AuthCompletion.Type,
 			AuthCompletionRedirectUrl = data.AuthCompletion.Redirect?.Url.ToString(),
-			AuthCompletionSessionTerminationCallbackUrl = data.AuthCompletion.Redirect?.SessionTerminationCallbackUrl?.ToString(),
+			AuthCompletionEventCallbackUrl = data.AuthCompletion.Redirect?.EventCallbackUrl?.ToString(),
 			AuthCompletionBrokerExchangeName = data.AuthCompletion.Broker?.ExchangeName,
 			AuthCompletionBrokerRoutingKey = data.AuthCompletion.Broker?.RoutingKey,
 			Translations = [.. data.Translations.Select(ProjectTranslationMapper.ToModel)]
@@ -73,7 +73,7 @@ internal static class ProjectMapper
 			RequiredProviders = model.RequiredProviders,
 			AuthCompletionType = model.AuthCompletionType,
 			AuthCompletionRedirectUrl = model.AuthCompletionRedirectUrl,
-			AuthCompletionSessionTerminationCallbackUrl = model.AuthCompletionSessionTerminationCallbackUrl,
+			AuthCompletionEventCallbackUrl = model.AuthCompletionEventCallbackUrl,
 			AuthCompletionBrokerExchangeName = model.AuthCompletionBrokerExchangeName,
 			AuthCompletionBrokerRoutingKey = model.AuthCompletionBrokerRoutingKey,
 			Translations = model.Translations
@@ -88,7 +88,7 @@ internal static class ProjectMapper
 			ProjectAuthCompletionType.Redirect => ProjectAuthCompletion.CreateRedirect(
 				new ProjectAuthCompletionRedirect(
 					model.AuthCompletionRedirectUrl ?? throw new ProjectAuthCompletionInvalidStateException(),
-					model.AuthCompletionSessionTerminationCallbackUrl)),
+					model.AuthCompletionEventCallbackUrl)),
 			ProjectAuthCompletionType.MessageBroker => ProjectAuthCompletion.CreateBroker(
 				new ProjectAuthCompletionBroker(
 					model.AuthCompletionBrokerExchangeName ?? throw new ProjectAuthCompletionInvalidStateException(),

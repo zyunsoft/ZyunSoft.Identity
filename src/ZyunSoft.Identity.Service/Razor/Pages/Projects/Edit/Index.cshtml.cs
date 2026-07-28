@@ -95,7 +95,7 @@ public sealed class IndexModel(
 
 	/// <summary>URL сповіщення про завершення сесії.</summary>
 	[BindProperty]
-	public string? SessionTerminationCallbackUrl { get; set; }
+	public string? EventCallbackUrl { get; set; }
 
 	/// <summary>Назва RabbitMQ exchange.</summary>
 	[BindProperty]
@@ -342,7 +342,7 @@ public sealed class IndexModel(
 		GoogleRequired = project.Data.RequiredProviders.Contains(Provider.Google);
 		AuthCompletionType = project.Data.AuthCompletion.Type;
 		RedirectUrl = project.Data.AuthCompletion.Redirect?.Url.ToString();
-		SessionTerminationCallbackUrl = project.Data.AuthCompletion.Redirect?.SessionTerminationCallbackUrl?.ToString();
+		EventCallbackUrl = project.Data.AuthCompletion.Redirect?.EventCallbackUrl?.ToString();
 		BrokerExchangeName = project.Data.AuthCompletion.Broker?.ExchangeName;
 		BrokerRoutingKey = project.Data.AuthCompletion.Broker?.RoutingKey;
 	}
@@ -386,7 +386,7 @@ public sealed class IndexModel(
 		{
 			ProjectAuthCompletionType.Disabled => ProjectAuthCompletion.CreateDisabled(),
 			ProjectAuthCompletionType.Redirect => ProjectAuthCompletion.CreateRedirect(
-				new ProjectAuthCompletionRedirect(RedirectUrl ?? string.Empty, SessionTerminationCallbackUrl)),
+				new ProjectAuthCompletionRedirect(RedirectUrl ?? string.Empty, EventCallbackUrl)),
 			ProjectAuthCompletionType.MessageBroker => ProjectAuthCompletion.CreateBroker(
 				new ProjectAuthCompletionBroker(BrokerExchangeName ?? string.Empty, BrokerRoutingKey)),
 			_ => throw new InvalidOperationException()

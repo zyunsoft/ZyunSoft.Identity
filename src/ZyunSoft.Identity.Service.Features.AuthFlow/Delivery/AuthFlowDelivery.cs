@@ -7,6 +7,8 @@ public sealed record AuthFlowDelivery(
 	Guid Id,
 	AuthFlowId FlowId,
 	ProjectId ProjectId,
+	string EventType,
+	string? State,
 	int AttemptCount,
 	DateTimeOffset NextAttemptAt,
 	DateTimeOffset ExpiresAt,

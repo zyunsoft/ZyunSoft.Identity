@@ -9,6 +9,7 @@ internal static class ServiceCollectionExtensions
 		ArgumentNullException.ThrowIfNull(services);
 
 		_ = services.AddScoped<CancelAuthFlowWorkflow>();
+		_ = services.AddScoped<ExpireAuthFlowWorkflow>();
 		_ = services.AddScoped<RenewAuthFlowWorkflow>();
 
 		return services;

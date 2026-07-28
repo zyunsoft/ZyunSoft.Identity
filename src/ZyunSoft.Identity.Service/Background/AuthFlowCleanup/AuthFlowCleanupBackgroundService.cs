@@ -1,4 +1,7 @@
 using ZyunSoft.Identity.Service.Features.AuthFlow;
+using ZyunSoft.Identity.Service.Workflows.AuthFlow.Lifecycle;
+
+using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
 
 namespace ZyunSoft.Identity.Service.Background.AuthFlowCleanup;
 
@@ -30,7 +33,12 @@ public sealed class AuthFlowCleanupBackgroundService(
 		{
 			using IServiceScope scope = serviceScopeFactory.CreateScope();
 			AuthFlowRepository authFlowRepository = scope.ServiceProvider.GetRequiredService<AuthFlowRepository>();
-			await authFlowRepository.DeleteExpiredAsync(DateTimeOffset.UtcNow, cancellationToken);
+			ExpireAuthFlowWorkflow expireAuthFlowWorkflow = scope.ServiceProvider.GetRequiredService<ExpireAuthFlowWorkflow>();
+			IReadOnlyCollection<AuthFlowAggregate> expiredFlows = await authFlowRepository.GetExpiredAsync(DateTimeOffset.UtcNow, cancellationToken);
+			foreach (AuthFlowAggregate flow in expiredFlows)
+			{
+				await expireAuthFlowWorkflow.ExecuteAsync(flow, cancellationToken);
+			}
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{

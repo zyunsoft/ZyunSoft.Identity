@@ -19,7 +19,7 @@ internal record ProjectDataModel
 
 	public string? AuthCompletionRedirectUrl { get; init; }
 
-	public string? AuthCompletionSessionTerminationCallbackUrl { get; init; }
+	public string? AuthCompletionEventCallbackUrl { get; init; }
 
 	public string? AuthCompletionBrokerExchangeName { get; init; }
 

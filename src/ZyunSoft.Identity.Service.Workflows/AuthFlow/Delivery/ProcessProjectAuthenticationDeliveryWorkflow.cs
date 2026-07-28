@@ -11,14 +11,14 @@ using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
 
 namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Delivery;
 
-/// <summary>Обробляє один захоплений запис outbox RabbitMQ для auth flow.</summary>
+/// <summary>Обробляє один захоплений запис outbox події життєвого циклу auth flow.</summary>
 public sealed class ProcessProjectAuthenticationDeliveryWorkflow(
 	AuthFlowRepository authFlowRepository,
 	AuthFlowDeliveryRepository authFlowDeliveryRepository,
 	ProjectRepository projectRepository,
 	ProjectDeliveryDispatcher dispatcher)
 {
-	/// <summary>Надсилає RabbitMQ-подію, видаляє завершений запис або планує повторну спробу.</summary>
+	/// <summary>Надсилає подію проєкту, видаляє завершений запис або планує повторну спробу.</summary>
 	/// <param name="delivery">Захоплений запис outbox.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Результат обробки.</returns>
@@ -30,17 +30,31 @@ public sealed class ProcessProjectAuthenticationDeliveryWorkflow(
 
 		try
 		{
+			if (!string.Equals(delivery.EventType, ProjectDeliveryEventTypes.AuthFlowConfirmed, StringComparison.Ordinal))
+			{
+				Project lifecycleProject = await projectRepository.GetByIdAsync(delivery.ProjectId, cancellationToken);
+				AuthFlowLifecycleDeliveryDto lifecycleMessage = new(
+					delivery.Id,
+					delivery.FlowId.Value,
+					delivery.EventType,
+					delivery.State,
+					delivery.AttemptCount);
+				await dispatcher.DispatchAsync(lifecycleProject, delivery.EventType, delivery.Id, delivery.AttemptCount, lifecycleMessage, cancellationToken);
+				await authFlowDeliveryRepository.DeleteAsync(delivery.Id, cancellationToken);
+				return ProjectAuthenticationDeliveryProcessingResult.Completed;
+			}
+
 			AuthFlowAggregate? flow = await authFlowRepository.FindByIdAsync(delivery.FlowId, cancellationToken);
 			if (flow is null
 				|| flow.IsIntegrationTest
 				|| flow.Step is not ProjectConfirmationPendingStep)
 			{
-				await authFlowDeliveryRepository.DeleteAsync(delivery.FlowId, cancellationToken);
+				await authFlowDeliveryRepository.DeleteAsync(delivery.Id, cancellationToken);
 				return ProjectAuthenticationDeliveryProcessingResult.Completed;
 			}
 
 			Project project = await projectRepository.GetByIdAsync(delivery.ProjectId, cancellationToken);
-			AuthFlowDeliveryDto message = new(delivery.Id, delivery.FlowId.Value, delivery.AttemptCount);
+			AuthFlowDeliveryDto message = new(delivery.Id, delivery.FlowId.Value, flow.State, delivery.AttemptCount);
 			await dispatcher.DispatchAsync(
 				project,
 				ProjectDeliveryEventTypes.AuthFlowConfirmed,
@@ -48,14 +62,14 @@ public sealed class ProcessProjectAuthenticationDeliveryWorkflow(
 				delivery.AttemptCount,
 				message,
 				cancellationToken);
-			await authFlowDeliveryRepository.DeleteAsync(delivery.FlowId, cancellationToken);
+			await authFlowDeliveryRepository.DeleteAsync(delivery.Id, cancellationToken);
 			return ProjectAuthenticationDeliveryProcessingResult.Completed;
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
 			DateTimeOffset nextAttemptAt = DateTimeOffset.UtcNow.Add(DeliveryRetryPolicy.GetDelay(delivery.AttemptCount));
 			await authFlowDeliveryRepository.ScheduleRetryAsync(
-				delivery.FlowId,
+				delivery.Id,
 				delivery.AttemptCount,
 				nextAttemptAt,
 				DeliveryRetryPolicy.FormatError(exception),

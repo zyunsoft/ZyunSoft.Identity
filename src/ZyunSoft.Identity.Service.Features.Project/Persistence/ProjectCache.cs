@@ -83,7 +83,7 @@ internal sealed class ProjectCache(
 			&& left.RequiredProviders == right.RequiredProviders
 			&& left.AuthCompletionType == right.AuthCompletionType
 			&& left.AuthCompletionRedirectUrl == right.AuthCompletionRedirectUrl
-			&& left.AuthCompletionSessionTerminationCallbackUrl == right.AuthCompletionSessionTerminationCallbackUrl
+			&& left.AuthCompletionEventCallbackUrl == right.AuthCompletionEventCallbackUrl
 			&& left.AuthCompletionBrokerExchangeName == right.AuthCompletionBrokerExchangeName
 			&& left.AuthCompletionBrokerRoutingKey == right.AuthCompletionBrokerRoutingKey;
 	}

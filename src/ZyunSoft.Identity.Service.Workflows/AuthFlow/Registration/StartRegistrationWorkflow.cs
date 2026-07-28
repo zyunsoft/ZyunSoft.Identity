@@ -43,7 +43,18 @@ public sealed class StartRegistrationWorkflow(
 			throw new UserNicknameTakenException();
 		}
 
-		await authFlowRepository.SaveAsync(flow, cancellationToken);
-		return flow;
+		try
+		{
+			await authFlowRepository.SaveAsync(flow, cancellationToken);
+			return flow;
+		}
+		catch
+		{
+			_ = await nicknameReservation.ReleaseAsync(
+				nickname,
+				flow.Id.Value,
+				CancellationToken.None);
+			throw;
+		}
 	}
 }

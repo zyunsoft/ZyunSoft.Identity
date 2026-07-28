@@ -6,6 +6,12 @@ public static class ProjectDeliveryEventTypes
 	/// <summary>Auth flow підтверджено й він готовий до обміну на сесію.</summary>
 	public const string AuthFlowConfirmed = "auth-flow.confirmed";
 
+	/// <summary>Auth flow скасовано користувачем.</summary>
+	public const string AuthFlowCancelled = "auth-flow.cancelled";
+
+	/// <summary>Строк дії auth flow минув.</summary>
+	public const string AuthFlowExpired = "auth-flow.expired";
+
 	/// <summary>Сесію проєкта завершено.</summary>
 	public const string SessionTerminated = "session.terminated";
 }

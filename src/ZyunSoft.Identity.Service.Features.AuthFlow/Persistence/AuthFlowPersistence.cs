@@ -72,6 +72,12 @@ internal sealed class AuthFlowPersistence(
 		AuthFlowModel? cachedModel = await cache.FindByIdAsync(id.Value, cancellationToken);
 		if (cachedModel is not null)
 		{
+			if (cachedModel.ExpiresAt <= DateTimeOffset.UtcNow)
+			{
+				await RemoveCacheAfterCommitAsync(id.Value, cancellationToken);
+				return null;
+			}
+
 			return AuthFlowMapper.ToDomain(cachedModel);
 		}
 
@@ -84,7 +90,7 @@ internal sealed class AuthFlowPersistence(
 		AuthFlowModel model = AuthFlowPersistenceMapper.ToModel(dataModel);
 		if (model.ExpiresAt <= DateTimeOffset.UtcNow)
 		{
-			await DeleteAsync(id, cancellationToken);
+			await RemoveCacheAfterCommitAsync(id.Value, cancellationToken);
 			return null;
 		}
 
@@ -134,6 +140,21 @@ internal sealed class AuthFlowPersistence(
 	public override async Task DeleteExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
 	{
 		await ExecuteAsync("DELETE FROM auth_flows WHERE expires_at <= @Now;", new { Now = now.UtcDateTime }, cancellationToken);
+	}
+
+	public override async Task<IReadOnlyCollection<AuthFlow>> GetExpiredAsync(DateTimeOffset now, CancellationToken cancellationToken = default)
+	{
+		const string sql = """
+			SELECT id AS Id, project_id AS ProjectId, target_user_id AS TargetUserId,
+				ip_address AS IpAddress, state AS State, secret AS Secret, created_at AS CreatedAt,
+				expires_at AS ExpiresAt, step_type AS StepType, step_data AS StepData
+			FROM auth_flows
+			WHERE expires_at <= @Now;
+			""";
+		await using NpgsqlConnection connection = dataSource.CreateConnection();
+		IEnumerable<AuthFlowDataModel> models = await connection.QueryAsync<AuthFlowDataModel>(
+			new CommandDefinition(sql, new { Now = now.UtcDateTime }, cancellationToken: cancellationToken));
+		return [.. models.Select(AuthFlowPersistenceMapper.ToModel).Select(AuthFlowMapper.ToDomain)];
 	}
 
 	public override async Task<IReadOnlyCollection<AuthFlow>> GetUserApprovalAsync(

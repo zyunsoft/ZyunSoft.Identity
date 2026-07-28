@@ -1,9 +1,10 @@
+using ZyunSoft.Identity.ApiClient.Contracts.Constants;
+
 using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.Project;
-using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Enums;
 using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
@@ -93,15 +94,15 @@ public sealed class TelegramQrAuthenticationWorkflow(
 			await userTotpAuthentication.VerifyForAuthenticationAsync(user.Id, totpCode, transactionCancellationToken);
 			var isIdentityProject = project.Data.ExternalId == identityProjectExternalId;
 			flow.StartProjectConfirmation();
-			if (!flow.IsIntegrationTest
-				&& !isIdentityProject
-				&& project.Data.AuthCompletion.Type == ProjectAuthCompletionType.MessageBroker)
+			if (!flow.IsIntegrationTest && !isIdentityProject)
 			{
 				await authFlowDeliveryRepository.EnqueueAsync(
 					new AuthFlowDelivery(
 						Guid.NewGuid(),
 						flow.Id,
 						flow.ProjectId,
+						ProjectDeliveryEventTypes.AuthFlowConfirmed,
+						flow.State,
 						AttemptCount: 0,
 						NextAttemptAt: DateTimeOffset.UtcNow,
 						flow.ExpiresAt,

@@ -1,4 +1,6 @@
+using ZyunSoft.Identity.ApiClient.Contracts.Constants;
 using ZyunSoft.Identity.Service.Features.AuthFlow;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.UserApproval;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
@@ -11,6 +13,7 @@ namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 /// <summary>Відхиляє адресний запит авторизації.</summary>
 public sealed class RejectUserAuthorizationRequestWorkflow(
 	AuthFlowRepository authFlowRepository,
+	AuthFlowDeliveryRepository authFlowDeliveryRepository,
 	PostgreSqlTransaction postgreSqlTransaction)
 {
 	/// <summary>Видаляє запит, якщо він належить поточному користувачу.</summary>
@@ -23,6 +26,14 @@ public sealed class RejectUserAuthorizationRequestWorkflow(
 			if (flow.Step is not UserApprovalStep step || step.UserId != userId)
 			{
 				throw new AuthFlowInvalidTransitionException();
+			}
+
+			if (!flow.IsIntegrationTest)
+			{
+				DateTimeOffset now = DateTimeOffset.UtcNow;
+				await authFlowDeliveryRepository.EnqueueAsync(
+					new AuthFlowDelivery(Guid.NewGuid(), flow.Id, flow.ProjectId, ProjectDeliveryEventTypes.AuthFlowCancelled, flow.State, 0, now, now.AddDays(1), null),
+					transactionCancellationToken);
 			}
 
 			await authFlowRepository.DeleteAsync(flowId, transactionCancellationToken);
