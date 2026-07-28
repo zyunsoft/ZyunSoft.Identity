@@ -32,6 +32,23 @@ initializeTelegramWebApp();
 initializeTelegramAuthorizationRequest();
 initializeUserAuthorizationRequestUpdates();
 
+function scrollToHashTarget(): void {
+	const hash = window.location.hash;
+	if (hash.length <= 1) {
+		return;
+	}
+
+	const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+	if (target === null) {
+		return;
+	}
+
+	target.classList.remove("ui-note--targeted");
+	void target.offsetWidth;
+	target.classList.add("ui-note--targeted");
+	target.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 document.addEventListener("submit", (event) => {
 	if (
 		!(event.target instanceof HTMLFormElement) ||
@@ -87,6 +104,7 @@ document.addEventListener("htmx:afterSwap", (event) => {
 
 	Alpine.initTree(target);
 	renderQrCodes(target);
+	window.setTimeout(scrollToHashTarget);
 });
 
 document.addEventListener("htmx:oobAfterSwap", (event) => {
@@ -98,4 +116,7 @@ document.addEventListener("htmx:oobAfterSwap", (event) => {
 
 document.addEventListener("htmx:historyRestore", () => {
 	renderQrCodes();
+	window.setTimeout(scrollToHashTarget);
 });
+
+window.addEventListener("hashchange", scrollToHashTarget);

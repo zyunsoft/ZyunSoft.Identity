@@ -10,10 +10,9 @@
   <data name="ConfigureSecurity" xml:space="preserve"><value>Налаштувати безпеку</value></data>
   <data name="LoginMethods" xml:space="preserve"><value>Способи входу</value></data>
   <data name="LoginMethodsDescription" xml:space="preserve"><value>Керуйте підключеними способами входу</value></data>
-  <data name="ConnectedLoginMethods" xml:space="preserve"><value>Підключено способів входу</value></data>
   <data name="ActiveSessions" xml:space="preserve"><value>Активні входи</value></data>
   <data name="ActiveSessionsDescription" xml:space="preserve"><value>Переглядайте та завершуйте активні сесії</value></data>
-  <data name="ActiveSessionsSummary" xml:space="preserve"><value>Активно: {0}</value></data>
+  <data name="ActiveSessionsSummary" xml:space="preserve"><value>Сесій: {0}</value></data>
   <data name="ManageSessions" xml:space="preserve"><value>Переглянути входи</value></data>
   <data name="CurrentSession" xml:space="preserve"><value>Поточний вхід</value></data>
   <data name="CurrentSessionExpiresAt" xml:space="preserve"><value>Дійсний до {0}</value></data>

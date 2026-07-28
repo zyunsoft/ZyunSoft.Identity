@@ -2,4 +2,32 @@
 	.ui-note {
 		@apply rounded-3xl border border-white/10 bg-white/5 p-4;
 	}
+
+	.ui-note--targetable {
+		transition:
+			border-color 180ms ease-out,
+			background-color 180ms ease-out,
+			box-shadow 180ms ease-out;
+	}
+
+	.ui-scroll-target {
+		scroll-margin-top: 7rem;
+	}
+
+	.ui-note--targetable:is(:target, .ui-note--targeted) {
+		border-color: rgb(103 232 249 / 0.7);
+		background-color: rgb(34 211 238 / 0.1);
+		box-shadow:
+			0 0 0 1px rgb(103 232 249 / 0.16),
+			0 0 32px rgb(34 211 238 / 0.12);
+		animation: ui-note-target-pulse 1.6s ease-out;
+	}
+
+	@keyframes ui-note-target-pulse {
+		from {
+			box-shadow:
+				0 0 0 1px rgb(103 232 249 / 0.5),
+				0 0 42px rgb(34 211 238 / 0.28);
+		}
+	}
 }

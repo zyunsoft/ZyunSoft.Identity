@@ -41,9 +41,9 @@
 				<span class="text-sm text-rose-200" asp-validation-for="TotpCode"></span>
 			</div>
 			<div class="ui-actions">
+				<button class="ui-button ui-button--primary" type="submit">@Localizer["ConfirmTotp"]</button>
 				<a class="ui-button" href="/settings" hx-get="/settings" hx-target="#page-content"
 					hx-select="#page-content-response > *" hx-swap="innerHTML" hx-push-url="true">@Localizer["Cancel"]</a>
-				<button class="ui-button ui-button--primary" type="submit">@Localizer["ConfirmTotp"]</button>
 			</div>
 		</form>
 	}

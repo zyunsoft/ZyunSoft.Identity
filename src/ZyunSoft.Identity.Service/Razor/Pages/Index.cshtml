@@ -5,6 +5,10 @@
 @inject IStringLocalizer<PagesResource> Localizer
 @{
 	ViewData["Title"] = Localizer["HomeTitle"];
+	var twoFactorSettingsUrl = Model.HasTotp
+		? "/settings#two-factor-authentication"
+		: "/settings/totp";
+	var twoFactorSettingsRequestUrl = Model.HasTotp ? "/settings" : "/settings/totp";
 }
 
 <section class="ui-card ui-stack ui-stack--spacious mx-auto w-full max-w-6xl">
@@ -19,9 +23,10 @@
 				<p class="ui-label">@Localizer["TwoFactorAuthentication"]</p>
 				<p class="ui-value">@(Model.HasTotp ? Localizer["TwoFactorEnabled"] : Localizer["TwoFactorDisabled"])</p>
 			</div>
-			<a class="ui-button ui-icon-button absolute top-5 right-5" asp-page="/Settings/Index"
+			<a class="ui-button ui-icon-button absolute top-5 right-5" href="@twoFactorSettingsUrl" hx-get="@twoFactorSettingsRequestUrl"
+				hx-target="#page-content" hx-select="#page-content-response > *" hx-swap="innerHTML" hx-push-url="@twoFactorSettingsUrl"
 				aria-label="@Localizer["ConfigureSecurity"]" title="@Localizer["ConfigureSecurity"]">
-				<iconify-icon icon="solar:shield-check-bold"></iconify-icon>
+				<iconify-icon icon="@(Model.HasTotp ? "solar:shield-check-bold" : "solar:shield-keyhole-bold")"></iconify-icon>
 			</a>
 		</section>
 
@@ -29,9 +34,9 @@
 			<div class="pr-14">
 				<p class="ui-label">@Localizer["LoginMethods"]</p>
 				<p class="ui-value">@Model.ExternalAccountCount</p>
-				<p class="ui-context-text">@Localizer["ConnectedLoginMethods"]</p>
 			</div>
-			<a class="ui-button ui-icon-button absolute top-5 right-5" asp-page="/Settings/Index"
+			<a class="ui-button ui-icon-button absolute top-5 right-5" href="/settings#login-methods" hx-get="/settings"
+				hx-target="#page-content" hx-select="#page-content-response > *" hx-swap="innerHTML" hx-push-url="/settings#login-methods"
 				aria-label="@Localizer["LoginMethods"]" title="@Localizer["LoginMethods"]">
 				<iconify-icon icon="solar:key-square-bold"></iconify-icon>
 			</a>
