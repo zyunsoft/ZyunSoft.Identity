@@ -10,6 +10,7 @@ internal static class DatabaseTableNames
 	internal const string UserProjectAccesses = "user_project_accesses";
 	internal const string SessionTerminationDeliveries = "session_termination_deliveries";
 	internal const string UserDeletionDeliveries = "user_deletion_deliveries";
+	internal const string UserNicknameChangedDeliveries = "user_nickname_changed_deliveries";
 	internal const string UserNotificationSubscriptions = "user_notification_subscriptions";
 	internal const string UserNotificationDeliveries = "user_notification_deliveries";
 	internal const string AuthFlows = "auth_flows";

@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using ZyunSoft.Identity.Service.Features.User.AccountDeletion.Extensions;
 using ZyunSoft.Identity.Service.Features.User.DeletionDelivery.Extensions;
+using ZyunSoft.Identity.Service.Features.User.NicknameDelivery.Extensions;
 using ZyunSoft.Identity.Service.Features.User.NicknameReservation.Extensions;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Extensions;
 using ZyunSoft.Identity.Service.Features.User.Persistence.Extensions;
@@ -21,6 +22,7 @@ public static class ServiceCollectionExtensions
 		return services
 			.AddUserAccountDeletionDependencies()
 			.AddUserDeletionDeliveryDependencies()
+			.AddUserNicknameDeliveryDependencies()
 			.AddUserPersistenceDependencies()
 			.AddUserNicknameReservationDependencies()
 			.AddUserNotificationDependencies()

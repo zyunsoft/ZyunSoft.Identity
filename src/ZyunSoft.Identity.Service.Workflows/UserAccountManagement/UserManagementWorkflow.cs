@@ -13,6 +13,7 @@ using ZyunSoft.Identity.Service.SharedKernel.Pagination;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
 using ZyunSoft.Identity.Service.Workflows.UserAccountManagement.UserDeletionDelivery;
+using ZyunSoft.Identity.Service.Workflows.UserAccountManagement.UserNicknameDelivery;
 using ZyunSoft.Identity.Service.Workflows.UserProviderManagement;
 
 namespace ZyunSoft.Identity.Service.Workflows.UserAccountManagement;
@@ -26,7 +27,8 @@ public sealed class UserManagementWorkflow(
 	SessionRepository sessionRepository,
 	PostgreSqlTransaction transaction,
 	UserProviderManagementWorkflow userProviderManagementWorkflow,
-	EnqueueUserDeletionDeliveriesWorkflow enqueueUserDeletionDeliveriesWorkflow)
+	EnqueueUserDeletionDeliveriesWorkflow enqueueUserDeletionDeliveriesWorkflow,
+	EnqueueUserNicknameChangedDeliveriesWorkflow enqueueUserNicknameChangedDeliveriesWorkflow)
 {
 	private const string SeedUserExternalIdEnvironmentVariable = "MIGRATOR_SEED_USER_EXTERNAL_ID";
 
@@ -72,21 +74,27 @@ public sealed class UserManagementWorkflow(
 	{
 		ArgumentNullException.ThrowIfNull(nickname);
 		await EnsureCanManageUsersAsync(operatorId, cancellationToken);
-		await userTotpAuthentication.VerifyForAuthenticationAsync(operatorId, totpCode, cancellationToken);
-		User user = await userRepository.GetByIdAsync(userId, cancellationToken);
-		EnsureNotServiceUser(user);
-		if (user.Data.Nickname == nickname)
+		_ = await transaction.ExecuteAsync(async token =>
 		{
-			return;
-		}
+			await userTotpAuthentication.VerifyForAuthenticationAsync(operatorId, totpCode, token);
+			User user = await userRepository.GetByIdAsync(userId, token);
+			EnsureNotServiceUser(user);
+			if (user.Data.Nickname == nickname)
+			{
+				return true;
+			}
 
-		if (await nicknameReservation.IsTakenAsync(nickname, cancellationToken))
-		{
-			throw new UserNicknameTakenException();
-		}
+			if (await nicknameReservation.IsTakenAsync(nickname, token))
+			{
+				throw new UserNicknameTakenException();
+			}
 
-		user.Data.ChangeNickname(nickname);
-		_ = await userRepository.SaveAsync(user, cancellationToken);
+			Nickname previousNickname = user.Data.Nickname;
+			user.Data.ChangeNickname(nickname);
+			_ = await userRepository.SaveAsync(user, token);
+			await enqueueUserNicknameChangedDeliveriesWorkflow.ExecuteAsync(user, previousNickname, token);
+			return true;
+		}, cancellationToken);
 	}
 
 	/// <summary>Видаляє користувача й усі його сесії після TOTP-підтвердження оператора.</summary>

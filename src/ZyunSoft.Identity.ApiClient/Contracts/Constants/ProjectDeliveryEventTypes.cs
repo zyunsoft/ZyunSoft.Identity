@@ -17,4 +17,7 @@ public static class ProjectDeliveryEventTypes
 
 	/// <summary>Обліковий запис користувача незворотно видалено.</summary>
 	public const string UserDeleted = "user.deleted";
+
+	/// <summary>Нікнейм користувача змінено.</summary>
+	public const string UserNicknameChanged = "user.nickname_changed";
 }

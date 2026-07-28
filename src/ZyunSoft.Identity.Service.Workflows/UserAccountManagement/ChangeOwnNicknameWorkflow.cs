@@ -2,8 +2,10 @@ using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.NicknameReservation;
 using ZyunSoft.Identity.Service.Features.User.NicknameReservation.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
+using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects.Nickname;
+using ZyunSoft.Identity.Service.Workflows.UserAccountManagement.UserNicknameDelivery;
 
 namespace ZyunSoft.Identity.Service.Workflows.UserAccountManagement;
 
@@ -11,7 +13,9 @@ namespace ZyunSoft.Identity.Service.Workflows.UserAccountManagement;
 public sealed class ChangeOwnNicknameWorkflow(
 	UserRepository userRepository,
 	UserNicknameReservation nicknameReservation,
-	UserTotpAuthentication userTotpAuthentication)
+	UserTotpAuthentication userTotpAuthentication,
+	PostgreSqlTransaction transaction,
+	EnqueueUserNicknameChangedDeliveriesWorkflow enqueueUserNicknameChangedDeliveriesWorkflow)
 {
 	/// <summary>Змінює нікнейм.</summary>
 	public async Task ExecuteAsync(
@@ -23,19 +27,25 @@ public sealed class ChangeOwnNicknameWorkflow(
 		ArgumentNullException.ThrowIfNull(userId);
 		ArgumentNullException.ThrowIfNull(nickname);
 
-		User user = await userRepository.GetByIdAsync(userId, cancellationToken);
-		await userTotpAuthentication.VerifyForAuthenticationAsync(userId, totpCode, cancellationToken);
-		if (user.Data.Nickname == nickname)
+		_ = await transaction.ExecuteAsync(async token =>
 		{
-			return;
-		}
+			User user = await userRepository.GetByIdAsync(userId, token);
+			await userTotpAuthentication.VerifyForAuthenticationAsync(userId, totpCode, token);
+			if (user.Data.Nickname == nickname)
+			{
+				return true;
+			}
 
-		if (await nicknameReservation.IsTakenAsync(nickname, cancellationToken))
-		{
-			throw new UserNicknameTakenException();
-		}
+			if (await nicknameReservation.IsTakenAsync(nickname, token))
+			{
+				throw new UserNicknameTakenException();
+			}
 
-		user.Data.ChangeNickname(nickname);
-		_ = await userRepository.SaveAsync(user, cancellationToken);
+			Nickname previousNickname = user.Data.Nickname;
+			user.Data.ChangeNickname(nickname);
+			_ = await userRepository.SaveAsync(user, token);
+			await enqueueUserNicknameChangedDeliveriesWorkflow.ExecuteAsync(user, previousNickname, token);
+			return true;
+		}, cancellationToken);
 	}
 }
