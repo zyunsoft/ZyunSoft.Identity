@@ -58,7 +58,10 @@ internal sealed class AuthenticationHandler(
 			return FailAuthentication();
 		}
 
-		_ = await renewSession.ExecuteAsync(session, Context.RequestAborted);
+		if (await renewSession.ExecuteAsync(session, Context.RequestAborted))
+		{
+			SessionAuthenticationCookie.Set(Response, sessionCredentials.Id, sessionCredentials.Secret, session.Data.ExpiresAt);
+		}
 		User? user = await userRepository.FindByIdAsync(session.Data.UserId, Context.RequestAborted);
 		if (user is null)
 		{

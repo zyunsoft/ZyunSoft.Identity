@@ -8,6 +8,7 @@ namespace ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
 /// </summary>
 internal static class SessionAuthenticationCookie
 {
+	private static readonly TimeSpan DefaultLifetime = TimeSpan.FromDays(31);
 	/// <summary>Читає credentials сесії з HTTP-запиту.</summary>
 	public static SessionCredentialsDto? TryGet(HttpRequest request)
 	{
@@ -22,14 +23,14 @@ internal static class SessionAuthenticationCookie
 	}
 
 	/// <summary>Встановлює cookie для новоствореної сесії.</summary>
-	public static void Set(HttpResponse response, Guid sessionId, string secret)
+	public static void Set(HttpResponse response, Guid sessionId, string secret, DateTimeOffset? expiresAt = null)
 	{
 		ArgumentNullException.ThrowIfNull(response);
 		ArgumentException.ThrowIfNullOrWhiteSpace(secret);
 		response.Cookies.Append(
 			AuthenticationCookieNames.Session,
 			SessionCookie.Create(sessionId, secret),
-			Options());
+			Options(expiresAt ?? DateTimeOffset.UtcNow.Add(DefaultLifetime)));
 	}
 
 	/// <summary>Видаляє browser-cookie сесії Identity.</summary>
@@ -40,7 +41,7 @@ internal static class SessionAuthenticationCookie
 		response.Cookies.Delete(AuthenticationCookieNames.Session, Options());
 	}
 
-	private static CookieOptions Options()
+	private static CookieOptions Options(DateTimeOffset? expiresAt = null)
 	{
 		return new()
 		{
@@ -48,7 +49,8 @@ internal static class SessionAuthenticationCookie
 			IsEssential = true,
 			Path = "/",
 			SameSite = SameSiteMode.Lax,
-			Secure = true
+			Secure = true,
+			Expires = expiresAt
 		};
 	}
 }
