@@ -195,7 +195,7 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 	/// Знаходить користувача за ідентифікатором зовнішнього провайдера.
 	/// Запит доступний автентифікованому проєкту.
 	/// </summary>
-	/// <param name="provider">Числове значення провайдера.</param>
+	/// <param name="provider">Числове значення провайдера з <see cref="AuthenticationProviders"/>.</param>
 	/// <param name="providerId">Ідентифікатор користувача у провайдера.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Дані користувача або <see langword="null"/>, якщо користувача не знайдено.</returns>
