@@ -10,6 +10,7 @@ using ZyunSoft.Identity.Service.Features.Project.AuthCompletion;
 using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Broker;
 using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Enums;
 using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Redirect;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Redirect.Exceptions;
 using ZyunSoft.Identity.Service.Features.Project.Description;
 using ZyunSoft.Identity.Service.Features.Project.Exceptions;
 using ZyunSoft.Identity.Service.Features.Project.Name;
@@ -186,6 +187,15 @@ public sealed class IndexModel(
 		try
 		{
 			Project currentProject = await GetOwnProjectAsync(id, cancellationToken);
+			if (!IsServiceProject
+				&& AuthCompletionType == ProjectAuthCompletionType.Redirect
+				&& string.IsNullOrWhiteSpace(EventCallbackUrl))
+			{
+				ModelState.AddModelError(nameof(EventCallbackUrl), localizer["EventCallbackUrlRequired"]);
+				Project = currentProject;
+				return Page();
+			}
+
 			IReadOnlyCollection<ProjectTranslationUpdate> translations =
 			[
 				new(
@@ -386,7 +396,11 @@ public sealed class IndexModel(
 		{
 			ProjectAuthCompletionType.Disabled => ProjectAuthCompletion.CreateDisabled(),
 			ProjectAuthCompletionType.Redirect => ProjectAuthCompletion.CreateRedirect(
-				new ProjectAuthCompletionRedirect(RedirectUrl ?? string.Empty, EventCallbackUrl)),
+				new ProjectAuthCompletionRedirect(
+					RedirectUrl ?? string.Empty,
+					string.IsNullOrWhiteSpace(EventCallbackUrl)
+						? throw new ProjectAuthCompletionEventCallbackUrlInvalidException()
+						: EventCallbackUrl)),
 			ProjectAuthCompletionType.MessageBroker => ProjectAuthCompletion.CreateBroker(
 				new ProjectAuthCompletionBroker(BrokerExchangeName ?? string.Empty, BrokerRoutingKey)),
 			_ => throw new InvalidOperationException()

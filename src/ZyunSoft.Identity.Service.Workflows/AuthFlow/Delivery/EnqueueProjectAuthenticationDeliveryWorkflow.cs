@@ -4,7 +4,6 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.Project;
-using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Enums;
 
 using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
 
@@ -36,9 +35,7 @@ public sealed class EnqueueProjectAuthenticationDeliveryWorkflow(
 		}
 
 		Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
-		if (project.Data.AuthCompletion.Type == ProjectAuthCompletionType.Disabled
-			|| (project.Data.AuthCompletion.Type == ProjectAuthCompletionType.Redirect
-				&& project.Data.AuthCompletion.Redirect?.EventCallbackUrl is null))
+		if (!project.Data.AuthCompletion.SupportsBackgroundDelivery)
 		{
 			return;
 		}

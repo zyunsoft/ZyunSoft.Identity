@@ -38,9 +38,7 @@ public sealed class TelegramBotClient(
 			{
 				menu_button = new
 				{
-					type = "web_app",
-					text = "Сканувати QR",
-					web_app = new { url = options.GetWebAppUri().AbsoluteUri }
+					type = "default"
 				}
 			},
 			cancellationToken);
@@ -59,7 +57,7 @@ public sealed class TelegramBotClient(
 			new
 			{
 				chat_id = chatId,
-				text = "Відкрийте «Сканувати QR» у меню біля поля введення, щоб підтвердити вхід.",
+				text = "Тут надходитимуть запити на підтвердження авторизації та сповіщення про безпеку облікового запису.",
 				reply_markup = new
 				{
 					keyboard = new[]

@@ -128,6 +128,7 @@ internal sealed class ProjectPersistence(
 			required_providers AS RequiredProviders,
 			auth_completion_type AS AuthCompletionType,
 			auth_completion_redirect_url AS AuthCompletionRedirectUrl,
+			auth_completion_event_callback_url AS AuthCompletionEventCallbackUrl,
 			auth_completion_broker_exchange_name AS AuthCompletionBrokerExchangeName,
 			auth_completion_broker_routing_key AS AuthCompletionBrokerRoutingKey
 		FROM projects
@@ -157,6 +158,7 @@ internal sealed class ProjectPersistence(
 			required_providers AS RequiredProviders,
 			auth_completion_type AS AuthCompletionType,
 			auth_completion_redirect_url AS AuthCompletionRedirectUrl,
+			auth_completion_event_callback_url AS AuthCompletionEventCallbackUrl,
 			auth_completion_broker_exchange_name AS AuthCompletionBrokerExchangeName,
 			auth_completion_broker_routing_key AS AuthCompletionBrokerRoutingKey
 		FROM projects
@@ -175,6 +177,7 @@ internal sealed class ProjectPersistence(
 			required_providers AS RequiredProviders,
 			auth_completion_type AS AuthCompletionType,
 			auth_completion_redirect_url AS AuthCompletionRedirectUrl,
+			auth_completion_event_callback_url AS AuthCompletionEventCallbackUrl,
 			auth_completion_broker_exchange_name AS AuthCompletionBrokerExchangeName,
 			auth_completion_broker_routing_key AS AuthCompletionBrokerRoutingKey
 		FROM projects

@@ -123,17 +123,20 @@
 			</div>
 			<div class="ui-field" x-cloak x-show="delivery === 'Redirect'">
 				<label class="ui-label" asp-for="RedirectUrl">@Localizer["RedirectUrl"]</label>
-				<input class="ui-input" asp-for="RedirectUrl" type="url" placeholder="https://example.com/authentication/complete" />
+				<input class="ui-input" asp-for="RedirectUrl" type="url" placeholder="https://example.com/authentication/complete" x-bind:required="delivery === 'Redirect'" />
+				<span class="text-sm text-rose-200" asp-validation-for="RedirectUrl"></span>
 			</div>
 			<div class="ui-field" x-cloak x-show="delivery === 'Redirect'">
 				<label class="ui-label" asp-for="EventCallbackUrl">@Localizer["EventCallbackUrl"]</label>
-				<input class="ui-input" asp-for="EventCallbackUrl" type="url" placeholder="https://example.com/api/identity/events" />
+				<input class="ui-input" asp-for="EventCallbackUrl" type="url" placeholder="https://example.com/api/identity/events" x-bind:required="delivery === 'Redirect'" />
 				<p class="ui-context-text">@Localizer["EventCallbackUrlHelp"]</p>
+				<span class="text-sm text-rose-200" asp-validation-for="EventCallbackUrl"></span>
 			</div>
 			<div class="ui-stack ui-stack--compact" x-cloak x-show="delivery === 'MessageBroker'">
 				<div class="ui-field">
 					<label class="ui-label" asp-for="BrokerExchangeName">@Localizer["ExchangeName"]</label>
-					<input class="ui-input" asp-for="BrokerExchangeName" />
+					<input class="ui-input" asp-for="BrokerExchangeName" x-bind:required="delivery === 'MessageBroker'" />
+					<span class="text-sm text-rose-200" asp-validation-for="BrokerExchangeName"></span>
 				</div>
 				<div class="ui-field">
 					<label class="ui-label" asp-for="BrokerRoutingKey">@Localizer["RoutingKey"]</label>

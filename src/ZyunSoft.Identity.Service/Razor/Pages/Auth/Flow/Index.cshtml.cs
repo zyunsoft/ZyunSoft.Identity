@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 
-using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
@@ -19,7 +18,6 @@ using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Enums;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
-using ZyunSoft.Identity.Service.Http.Telegram;
 using ZyunSoft.Identity.Service.Http.Turnstile;
 using ZyunSoft.Identity.Service.Localization.CurrentLanguage;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
@@ -53,6 +51,7 @@ public sealed class IndexModel(
 	ApproveUserAuthorizationRequestWorkflow approveUserAuthorizationRequestWorkflow,
 	RejectUserAuthorizationRequestWorkflow rejectUserAuthorizationRequestWorkflow,
 	GetAuthFlowConfirmationStatusWorkflow getAuthFlowConfirmationStatusWorkflow,
+	AuthFlowRepository authFlowRepository,
 	ConfirmIdentityAuthenticationWorkflow confirmIdentityAuthenticationWorkflow,
 	EnqueueProjectAuthenticationDeliveryWorkflow enqueueProjectAuthenticationDeliveryWorkflow,
 	AuthFlowDeliveryRepository authFlowDeliveryRepository,
@@ -65,7 +64,6 @@ public sealed class IndexModel(
 	AuthFlowBrowserContext authFlowBrowserContext,
 	GetAddProviderStatusWorkflow getAddProviderStatusWorkflow,
 	UserTotpAuthentication userTotpAuthentication,
-	TelegramBotOptions telegramBotOptions,
 	IAuthenticationService authenticationService,
 	TurnstileVerificationService turnstileVerificationService,
 	IStringLocalizer<AuthResource> localizer) : PageModel
@@ -98,14 +96,8 @@ public sealed class IndexModel(
 	/// <summary>Чи може поточний користувач підтвердити адресний запит.</summary>
 	public bool CanApproveUserAuthorizationRequest { get; private set; }
 
-	/// <summary>Значення QR-коду для підтвердження через Telegram Mini App.</summary>
-	public string? TelegramQrCodeValue { get; private set; }
-
-	/// <summary>Чи доступне підтвердження через Telegram Mini App.</summary>
-	public bool CanUseTelegramQr => telegramBotOptions.IsConfigured;
-
-	/// <summary>Публічна адреса Telegram-бота для відкриття сканера.</summary>
-	public Uri? TelegramBotUri => telegramBotOptions.GetBotUri();
+	/// <summary>Чи обмежено поточний flow авторизацією конкретного користувача.</summary>
+	public bool IsTargetedAuthorization { get; private set; }
 
 	/// <summary>Чи належить auth flow системному проєкту.</summary>
 	public bool IsServiceProjectFlow { get; private set; }
@@ -246,6 +238,10 @@ public sealed class IndexModel(
 			if (await IsServiceProjectFlowAsync(activeFlow, cancellationToken))
 			{
 				return RedirectToPage("/Index");
+			}
+			if (activeFlow.TargetUserId is not null)
+			{
+				return RedirectToPage(new { flowId });
 			}
 			activeFlow = await ContinueAuthenticatedFlowAsync(activeFlow, cancellationToken);
 			if (activeFlow.Step is not AuthenticationStep)
@@ -396,14 +392,7 @@ public sealed class IndexModel(
 				identityProject.Id,
 				hasExistingIdentitySession: true,
 				cancellationToken: cancellationToken);
-			if (await GetProjectCompletionUriAsync(result.Flow, cancellationToken: cancellationToken) is not null)
-			{
-				return await CompleteProjectAuthenticationAsync(result.Flow, cancellationToken);
-			}
-
-			authFlowBrowserContext.Clear();
-			TempData["SuccessMessage"] = localizer["UserAuthorizationRequestApproved"].Value;
-			return RedirectToPage("/AuthorizationRequests/Index");
+			return await CompleteProjectAuthenticationAsync(result.Flow, cancellationToken);
 		}
 		catch (AuthFlowNotFoundException)
 		{
@@ -456,78 +445,6 @@ public sealed class IndexModel(
 		catch (AuthFlowInvalidTransitionException)
 		{
 			return BadRequest();
-		}
-	}
-
-	/// <summary>
-	/// Завершує вже підтверджену Telegram Mini App авторизацію в браузері.
-	/// </summary>
-	public async Task<IActionResult> OnPostCompleteTelegramQrAuthenticationAsync(
-		Guid flowId,
-		CancellationToken cancellationToken)
-	{
-		AuthFlowId authFlowId = new(flowId);
-		try
-		{
-			AuthFlow flow = await GetActiveFlowAsync(authFlowId, cancellationToken);
-			Project identityProject = await GetIdentityProjectAsync(cancellationToken);
-			if (flow.Step is not ProjectConfirmationPendingStep and not ProjectConfirmationCompletedStep)
-			{
-				return new StatusCodeResult(StatusCodes.Status409Conflict);
-			}
-
-			if (flow.IsIntegrationTest)
-			{
-				authFlowBrowserContext.Clear();
-				Response.Headers["X-Zyun-Identity-Auth-Completion-Url"] = GetProjectAuthenticationTestUri(flow).AbsoluteUri;
-				return new StatusCodeResult(StatusCodes.Status204NoContent);
-			}
-
-			if (flow.ProjectId == identityProject.Id)
-			{
-				Uri? identityCompletionUri = await GetProjectCompletionUriAsync(flow, cancellationToken: cancellationToken);
-				if (identityCompletionUri is null)
-				{
-					return new StatusCodeResult(StatusCodes.Status409Conflict);
-				}
-
-				Response.Headers["X-Zyun-Identity-Auth-Completion-Url"] = identityCompletionUri.AbsoluteUri;
-				return new StatusCodeResult(StatusCodes.Status204NoContent);
-			}
-
-			ConfirmIdentityAuthenticationResult result = await confirmIdentityAuthenticationWorkflow.ExecuteAsync(
-				flow,
-				identityProject.Id,
-				await HasExistingIdentitySessionAsync(),
-				allowProjectConfirmationStep: true,
-				cancellationToken: cancellationToken);
-			if (result.CreatedSession is not null)
-			{
-				SetSessionCookie(result.CreatedSession);
-			}
-
-			Uri? completionUri = await GetProjectCompletionUriAsync(flow, cancellationToken: cancellationToken);
-			if (completionUri is not null)
-			{
-				authFlowBrowserContext.Clear();
-				Response.Headers["X-Zyun-Identity-Auth-Completion-Url"] = completionUri.AbsoluteUri;
-				return new StatusCodeResult(StatusCodes.Status204NoContent);
-			}
-
-			if (result.RequiresProjectConfirmation)
-			{
-				return new StatusCodeResult(StatusCodes.Status202Accepted);
-			}
-
-			return new StatusCodeResult(StatusCodes.Status202Accepted);
-		}
-		catch (AuthFlowNotFoundException)
-		{
-			return NotFound();
-		}
-		catch (AuthFlowExpiredException)
-		{
-			return StatusCode(StatusCodes.Status410Gone);
 		}
 	}
 
@@ -622,7 +539,19 @@ public sealed class IndexModel(
 			{
 				return RedirectToPage("/Index");
 			}
-			flow = await ContinueAuthenticatedFlowAsync(flow, cancellationToken);
+			if (flow.Step is UserApprovalStep && MustAuthenticateTargetUser(flow))
+			{
+				flow.StartTargetUserAuthentication();
+				await authFlowRepository.SaveAsync(flow, cancellationToken);
+			}
+			if (!MustAuthenticateTargetUser(flow))
+			{
+				flow = await ContinueAuthenticatedFlowAsync(flow, cancellationToken);
+			}
+			else if (User.Identity?.IsAuthenticated == true)
+			{
+				ExternalAuthenticationError = localizer["UserAuthorizationRequestTargetAuthenticationRequired"].Value;
+			}
 
 			if (flow.Step is not AuthenticationStep and not RegistrationStep and not AddProviderStep)
 			{
@@ -674,10 +603,23 @@ public sealed class IndexModel(
 			{
 				return RedirectToPage("/Index");
 			}
-			flow = await ContinueAuthenticatedFlowAsync(flow, cancellationToken);
+			if (flow.Step is UserApprovalStep && MustAuthenticateTargetUser(flow))
+			{
+				flow.StartTargetUserAuthentication();
+				await authFlowRepository.SaveAsync(flow, cancellationToken);
+			}
+			if (!MustAuthenticateTargetUser(flow))
+			{
+				flow = await ContinueAuthenticatedFlowAsync(flow, cancellationToken);
+			}
+			else if (User.Identity?.IsAuthenticated == true)
+			{
+				ExternalAuthenticationError = localizer["UserAuthorizationRequestTargetAuthenticationRequired"].Value;
+			}
 
 			if (!flow.IsIntegrationTest
 				&& flow.Step is ProjectConfirmationPendingStep
+				&& await ShouldRedirectToProjectCompletionAsync(flow, cancellationToken)
 				&& await GetProjectCompletionUriAsync(flow, cancellationToken: cancellationToken) is { } completionUri)
 			{
 				if (!await IsIdentityProjectFlowAsync(flow, cancellationToken))
@@ -689,14 +631,12 @@ public sealed class IndexModel(
 
 			FlowId = flow.Id.Value;
 			Step = flow.Step;
+			IsTargetedAuthorization = flow.TargetUserId is not null;
 			IsServiceProjectFlow = await IsIdentityProjectFlowAsync(flow, cancellationToken);
 			IsProjectAuthenticationTest = flow.IsIntegrationTest;
 			ProjectId = flow.ProjectId.Value;
 			Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
 			IsProjectAuthenticationBrokerCompletionEnabled = project.Data.AuthCompletion.Type == ProjectAuthCompletionType.MessageBroker;
-			TelegramQrCodeValue = flow.Step is AuthenticationStep
-				? AuthFlowQrCode.Create(new AuthFlowStartDto(flow.Id.Value, flow.Secret.Value))
-				: null;
 			AddProviderStatus = flow.Step is AddProviderStep addProviderStep
 				? await getAddProviderStatusWorkflow.ExecuteAsync(
 					flow.ProjectId,
@@ -765,13 +705,6 @@ public sealed class IndexModel(
 		return Redirect(completionUri.AbsoluteUri);
 	}
 
-	private Uri GetProjectAuthenticationTestUri(AuthFlow flow)
-	{
-		var path = Url.Page("/Projects/Api/Index", values: new { id = flow.ProjectId.Value, authFlowId = flow.Id.Value })
-			?? throw new InvalidOperationException("Project API test page URL cannot be generated.");
-		return new Uri($"{Request.Scheme}://{Request.Host}{Request.PathBase}{path}");
-	}
-
 	private async Task<Uri?> GetProjectCompletionUriAsync(
 		AuthFlow flow,
 		bool isCancelled = false,
@@ -833,6 +766,23 @@ public sealed class IndexModel(
 	{
 		Project project = await GetIdentityProjectAsync(cancellationToken);
 		return flow.ProjectId == project.Id;
+	}
+
+	private async Task<bool> ShouldRedirectToProjectCompletionAsync(AuthFlow flow, CancellationToken cancellationToken)
+	{
+		if (flow.TargetUserId is null)
+		{
+			return true;
+		}
+
+		Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
+		return project.Data.AuthCompletion.Type == ProjectAuthCompletionType.Redirect;
+	}
+
+	private bool MustAuthenticateTargetUser(AuthFlow flow)
+	{
+		return flow.TargetUserId is not null
+			&& (User.Identity?.IsAuthenticated != true || flow.TargetUserId != User.GetRequiredUserId());
 	}
 
 	private bool IsOptionalProviderFlow()

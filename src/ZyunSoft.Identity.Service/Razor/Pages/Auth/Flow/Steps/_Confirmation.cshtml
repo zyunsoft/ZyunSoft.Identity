@@ -48,8 +48,10 @@
 			<span asp-validation-for="TotpCode" class="text-sm text-rose-200"></span>
 		</div>
 	}
-	<partial name="/Razor/Pages/Shared/_Turnstile.cshtml" model='"authentication_confirmation"' />
-	<span class="text-sm text-rose-200" asp-validation-for="TurnstileToken"></span>
+	<div class="ui-field">
+		<partial name="/Razor/Pages/Shared/_Turnstile.cshtml" model='"authentication_confirmation"' />
+		<span class="text-sm text-rose-200" asp-validation-for="TurnstileToken"></span>
+	</div>
 	<div class="ui-actions">
 		<button class="ui-button ui-button--primary" type="submit">@Localizer["Confirm"]</button>
 		<button class="ui-button" type="submit" form="cancel-authentication">@Localizer["Cancel"]</button>

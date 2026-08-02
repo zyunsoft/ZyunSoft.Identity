@@ -36,12 +36,6 @@ public sealed class TelegramBotOptions
 		return GetUri(WebhookUrl, "/api/telegram/webhook");
 	}
 
-	/// <summary>Повертає адресу Mini App.</summary>
-	public Uri GetWebAppUri()
-	{
-		return GetUri(WebAppUrl, "/api/telegram/webapp");
-	}
-
 	/// <summary>Повертає адресу Mini App для конкретного адресного запиту.</summary>
 	public Uri GetAuthorizationRequestWebAppUri(Guid flowId)
 	{

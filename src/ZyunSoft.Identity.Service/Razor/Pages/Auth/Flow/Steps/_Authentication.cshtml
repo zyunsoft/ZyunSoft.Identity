@@ -4,51 +4,10 @@
 @using ZyunSoft.Identity.Service.Razor.Pages.Auth.Resources
 @inject IStringLocalizer<AuthResource> Localizer
 
-<div class="flex items-start justify-between gap-4">
 	<div class="ui-hero min-w-0">
 		<h1 class="ui-hero-title">@Localizer["ChooseAuthenticationMethodTitle"]</h1>
 		<p class="ui-context-text">@Localizer["ChooseAuthenticationMethodDescription"]</p>
 	</div>
-
-	@if (Model.CanUseTelegramQr && !string.IsNullOrWhiteSpace(Model.TelegramQrCodeValue))
-	{
-		<div class="shrink-0" x-data="{ telegramQrOpen: false }">
-			<button class="ui-button ui-icon-button border-cyan-300/35 bg-cyan-300/10 text-cyan-100 hover:border-cyan-200/60 hover:bg-cyan-300/20" type="button" x-on:click="telegramQrOpen = true"
-				aria-haspopup="dialog" aria-label="@Localizer["TelegramQrTitle"]" title="@Localizer["TelegramQrTitle"]">
-				<iconify-icon icon="solar:qr-code-bold"></iconify-icon>
-			</button>
-
-			<template x-teleport="body">
-				<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak
-					x-show="telegramQrOpen" x-on:keydown.escape.window="telegramQrOpen = false"
-					x-transition:enter="transition ease-out duration-150" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
-					x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
-					<div class="ui-card ui-stack ui-stack--compact w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
-						aria-label="@Localizer["TelegramQrTitle"]" x-on:click.outside="telegramQrOpen = false">
-						<div class="flex items-start justify-between gap-4">
-							<div class="ui-hero">
-								<h2 class="ui-value">@Localizer["TelegramQrTitle"]</h2>
-								<p class="ui-context-text">@Localizer["TelegramQrModalDescription"]</p>
-							</div>
-							<button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="telegramQrOpen = false"
-								aria-label="@Localizer["Close"]" title="@Localizer["Close"]">
-								<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
-							</button>
-						</div>
-						<div class="mx-auto rounded-2xl bg-white p-3">
-							<img data-qr-code-uri="@Model.TelegramQrCodeValue" aria-label="@Localizer["TelegramQrTitle"]" alt="" />
-						</div>
-						<div class="flex flex-wrap gap-3">
-							<button class="ui-button ui-button--primary" type="button" x-on:click="window.location.reload()">
-								@Localizer["TelegramQrConfirmed"]
-							</button>
-						</div>
-					</div>
-				</div>
-			</template>
-		</div>
-	}
-</div>
 
 @if (!string.IsNullOrWhiteSpace(Model.ExternalAuthenticationError))
 {
@@ -96,6 +55,8 @@
 	</form>
 </div>
 
+	@if (!Model.IsTargetedAuthorization)
+	{
 	<div class="border-t border-white/10 pt-5" x-data="{ registrationOpen: @(ViewData.ModelState.IsValid ? "false" : "true") }">
 		<button class="ui-choice-card" type="button" aria-controls="registration-form" aria-haspopup="dialog"
 			x-on:click="registrationOpen = true" x-bind:aria-expanded="registrationOpen.toString()">
@@ -136,8 +97,10 @@
 						<p id="nickname-format" class="text-sm leading-6 text-slate-400">@Localizer["NicknameFormat"]</p>
 						<span class="text-sm text-rose-200" asp-validation-for="Nickname"></span>
 					</div>
-					<partial name="/Razor/Pages/Shared/_Turnstile.cshtml" model='"registration"' />
-					<span class="text-sm text-rose-200" asp-validation-for="TurnstileToken"></span>
+					<div class="ui-field">
+						<partial name="/Razor/Pages/Shared/_Turnstile.cshtml" model='"registration"' />
+						<span class="text-sm text-rose-200" asp-validation-for="TurnstileToken"></span>
+					</div>
 					<div class="ui-actions">
 						<button class="ui-button ui-button--primary" type="submit">@Localizer["StartRegistration"]</button>
 					</div>
@@ -145,4 +108,4 @@
 			</div>
 		</template>
 	</div>
-</div>
+	}

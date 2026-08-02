@@ -187,6 +187,13 @@ public sealed class AuthFlow
 		Step = new AuthenticationStep();
 	}
 
+	/// <summary>Починає вхід для користувача, якому адресовано запит авторизації.</summary>
+	public void StartTargetUserAuthentication()
+	{
+		_ = EnsureStep<UserApprovalStep>();
+		Step = new AuthenticationStep();
+	}
+
 	/// <summary>Переходить до кроку додавання провайдера.</summary>
 	public void StartAddProvider(UserId userId)
 	{
@@ -205,6 +212,10 @@ public sealed class AuthFlow
 		ArgumentNullException.ThrowIfNull(userId);
 		ArgumentNullException.ThrowIfNull(providerIdentity);
 		_ = EnsureStep<AuthenticationStep>();
+		if (TargetUserId is not null && TargetUserId != userId)
+		{
+			throw new AuthFlowTargetUserMismatchException();
+		}
 		Step = new AuthenticationConfirmationStep(userId, providerIdentity);
 	}
 

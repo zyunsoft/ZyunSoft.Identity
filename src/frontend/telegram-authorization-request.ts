@@ -117,12 +117,17 @@ export function initializeTelegramAuthorizationRequest(): void {
 				isConfirmed: boolean;
 				missingProviders: string[];
 				continueUrl?: string;
+				requiresBrowserCompletion: boolean;
 			};
 			if (!data.isConfirmed && data.continueUrl !== undefined) {
 				window.open(data.continueUrl, "_blank");
 				showSuccess(
 					`Потрібно підключити: ${data.missingProviders.join(", ")}. Продовжте у браузері.`
 				);
+				return;
+			}
+			if (data.requiresBrowserCompletion && data.continueUrl !== undefined) {
+				window.location.replace(new URL(data.continueUrl, window.location.origin).toString());
 				return;
 			}
 			showSuccess("Авторизацію підтверджено. Можна повернутися до проєкту.");

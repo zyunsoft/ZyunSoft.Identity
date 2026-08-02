@@ -257,6 +257,10 @@
     <value>Вкажіть коректний HTTP або HTTPS URL для фонових подій</value>
     <comment/>
   </data>
+  <data name="EventCallbackUrlRequired" xml:space="preserve">
+    <value>Вкажіть URL фонових подій для доставки адресних підтверджень</value>
+    <comment/>
+  </data>
   <data name="ExchangeNameEmpty" xml:space="preserve">
     <value>Вкажіть назву RabbitMQ exchange</value>
     <comment/>
@@ -322,7 +326,7 @@
     <comment/>
   </data>
   <data name="EventCallbackUrlHelp" xml:space="preserve">
-    <value>Отримує події про скасування або завершення авторизації та завершення сесії</value>
+    <value>Отримує всі фонові події: auth-flow.confirmed, auth-flow.cancelled, auth-flow.expired, session.terminated, user.deleted і user.nickname_changed</value>
     <comment/>
   </data>
   <data name="ExchangeName" xml:space="preserve">

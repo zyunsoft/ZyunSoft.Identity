@@ -74,7 +74,10 @@ public sealed class WebAppUserAuthorizationRequestController(
 			return Ok(new TelegramUserAuthorizationRequestConfirmationDto(
 				result.IsConfirmed,
 				[.. result.MissingProviders.Select(provider => provider.ToString())],
-				result.IsConfirmed ? null : $"/auth/{result.Flow.Id.Value:D}?flowSecret={result.Flow.Secret.Value}"));
+				result.IsConfirmed && !result.RequiresBrowserCompletion
+					? null
+					: $"/auth/{result.Flow.Id.Value:D}?flowSecret={result.Flow.Secret.Value}",
+				result.RequiresBrowserCompletion));
 		}
 		catch (TelegramWebAppUnauthorizedException)
 		{
@@ -155,4 +158,5 @@ public sealed record TelegramUserAuthorizationRequestPreviewDto(
 public sealed record TelegramUserAuthorizationRequestConfirmationDto(
 	bool IsConfirmed,
 	IReadOnlyCollection<string> MissingProviders,
-	string? ContinueUrl);
+	string? ContinueUrl,
+	bool RequiresBrowserCompletion);

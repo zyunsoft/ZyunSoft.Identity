@@ -4,11 +4,6 @@
   <data name="ChooseAuthenticationMethodTitle" xml:space="preserve"><value>Оберіть спосіб входу</value></data>
   <data name="ChooseAuthenticationMethodDescription" xml:space="preserve"><value>Увійдіть через один зі способів нижче або створіть обліковий запис</value></data>
   <data name="AuthenticationMethod" xml:space="preserve"><value>Спосіб входу</value></data>
-  <data name="TelegramQrTitle" xml:space="preserve"><value>Підтвердити через Telegram</value></data>
-  <data name="TelegramQrDescription" xml:space="preserve"><value>Відскануйте QR-код у Telegram</value></data>
-  <data name="TelegramQrModalDescription" xml:space="preserve"><value>Відкрийте бот Zyun ID, натисніть «Сканувати QR» та підтвердьте вхід на телефоні</value></data>
-  <data name="TelegramQrOpenBot" xml:space="preserve"><value>Zyun ID Bot</value></data>
-  <data name="TelegramQrConfirmed" xml:space="preserve"><value>Я вже підтвердив у Telegram</value></data>
   <data name="Close" xml:space="preserve"><value>Закрити</value></data>
   <data name="CreateAccount" xml:space="preserve"><value>Створити обліковий запис</value></data>
   <data name="CreateAccountDescription" xml:space="preserve"><value>Оберіть ім’я користувача й почніть реєстрацію</value></data>
@@ -36,6 +31,7 @@
   <data name="UserAuthorizationRequestTitle" xml:space="preserve"><value>Підтвердьте авторизацію</value></data>
   <data name="UserAuthorizationRequestDescription" xml:space="preserve"><value>Ви отримали адресний запит на авторизацію. Підтвердьте його, щоб проєкт міг продовжити вхід від Вашого імені</value></data>
   <data name="UserAuthorizationRequestApproved" xml:space="preserve"><value>Авторизацію підтверджено</value></data>
+  <data name="UserAuthorizationRequestTargetAuthenticationRequired" xml:space="preserve"><value>Увійдіть до облікового запису, якому адресовано цей запит.</value></data>
   <data name="TotpCode" xml:space="preserve"><value>Код із застосунку-автентифікатора</value></data>
   <data name="TotpCodeInvalid" xml:space="preserve"><value>Вкажіть чинний шестизначний код із застосунку</value></data>
   <data name="TurnstileVerificationFailed" xml:space="preserve"><value>Не вдалося підтвердити перевірку. Спробуйте ще раз</value></data>

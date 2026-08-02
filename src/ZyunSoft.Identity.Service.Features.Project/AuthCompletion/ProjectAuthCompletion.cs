@@ -17,6 +17,10 @@ public sealed class ProjectAuthCompletion
 	/// <summary>Налаштування брокера повідомлень, якщо обрано RabbitMQ.</summary>
 	public ProjectAuthCompletionBroker? Broker { get; private set; }
 
+	/// <summary>Чи може проєкт отримувати фонові події авторизації.</summary>
+	public bool SupportsBackgroundDelivery => Type == ProjectAuthCompletionType.MessageBroker
+		|| (Type == ProjectAuthCompletionType.Redirect && Redirect?.EventCallbackUrl is not null);
+
 	private ProjectAuthCompletion(
 		ProjectAuthCompletionType type,
 		ProjectAuthCompletionRedirect? redirect = null,

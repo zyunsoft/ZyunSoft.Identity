@@ -70,41 +70,6 @@ export function initializeAuthFlowUpdates(): void {
 
 		isHandlingUpdate = true;
 		socket?.close();
-		const completionUrl = await completeTelegramAuthenticationAsync();
-		if (completionUrl !== undefined) {
-			window.location.replace(completionUrl);
-			return;
-		}
-
 		window.location.reload();
-	}
-
-	async function completeTelegramAuthenticationAsync(): Promise<string | undefined> {
-		const token = document.querySelector<HTMLInputElement>(
-			"input[name='__RequestVerificationToken']"
-		)?.value;
-		if (token === undefined || token.length === 0) {
-			return undefined;
-		}
-
-		const completionUrl = resolvedUpdatesUrl.replace(
-			/\/updates$/,
-			"?handler=CompleteTelegramQrAuthentication"
-		);
-		try {
-			const response = await fetch(completionUrl, {
-				method: "POST",
-				credentials: "same-origin",
-				headers: { "Content-Type": "application/x-www-form-urlencoded" },
-				body: new URLSearchParams({ __RequestVerificationToken: token }),
-			});
-			if (response.status !== 204) {
-				return undefined;
-			}
-
-			return response.headers.get("X-Zyun-Identity-Auth-Completion-Url") ?? "/";
-		} catch {
-			return undefined;
-		}
 	}
 }

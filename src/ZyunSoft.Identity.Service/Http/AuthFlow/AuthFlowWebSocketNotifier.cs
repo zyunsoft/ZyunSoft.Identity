@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 
+using Microsoft.AspNetCore.Connections;
+
 using ZyunSoft.Identity.Service.Platform.Messaging.Redis;
 
 namespace ZyunSoft.Identity.Service.Http.AuthFlow;
@@ -72,6 +74,9 @@ public sealed class AuthFlowWebSocketNotifier(RedisPubSub redisPubSub) : IHosted
 			}
 		}
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+		}
+		catch (ConnectionAbortedException)
 		{
 		}
 		catch (WebSocketException)

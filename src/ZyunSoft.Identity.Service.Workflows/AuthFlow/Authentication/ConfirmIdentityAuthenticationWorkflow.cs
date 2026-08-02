@@ -4,6 +4,8 @@ using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Delivery;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
+using ZyunSoft.Identity.Service.Features.Project;
+using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Enums;
 using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
@@ -19,6 +21,7 @@ namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 public sealed class ConfirmIdentityAuthenticationWorkflow(
 	AuthFlowRepository authFlowRepository,
 	AuthFlowDeliveryRepository authFlowDeliveryRepository,
+	ProjectRepository projectRepository,
 	CreateSessionWorkflow createSessionWorkflow,
 	PostgreSqlTransaction postgreSqlTransaction)
 {
@@ -28,6 +31,7 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 	/// <param name="hasExistingIdentitySession">Чи має браузер чинну сесію Identity.</param>
 	/// <param name="deferIdentityProjectCompletion">Чи має сервісний callback окремо створити браузерну сесію.</param>
 	/// <param name="allowProjectConfirmationStep">Чи дозволено завершити вже підтверджений сервісний flow.</param>
+	/// <param name="enqueueRedirectCallback">Чи слід доставити callback для redirect-проєкта без браузерного редіректу.</param>
 	/// <param name="cancellationToken">Токен скасування.</param>
 	/// <returns>Результат підтвердження та, за потреби, нова сесія.</returns>
 	public async Task<ConfirmIdentityAuthenticationResult> ExecuteAsync(
@@ -36,6 +40,7 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 		bool hasExistingIdentitySession,
 		bool deferIdentityProjectCompletion = false,
 		bool allowProjectConfirmationStep = false,
+		bool enqueueRedirectCallback = false,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(flow);
@@ -88,7 +93,8 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 			{
 				flow.StartProjectConfirmation();
 				await authFlowRepository.SaveAsync(flow, transactionCancellationToken);
-				if (!flow.IsIntegrationTest)
+				if (!flow.IsIntegrationTest
+					&& await ShouldEnqueueProjectDeliveryAsync(flow, enqueueRedirectCallback, transactionCancellationToken))
 				{
 					AuthFlowDelivery delivery = new(
 						Guid.NewGuid(),
@@ -110,6 +116,16 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 
 			return new ConfirmIdentityAuthenticationResult(createdSession, requiresProjectConfirmation);
 		}, cancellationToken);
+	}
+
+	private async Task<bool> ShouldEnqueueProjectDeliveryAsync(
+		AuthFlowAggregate flow,
+		bool enqueueRedirectCallback,
+		CancellationToken cancellationToken)
+	{
+		Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
+		return project.Data.AuthCompletion.Type == ProjectAuthCompletionType.MessageBroker
+			|| (enqueueRedirectCallback && project.Data.AuthCompletion.SupportsBackgroundDelivery);
 	}
 
 	private async Task<IdentitySessionCredentials?> CreateIdentitySessionAsync(

@@ -28,6 +28,11 @@ public sealed class EnqueueAuthorizationRequestReceivedNotificationWorkflow(
 		ArgumentNullException.ThrowIfNull(user);
 		ArgumentNullException.ThrowIfNull(project);
 		ArgumentNullException.ThrowIfNull(flow);
+		if (!project.Data.AuthCompletion.SupportsBackgroundDelivery)
+		{
+			return;
+		}
+
 		if (user.Data.FindExternalAccount(Provider.Telegram) is null)
 		{
 			return;
@@ -62,4 +67,5 @@ public sealed class EnqueueAuthorizationRequestReceivedNotificationWorkflow(
 				null),
 			cancellationToken);
 	}
+
 }

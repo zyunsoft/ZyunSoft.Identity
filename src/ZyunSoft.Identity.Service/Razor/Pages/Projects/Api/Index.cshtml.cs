@@ -816,8 +816,7 @@ public sealed class IndexModel(
 			flow.FlowId,
 			flow.Secret,
 			flow.AuthorizationUrl,
-			flow.State,
-			flow.QrCode
+			flow.State
 		};
 	}
 

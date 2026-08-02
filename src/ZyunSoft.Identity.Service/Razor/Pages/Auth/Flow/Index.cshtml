@@ -8,8 +8,9 @@
 @inject IStringLocalizer<AuthResource> Localizer
 @{
 	ViewData["Title"] = Localizer["AuthorizationTitle"];
-	var authFlowUpdatesUrl = Model.Step is AuthenticationStep && Model.CanUseTelegramQr
-		? $"/auth/{Model.FlowId:D}/updates"
+	var shouldWatchFlowUpdates = Model.Step is ProjectConfirmationPendingStep;
+	var authFlowUpdatesUrl = shouldWatchFlowUpdates
+		? $"/auth/{Model.FlowId:D}/updates?expectedStep={Model.Step?.GetType().Name}"
 		: null;
 }
 

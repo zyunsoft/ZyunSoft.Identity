@@ -82,15 +82,7 @@ IReadOnlySet<Guid> activeSessionIds = await identityClient.FindExistingSessionId
 IEnumerable<Guid> expiredOrTerminatedSessionIds = localSessionIds.Where(id => !activeSessionIds.Contains(id));
 ```
 
-## QR-підтвердження авторизації
-
-Після створення auth flow закодуйте у QR значення, яке повертає
-`AuthFlowQrCode.Create(authFlow)`. QR містить ідентифікатор flow та його
-одноразовий секрет, тому не логуйтесь і не зберігайте його довше строку дії flow.
-
-Користувач сканує код у Telegram Mini App Zyun ID. Після успішного
-підтвердження браузер перенаправляється на callback URL проєкта або подія
-публікується через RabbitMQ — залежно від налаштувань проєкта.
+## Завершення авторизації
 
 Для режиму перенаправлення Identity додає до callback URL параметри `flowId` і
 `state`. Під час скасування також додається `canceled=true`. Проєкт має зчитати

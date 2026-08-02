@@ -5,6 +5,7 @@ using ZyunSoft.Identity.ApiClient.Contracts.Dtos.Session;
 using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Http.Authentication.Project;
+using ZyunSoft.Identity.Service.Http.AuthFlow;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Authentication;
 
 namespace ZyunSoft.Identity.Service.Http.Controllers.Api.AuthFlow;
@@ -16,7 +17,8 @@ namespace ZyunSoft.Identity.Service.Http.Controllers.Api.AuthFlow;
 [Authorize(AuthenticationSchemes = ProjectAuthenticationDefaults.Scheme)]
 [Route("api/auth-flows")]
 public sealed class AuthFlowSessionController(
-	ConfirmAuthenticationWorkflow confirmAuthenticationWorkflow) : ControllerBase
+	ConfirmAuthenticationWorkflow confirmAuthenticationWorkflow,
+	AuthFlowWebSocketNotifier authFlowWebSocketNotifier) : ControllerBase
 {
 	/// <summary>
 	/// Створює сесію цільового проєкта для доставленого auth flow.
@@ -37,6 +39,7 @@ public sealed class AuthFlowSessionController(
 				new AuthFlowId(flowId),
 				User.GetAuthenticatedProjectId(),
 				cancellationToken);
+			await authFlowWebSocketNotifier.NotifyUpdatedAsync(flowId, CancellationToken.None);
 			return Ok(new SessionCredentialsDto(result.SessionId.Value, result.Secret));
 		}
 		catch (AuthFlowNotFoundException)

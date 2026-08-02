@@ -99,6 +99,7 @@ public sealed class IndexModel(
 				result.Flow,
 				identityProject.Id,
 				hasExistingIdentitySession: true,
+				enqueueRedirectCallback: true,
 				cancellationToken: cancellationToken);
 			SuccessMessage = localizer["Approved"].Value;
 			return RedirectToPage();

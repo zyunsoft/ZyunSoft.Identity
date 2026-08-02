@@ -17,6 +17,7 @@ internal static class AuthFlowWebSocketEndpoint
 	/// <summary>Повертає актуальний стан flow для резервної перевірки після розриву WebSocket.</summary>
 	internal static async Task<IResult> GetStatusAsync(
 		Guid flowId,
+		string? expectedStep,
 		AuthFlowRepository authFlowRepository,
 		AuthFlowBrowserContext authFlowBrowserContext,
 		CancellationToken cancellationToken)
@@ -32,7 +33,7 @@ internal static class AuthFlowWebSocketEndpoint
 			return Results.NotFound();
 		}
 
-		return Results.Ok(new { updated = flow.Step is not AuthenticationStep });
+		return Results.Ok(new { updated = !HasExpectedStep(flow, expectedStep) });
 	}
 
 	/// <summary>
@@ -40,6 +41,7 @@ internal static class AuthFlowWebSocketEndpoint
 	/// </summary>
 	/// <param name="context">Поточний HTTP-контекст.</param>
 	/// <param name="flowId">Ідентифікатор auth flow.</param>
+	/// <param name="expectedStep">Назва кроку flow, зміни якого очікує браузер.</param>
 	/// <param name="authFlowRepository">Сховище auth flow.</param>
 	/// <param name="authFlowBrowserContext">Контекст доступу браузера до auth flow.</param>
 	/// <param name="notifier">Нотифікатор змін auth flow.</param>
@@ -48,6 +50,7 @@ internal static class AuthFlowWebSocketEndpoint
 	internal static async Task HandleAsync(
 		HttpContext context,
 		Guid flowId,
+		string? expectedStep,
 		AuthFlowRepository authFlowRepository,
 		AuthFlowBrowserContext authFlowBrowserContext,
 		AuthFlowWebSocketNotifier notifier,
@@ -85,7 +88,7 @@ internal static class AuthFlowWebSocketEndpoint
 				try
 				{
 					AuthFlowAggregate currentFlow = await authFlowRepository.GetByIdAsync(new AuthFlowId(flowId), cancellationToken);
-					return currentFlow.Step is not AuthenticationStep;
+					return !HasExpectedStep(currentFlow, expectedStep);
 				}
 				catch (AuthFlowNotFoundException)
 				{
@@ -93,5 +96,13 @@ internal static class AuthFlowWebSocketEndpoint
 				}
 			},
 			cancellationToken);
+	}
+
+	private static bool HasExpectedStep(AuthFlowAggregate flow, string? expectedStep)
+	{
+		return string.Equals(
+			flow.Step.GetType().Name,
+			expectedStep ?? nameof(AuthenticationStep),
+			StringComparison.Ordinal);
 	}
 }

@@ -44,6 +44,7 @@ public sealed class TelegramUserAuthorizationRequestWorkflow(
 			_ = EnsureStep<UserApprovalStep>(flow);
 		}
 		Project project = await projectRepository.GetByIdAsync(flow.ProjectId, cancellationToken);
+		requiresBrowserCompletion |= !project.Data.AuthCompletion.SupportsBackgroundDelivery;
 		ProjectDescription description = project.Data.GetDescription(Language.Ukrainian);
 		return new TelegramUserAuthorizationRequestPreview(
 			project.Data.GetName(Language.Ukrainian).Value,
@@ -69,17 +70,18 @@ public sealed class TelegramUserAuthorizationRequestWorkflow(
 			EnsureTargetUser(flow, user.Id);
 			await userTotpAuthentication.VerifyForAuthenticationAsync(user.Id, totpCode, transactionCancellationToken);
 			Project project = await projectRepository.GetByIdAsync(flow.ProjectId, transactionCancellationToken);
+			var canConfirmInBackground = project.Data.AuthCompletion.SupportsBackgroundDelivery;
 			AuthenticationProvider[] missingProviders = GetMissingProviders(project, user);
 			flow.ApproveUserAuthorization(new ProviderIdentity(AuthenticationProvider.Telegram, telegramUserId));
 			if (missingProviders.Length > 0)
 			{
 				flow.StartAddProvider(user.Id);
 				await authFlowRepository.SaveAsync(flow, transactionCancellationToken);
-				return new TelegramUserAuthorizationRequestResult(flow, false, missingProviders);
+				return new TelegramUserAuthorizationRequestResult(flow, false, missingProviders, false);
 			}
 
 			flow.StartProjectConfirmation();
-			if (!flow.IsIntegrationTest)
+			if (!flow.IsIntegrationTest && canConfirmInBackground)
 			{
 				await authFlowDeliveryRepository.EnqueueAsync(
 					new AuthFlowDelivery(
@@ -87,7 +89,11 @@ public sealed class TelegramUserAuthorizationRequestWorkflow(
 					transactionCancellationToken);
 			}
 			await authFlowRepository.SaveAsync(flow, transactionCancellationToken);
-			return new TelegramUserAuthorizationRequestResult(flow, true, []);
+			return new TelegramUserAuthorizationRequestResult(
+				flow,
+				true,
+				[],
+				!canConfirmInBackground);
 		}, cancellationToken);
 	}
 
@@ -138,6 +144,7 @@ public sealed class TelegramUserAuthorizationRequestWorkflow(
 		AuthenticationProvider missing = project.Data.RequiredProviders.Value & ~user.Data.ToProviderMask();
 		return [.. Enum.GetValues<AuthenticationProvider>().Where(provider => provider != AuthenticationProvider.None && missing.HasFlag(provider))];
 	}
+
 }
 
 /// <summary>Дані адресного запиту в Telegram Mini App.</summary>
@@ -153,4 +160,5 @@ public sealed record TelegramUserAuthorizationRequestPreview(
 public sealed record TelegramUserAuthorizationRequestResult(
 	AuthFlowAggregate Flow,
 	bool IsConfirmed,
-	IReadOnlyCollection<AuthenticationProvider> MissingProviders);
+	IReadOnlyCollection<AuthenticationProvider> MissingProviders,
+	bool RequiresBrowserCompletion);
