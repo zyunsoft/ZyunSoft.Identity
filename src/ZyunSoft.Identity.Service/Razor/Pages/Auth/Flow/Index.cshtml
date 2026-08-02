@@ -39,6 +39,10 @@
 	{
 		<partial name="Steps/_ProjectConfirmationCompleted" />
 	}
+	else if (Model.CanApproveUserAuthorizationRequest)
+	{
+		<partial name="Steps/_UserAuthorizationRequestApproval" model="Model" />
+	}
 	else if (Model.Step is ExpiredStep)
 	{
 		<partial name="Steps/_Expired" />

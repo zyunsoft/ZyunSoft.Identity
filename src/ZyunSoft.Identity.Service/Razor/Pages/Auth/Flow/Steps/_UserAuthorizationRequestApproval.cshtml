@@ -1,0 +1,23 @@
+@model ZyunSoft.Identity.Service.Razor.Pages.Auth.Flow.IndexModel
+@using Microsoft.Extensions.Localization
+@using ZyunSoft.Identity.Service.Razor.Pages.Auth.Resources
+@inject IStringLocalizer<AuthResource> Localizer
+
+<div class="ui-hero">
+	<h1 class="ui-hero-title">@Localizer["UserAuthorizationRequestTitle"]</h1>
+	<p class="ui-context-text">@Localizer["UserAuthorizationRequestDescription"]</p>
+</div>
+
+<form class="ui-form ui-form--roomy" method="post" asp-page-handler="ApproveUserAuthorizationRequest" asp-route-flowId="@Model.FlowId">
+	@if (Model.RequiresTotpCode)
+	{
+		<div class="ui-field">
+			<label class="ui-label" asp-for="TotpCode">@Localizer["TotpCode"]</label>
+			<input class="ui-input max-w-xs" asp-for="TotpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required />
+			<span asp-validation-for="TotpCode" class="text-sm text-rose-200"></span>
+		</div>
+	}
+	<div class="ui-actions">
+		<button class="ui-button ui-button--primary" type="submit">@Localizer["Confirm"]</button>
+	</div>
+</form>

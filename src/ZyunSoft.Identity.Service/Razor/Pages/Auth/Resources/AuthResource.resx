@@ -33,6 +33,8 @@
   <data name="Account" xml:space="preserve"><value>Обліковий запис</value></data>
   <data name="Project" xml:space="preserve"><value>Проєкт</value></data>
   <data name="Confirm" xml:space="preserve"><value>Підтвердити</value></data>
+  <data name="UserAuthorizationRequestTitle" xml:space="preserve"><value>Підтвердьте авторизацію</value></data>
+  <data name="UserAuthorizationRequestDescription" xml:space="preserve"><value>Ви отримали адресний запит на авторизацію. Підтвердьте його, щоб проєкт міг продовжити вхід від Вашого імені</value></data>
   <data name="TotpCode" xml:space="preserve"><value>Код із застосунку-автентифікатора</value></data>
   <data name="TotpCodeInvalid" xml:space="preserve"><value>Вкажіть чинний шестизначний код із застосунку</value></data>
   <data name="TurnstileVerificationFailed" xml:space="preserve"><value>Не вдалося підтвердити перевірку. Спробуйте ще раз</value></data>

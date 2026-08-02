@@ -13,6 +13,7 @@ using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.AddProvider;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.Registration;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.UserApproval;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.Project.AuthCompletion.Enums;
 using ZyunSoft.Identity.Service.Features.Session;
@@ -49,6 +50,7 @@ public sealed class IndexModel(
 	StartRegistrationWorkflow startRegistrationWorkflow,
 	ReturnToAuthenticationWorkflow returnToAuthenticationWorkflow,
 	ContinueAuthenticatedAuthFlowWorkflow continueAuthenticatedAuthFlowWorkflow,
+	ApproveUserAuthorizationRequestWorkflow approveUserAuthorizationRequestWorkflow,
 	GetAuthFlowConfirmationStatusWorkflow getAuthFlowConfirmationStatusWorkflow,
 	ConfirmIdentityAuthenticationWorkflow confirmIdentityAuthenticationWorkflow,
 	EnqueueProjectAuthenticationDeliveryWorkflow enqueueProjectAuthenticationDeliveryWorkflow,
@@ -91,6 +93,9 @@ public sealed class IndexModel(
 	/// Чи потрібно ввести TOTP-код для підтвердження авторизації.
 	/// </summary>
 	public bool RequiresTotpCode { get; private set; }
+
+	/// <summary>Чи може поточний користувач підтвердити адресний запит.</summary>
+	public bool CanApproveUserAuthorizationRequest { get; private set; }
 
 	/// <summary>Значення QR-коду для підтвердження через Telegram Mini App.</summary>
 	public string? TelegramQrCodeValue { get; private set; }
@@ -339,6 +344,58 @@ public sealed class IndexModel(
 			return result.RequiresProjectConfirmation
 				? await CompleteProjectAuthenticationAsync(flow, cancellationToken)
 				: RedirectToPage("/Index");
+		}
+		catch (AuthFlowNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowExpiredException)
+		{
+			return DisplayExpired(authFlowId);
+		}
+		catch (AuthFlowInvalidTransitionException)
+		{
+			return BadRequest();
+		}
+		catch (TotpCodeInvalidException)
+		{
+			ModelState.AddModelError(nameof(TotpCode), localizer["TotpCodeInvalid"].Value);
+			return await DisplayAsync(authFlowId, cancellationToken);
+		}
+	}
+
+	/// <summary>Підтверджує адресний запит авторизації для поточного користувача.</summary>
+	public async Task<IActionResult> OnPostApproveUserAuthorizationRequestAsync(Guid flowId, CancellationToken cancellationToken)
+	{
+		AuthFlowId authFlowId = new(flowId);
+		try
+		{
+			AuthFlow flow = await GetActiveFlowAsync(authFlowId, cancellationToken);
+			if (!await HasExistingIdentitySessionAsync()
+				|| flow.Step is not UserApprovalStep approvalStep
+				|| approvalStep.UserId != User.GetRequiredUserId())
+			{
+				return BadRequest();
+			}
+
+			UserAuthorizationRequestApprovalResult result = await approveUserAuthorizationRequestWorkflow.ExecuteAsync(
+				authFlowId,
+				User.GetRequiredUserId(),
+				User.GetRequiredSessionId(),
+				TotpCode,
+				cancellationToken);
+			if (result.RequiresProviderConnection)
+			{
+				return RedirectToPage(new { flowId });
+			}
+
+			Project identityProject = await GetIdentityProjectAsync(cancellationToken);
+			_ = await confirmIdentityAuthenticationWorkflow.ExecuteAsync(
+				result.Flow,
+				identityProject.Id,
+				hasExistingIdentitySession: true,
+				cancellationToken: cancellationToken);
+			return await CompleteProjectAuthenticationAsync(result.Flow, cancellationToken);
 		}
 		catch (AuthFlowNotFoundException)
 		{
@@ -615,6 +672,13 @@ public sealed class IndexModel(
 			RequiresTotpCode = await RequiresTotpForConfirmationAsync(flow, cancellationToken)
 				&& ConfirmationStatus is not null
 				&& await userTotpAuthentication.IsEnabledAsync(GetConfirmationUserId(flow), cancellationToken);
+			CanApproveUserAuthorizationRequest = flow.Step is UserApprovalStep approvalStep
+				&& User.Identity?.IsAuthenticated == true
+				&& approvalStep.UserId == User.GetRequiredUserId();
+			if (CanApproveUserAuthorizationRequest)
+			{
+				RequiresTotpCode = await userTotpAuthentication.IsEnabledAsync(User.GetRequiredUserId(), cancellationToken);
+			}
 			return Page();
 		}
 		catch (AuthFlowNotFoundException)
