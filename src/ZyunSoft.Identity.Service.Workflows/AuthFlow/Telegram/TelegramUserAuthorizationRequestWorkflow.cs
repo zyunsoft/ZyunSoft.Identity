@@ -48,6 +48,7 @@ public sealed class TelegramUserAuthorizationRequestWorkflow(
 		return new TelegramUserAuthorizationRequestPreview(
 			project.Data.GetName(Language.Ukrainian).Value,
 			description.IsEmpty ? null : description.Value,
+			user.Data.Nickname.Value,
 			await userTotpAuthentication.IsEnabledAsync(user.Id, cancellationToken),
 			requiresBrowserCompletion,
 			flow.Secret.Value);
@@ -143,6 +144,7 @@ public sealed class TelegramUserAuthorizationRequestWorkflow(
 public sealed record TelegramUserAuthorizationRequestPreview(
 	string ProjectName,
 	string? ProjectDescription,
+	string Nickname,
 	bool RequiresTotp,
 	bool RequiresBrowserCompletion,
 	string FlowSecret);

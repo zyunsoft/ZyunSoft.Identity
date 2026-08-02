@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.AuthFlow.Exceptions;
+using ZyunSoft.Identity.Service.Features.AuthFlow.Steps.UserApproval;
 using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
@@ -20,7 +21,9 @@ namespace ZyunSoft.Identity.Service.Http.Controllers.Api.Telegram;
 [Route("api/telegram/webapp/auth-flows")]
 public sealed class WebAppAuthFlowController(
 	TelegramWebAppAuthenticator telegramWebAppAuthenticator,
+	AuthFlowRepository authFlowRepository,
 	TelegramQrAuthenticationWorkflow telegramQrAuthenticationWorkflow,
+	TelegramUserAuthorizationRequestWorkflow telegramUserAuthorizationRequestWorkflow,
 	AuthFlowWebSocketNotifier authFlowWebSocketNotifier,
 	IOptions<AuthenticationEnvironmentOptions> authenticationOptions) : ControllerBase
 {
@@ -42,12 +45,28 @@ public sealed class WebAppAuthFlowController(
 				return BadRequest();
 			}
 
-			TelegramQrAuthenticationPreview preview = await telegramQrAuthenticationWorkflow.PreviewAsync(
-				new AuthFlowId(credentials.FlowId),
+			AuthFlow flow = await GetFlowByQrCodeAsync(credentials, cancellationToken);
+			if (flow.Step is UserApprovalStep)
+			{
+				TelegramUserAuthorizationRequestPreview preview = await telegramUserAuthorizationRequestWorkflow.PreviewAsync(
+					flow.Id,
+					telegramUserId,
+					cancellationToken);
+				return Ok(new TelegramAuthFlowPreviewDto(
+					preview.ProjectName,
+					preview.ProjectDescription,
+					preview.Nickname,
+					preview.RequiresTotp,
+					[],
+					null));
+			}
+
+			TelegramQrAuthenticationPreview authenticationPreview = await telegramQrAuthenticationWorkflow.PreviewAsync(
+				flow.Id,
 				new AuthFlowSecret(credentials.Secret),
 				telegramUserId,
 				cancellationToken);
-			return Ok(ToDto(preview, credentials));
+			return Ok(ToDto(authenticationPreview, credentials));
 		}
 		catch (TelegramWebAppUnauthorizedException)
 		{
@@ -89,8 +108,24 @@ public sealed class WebAppAuthFlowController(
 				return BadRequest();
 			}
 
+			AuthFlow flow = await GetFlowByQrCodeAsync(credentials, cancellationToken);
+			if (flow.Step is UserApprovalStep)
+			{
+				TelegramUserAuthorizationRequestResult authorizationRequestResult = await telegramUserAuthorizationRequestWorkflow.ConfirmAsync(
+					flow.Id,
+					telegramUserId,
+					request.TotpCode,
+					cancellationToken);
+				await authFlowWebSocketNotifier.NotifyUpdatedAsync(credentials.FlowId, CancellationToken.None);
+				return Ok(new TelegramAuthFlowConfirmationDto(
+					authorizationRequestResult.IsConfirmed,
+					false,
+					[.. authorizationRequestResult.MissingProviders.Select(ToProviderName)],
+					authorizationRequestResult.IsConfirmed ? null : CreateFlowUrl(credentials)));
+			}
+
 			TelegramQrAuthenticationResult result = await telegramQrAuthenticationWorkflow.ConfirmAsync(
-				new AuthFlowId(credentials.FlowId),
+				flow.Id,
 				new AuthFlowSecret(credentials.Secret),
 				telegramUserId,
 				request.TotpCode,
@@ -138,6 +173,17 @@ public sealed class WebAppAuthFlowController(
 			preview.RequiresTotp,
 			[.. preview.MissingProviders.Select(ToProviderName)],
 			preview.MissingProviders.Count == 0 ? null : CreateFlowUrl(credentials));
+	}
+
+	private async Task<AuthFlow> GetFlowByQrCodeAsync(AuthFlowStartDto credentials, CancellationToken cancellationToken)
+	{
+		AuthFlow flow = await authFlowRepository.GetByIdAsync(new AuthFlowId(credentials.FlowId), cancellationToken);
+		if (!flow.Secret.Matches(credentials.Secret))
+		{
+			throw new AuthFlowNotFoundException();
+		}
+
+		return flow;
 	}
 
 	private string? CreateFlowUrl(AuthFlowStartDto credentials)

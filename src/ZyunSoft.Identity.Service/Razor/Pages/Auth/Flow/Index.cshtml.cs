@@ -396,6 +396,11 @@ public sealed class IndexModel(
 				identityProject.Id,
 				hasExistingIdentitySession: true,
 				cancellationToken: cancellationToken);
+			if (await GetProjectCompletionUriAsync(result.Flow, cancellationToken: cancellationToken) is not null)
+			{
+				return await CompleteProjectAuthenticationAsync(result.Flow, cancellationToken);
+			}
+
 			authFlowBrowserContext.Clear();
 			TempData["SuccessMessage"] = localizer["UserAuthorizationRequestApproved"].Value;
 			return RedirectToPage("/AuthorizationRequests/Index");
