@@ -51,6 +51,7 @@ public sealed class IndexModel(
 	ReturnToAuthenticationWorkflow returnToAuthenticationWorkflow,
 	ContinueAuthenticatedAuthFlowWorkflow continueAuthenticatedAuthFlowWorkflow,
 	ApproveUserAuthorizationRequestWorkflow approveUserAuthorizationRequestWorkflow,
+	RejectUserAuthorizationRequestWorkflow rejectUserAuthorizationRequestWorkflow,
 	GetAuthFlowConfirmationStatusWorkflow getAuthFlowConfirmationStatusWorkflow,
 	ConfirmIdentityAuthenticationWorkflow confirmIdentityAuthenticationWorkflow,
 	EnqueueProjectAuthenticationDeliveryWorkflow enqueueProjectAuthenticationDeliveryWorkflow,
@@ -395,7 +396,9 @@ public sealed class IndexModel(
 				identityProject.Id,
 				hasExistingIdentitySession: true,
 				cancellationToken: cancellationToken);
-			return await CompleteProjectAuthenticationAsync(result.Flow, cancellationToken);
+			authFlowBrowserContext.Clear();
+			TempData["SuccessMessage"] = localizer["UserAuthorizationRequestApproved"].Value;
+			return RedirectToPage("/AuthorizationRequests/Index");
 		}
 		catch (AuthFlowNotFoundException)
 		{
@@ -413,6 +416,41 @@ public sealed class IndexModel(
 		{
 			ModelState.AddModelError(nameof(TotpCode), localizer["TotpCodeInvalid"].Value);
 			return await DisplayAsync(authFlowId, cancellationToken);
+		}
+	}
+
+	/// <summary>Відхиляє адресний запит авторизації для поточного користувача.</summary>
+	public async Task<IActionResult> OnPostRejectUserAuthorizationRequestAsync(Guid flowId, CancellationToken cancellationToken)
+	{
+		AuthFlowId authFlowId = new(flowId);
+		try
+		{
+			AuthFlow flow = await GetActiveFlowAsync(authFlowId, cancellationToken);
+			if (!await HasExistingIdentitySessionAsync()
+				|| flow.Step is not UserApprovalStep approvalStep
+				|| approvalStep.UserId != User.GetRequiredUserId())
+			{
+				return BadRequest();
+			}
+
+			await rejectUserAuthorizationRequestWorkflow.ExecuteAsync(
+				authFlowId,
+				User.GetRequiredUserId(),
+				cancellationToken);
+			authFlowBrowserContext.Clear();
+			return RedirectToPage("/Auth/Index");
+		}
+		catch (AuthFlowNotFoundException)
+		{
+			return NotFound();
+		}
+		catch (AuthFlowExpiredException)
+		{
+			return DisplayExpired(authFlowId);
+		}
+		catch (AuthFlowInvalidTransitionException)
+		{
+			return BadRequest();
 		}
 	}
 

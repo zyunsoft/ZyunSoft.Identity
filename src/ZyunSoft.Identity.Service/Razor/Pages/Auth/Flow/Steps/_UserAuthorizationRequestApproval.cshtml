@@ -8,6 +8,8 @@
 	<p class="ui-context-text">@Localizer["UserAuthorizationRequestDescription"]</p>
 </div>
 
+<form id="reject-user-authorization-request" method="post" asp-page-handler="RejectUserAuthorizationRequest" asp-route-flowId="@Model.FlowId"></form>
+
 <form class="ui-form ui-form--roomy" method="post" asp-page-handler="ApproveUserAuthorizationRequest" asp-route-flowId="@Model.FlowId">
 	@if (Model.RequiresTotpCode)
 	{
@@ -19,5 +21,6 @@
 	}
 	<div class="ui-actions">
 		<button class="ui-button ui-button--primary" type="submit">@Localizer["Confirm"]</button>
+		<button class="ui-button" type="submit" form="reject-user-authorization-request">@Localizer["Cancel"]</button>
 	</div>
 </form>
