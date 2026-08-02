@@ -23,6 +23,7 @@
 			data-telegram-auth-flow
 			data-preview-url="/api/telegram/webapp/auth-flows/preview"
 			data-confirm-url="/api/telegram/webapp/auth-flows/confirm"
+			data-reject-url="/api/telegram/webapp/auth-flows/reject"
 			data-scan-title="@Localizer["ScanPrompt"]"
 			data-unavailable-message="@Localizer["TelegramUnavailable"]"
 			data-invalid-message="@Localizer["InvalidQr"]"
@@ -33,6 +34,7 @@
 			data-confirm-label="@Localizer["Confirm"]"
 			data-scan-again-label="@Localizer["ScanAgain"]"
 			data-success-message="@Localizer["Confirmed"]"
+			data-rejected-message="@Localizer["Rejected"]"
 			data-browser-completion-message="@Localizer["BrowserCompletion"]">
 			<div class="ui-hero">
 				<h1 class="ui-hero-title">@Localizer["Heading"]</h1>
@@ -72,6 +74,7 @@
 					<span data-telegram-auth-scan-label>@Localizer["Scan"]</span>
 				</button>
 				<button class="ui-button ui-button--primary" data-telegram-auth-confirm type="button" hidden>@Localizer["Confirm"]</button>
+				<button class="ui-button ui-button--danger" data-telegram-auth-reject type="button" hidden>@Localizer["Reject"]</button>
 				<button class="ui-button" data-telegram-auth-continue type="button" hidden>@Localizer["Continue"]</button>
 			</div>
 		</section>

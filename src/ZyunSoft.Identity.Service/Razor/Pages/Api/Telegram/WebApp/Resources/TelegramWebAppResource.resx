@@ -10,6 +10,8 @@
   <data name="Account" xml:space="preserve"><value>Обліковий запис</value></data>
   <data name="TotpCode" xml:space="preserve"><value>Код із застосунку-автентифікатора</value></data>
   <data name="Confirm" xml:space="preserve"><value>Підтвердити</value></data>
+  <data name="Reject" xml:space="preserve"><value>Відхилити</value></data>
+  <data name="Rejected" xml:space="preserve"><value>Запит відхилено</value></data>
   <data name="Continue" xml:space="preserve"><value>Продовжити в Identity</value></data>
   <data name="AdditionalProvidersTitle" xml:space="preserve"><value>Потрібні додаткові способи входу</value></data>
   <data name="AdditionalProvidersDescription" xml:space="preserve"><value>Щоб увійти до цього проєкту, підключіть зазначені способи входу</value></data>

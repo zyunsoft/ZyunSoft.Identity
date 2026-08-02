@@ -18,6 +18,7 @@ interface TelegramAuthFlowPreview {
 	requiresTotp: boolean;
 	missingProviders: string[];
 	continueUrl: string | null;
+	isUserAuthorizationRequest: boolean;
 }
 
 interface TelegramAuthFlowConfirmation {
@@ -31,6 +32,7 @@ interface TelegramAuthFlowElement extends HTMLElement {
 	dataset: DOMStringMap & {
 		previewUrl: string;
 		confirmUrl: string;
+		rejectUrl: string;
 		scanTitle: string;
 		unavailableMessage: string;
 		invalidMessage: string;
@@ -41,6 +43,7 @@ interface TelegramAuthFlowElement extends HTMLElement {
 		confirmLabel: string;
 		scanAgainLabel: string;
 		successMessage: string;
+		rejectedMessage: string;
 		browserCompletionMessage: string;
 	};
 }
@@ -61,6 +64,7 @@ export function initializeTelegramWebApp(): void {
 	const scanButton = requiredElement<HTMLButtonElement>(root, "[data-telegram-auth-scan]");
 	const scanLabel = requiredElement<HTMLElement>(root, "[data-telegram-auth-scan-label]");
 	const confirmButton = requiredElement<HTMLButtonElement>(root, "[data-telegram-auth-confirm]");
+	const rejectButton = requiredElement<HTMLButtonElement>(root, "[data-telegram-auth-reject]");
 	const continueButton = requiredElement<HTMLButtonElement>(root, "[data-telegram-auth-continue]");
 	const details = requiredElement<HTMLElement>(root, "[data-telegram-auth-details]");
 	const error = requiredElement<HTMLElement>(root, "[data-telegram-auth-error]");
@@ -111,6 +115,11 @@ export function initializeTelegramWebApp(): void {
 			void confirm();
 		}
 	});
+	rejectButton.addEventListener("click", () => {
+		if (qrCode !== undefined) {
+			void reject();
+		}
+	});
 
 	continueButton.addEventListener("click", () => {
 		if (preview?.continueUrl !== null && preview?.continueUrl !== undefined) {
@@ -144,9 +153,34 @@ export function initializeTelegramWebApp(): void {
 			scanDescription.hidden = true;
 			scanButton.hidden = true;
 			confirmButton.hidden = false;
+			rejectButton.hidden = !result.isUserAuthorizationRequest;
 			confirmButton.textContent =
 				result.missingProviders.length > 0 ? continueButton.textContent : page.dataset.confirmLabel;
 			continueButton.hidden = true;
+		} catch {
+			showError(page.dataset.errorMessage);
+		}
+	}
+
+	async function reject(): Promise<void> {
+		if (qrCode === undefined) {
+			return;
+		}
+
+		clearFeedback();
+		try {
+			const response = await post(page.dataset.rejectUrl, { initData: app.initData, qrCode });
+			if (!response.ok) {
+				await showHttpError(response);
+				return;
+			}
+
+			success.textContent = page.dataset.rejectedMessage;
+			success.hidden = false;
+			confirmButton.hidden = true;
+			rejectButton.hidden = true;
+			scanLabel.textContent = page.dataset.scanAgainLabel;
+			scanButton.hidden = false;
 		} catch {
 			showError(page.dataset.errorMessage);
 		}
@@ -237,6 +271,7 @@ export function initializeTelegramWebApp(): void {
 		totp.hidden = true;
 		totpInput.value = "";
 		confirmButton.hidden = true;
+		rejectButton.hidden = true;
 		continueButton.hidden = true;
 		scanDescription.hidden = false;
 	}
