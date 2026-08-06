@@ -66,6 +66,10 @@ public sealed class IndexModel(
 	[TempData]
 	public string? SuccessMessage { get; set; }
 
+	/// <summary>Одноразове повідомлення про помилку.</summary>
+	[TempData]
+	public string? ErrorMessage { get; set; }
+
 	/// <summary>Ідентифікатор модалки, яку слід відкрити повторно після помилки.</summary>
 	public Guid? PendingApprovalId { get; private set; }
 
@@ -78,6 +82,7 @@ public sealed class IndexModel(
 	/// <summary>Підтверджує адресний запит.</summary>
 	public async Task<IActionResult> OnPostApproveAsync(Guid flowId, string? totpCode, CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		try
 		{
 			UserAuthorizationRequestApprovalResult result = await approveUserAuthorizationRequestWorkflow.ExecuteAsync(
@@ -106,8 +111,7 @@ public sealed class IndexModel(
 		}
 		catch (DomainException exception)
 		{
-			PendingApprovalId = flowId;
-			ModelState.AddModelError(string.Empty, MapError(exception));
+			ErrorMessage = MapError(exception);
 			await LoadAsync(cancellationToken);
 			return Page();
 		}
@@ -116,6 +120,7 @@ public sealed class IndexModel(
 	/// <summary>Відхиляє адресний запит.</summary>
 	public async Task<IActionResult> OnPostRejectAsync(Guid flowId, CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		try
 		{
 			await rejectUserAuthorizationRequestWorkflow.ExecuteAsync(
@@ -127,7 +132,7 @@ public sealed class IndexModel(
 		}
 		catch (DomainException exception)
 		{
-			ModelState.AddModelError(string.Empty, MapError(exception));
+			ErrorMessage = MapError(exception);
 			await LoadAsync(cancellationToken);
 			return Page();
 		}
@@ -177,5 +182,13 @@ public sealed class IndexModel(
 			TotpCodeInvalidException => localizer["TotpCodeInvalid"].Value,
 			_ => throw exception
 		};
+	}
+
+	private void ResetFlashMessages()
+	{
+		SuccessMessage = null;
+		ErrorMessage = null;
+		_ = TempData.Remove(nameof(SuccessMessage));
+		_ = TempData.Remove(nameof(ErrorMessage));
 	}
 }

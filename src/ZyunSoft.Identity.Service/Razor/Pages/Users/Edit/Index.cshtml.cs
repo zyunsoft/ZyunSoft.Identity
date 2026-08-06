@@ -6,7 +6,6 @@ using Microsoft.Extensions.Localization;
 using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount;
-using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
 using ZyunSoft.Identity.Service.Razor.Constants;
 using ZyunSoft.Identity.Service.Razor.Mapping;
 using ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
@@ -35,11 +34,9 @@ public sealed class IndexModel(
 	[TempData]
 	public string? SuccessMessage { get; set; }
 
-	/// <summary>Перше повідомлення помилки поточної форми.</summary>
-	public string? ErrorMessage => ModelState.Values
-		.SelectMany(entry => entry.Errors)
-		.Select(error => error.ErrorMessage)
-		.FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
+	/// <summary>Одноразове повідомлення про помилку.</summary>
+	[TempData]
+	public string? ErrorMessage { get; set; }
 
 	/// <summary>Новий нікнейм.</summary>
 	[BindProperty] public string? Nickname { get; set; }
@@ -68,17 +65,17 @@ public sealed class IndexModel(
 	/// <summary>Змінює нікнейм.</summary>
 	public async Task<IActionResult> OnPostChangeNicknameAsync(long id, CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		try
 		{
 			await userManagementWorkflow.ChangeNicknameAsync(User.GetRequiredUserId(), new UserId(id), new Nickname(Nickname ?? string.Empty), TotpCode, cancellationToken);
-			TempData[nameof(SuccessMessage)] = localizer["NicknameUpdated"].Value;
+			SuccessMessage = localizer["NicknameUpdated"].Value;
 			return RedirectToPage(new { id });
 		}
 		catch (DomainException exception)
 		{
-			ModelState.AddModelError(
-				exception is TotpCodeInvalidException ? nameof(TotpCode) : nameof(Nickname),
-				UserEditErrorMessageMapper.Map(exception, localizer));
+			ErrorMessage = UserEditErrorMessageMapper.Map(exception, localizer);
+			ClearModalInputValues();
 			_ = await LoadAsync(id, cancellationToken);
 			return Page();
 		}
@@ -87,6 +84,7 @@ public sealed class IndexModel(
 	/// <summary>Додає або змінює спосіб входу; порожній ідентифікатор відв'язує його.</summary>
 	public async Task<IActionResult> OnPostSetProviderAsync(long id, Provider provider, CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		var normalizedProviderId = ProviderId?.Trim() ?? string.Empty;
 
 		if (string.IsNullOrEmpty(normalizedProviderId))
@@ -97,9 +95,8 @@ public sealed class IndexModel(
 				UserExternalAccount? account = managedUser.Data.FindExternalAccount(provider);
 				if (account is null)
 				{
-					ModelState.AddModelError(
-						nameof(ProviderId),
-						UserEditErrorMessageMapper.Map(new UserProviderNotLinkedException(), localizer));
+					ErrorMessage = UserEditErrorMessageMapper.Map(new UserProviderNotLinkedException(), localizer);
+					ClearModalInputValues();
 					PendingProvider = provider;
 					_ = await LoadAsync(id, cancellationToken);
 					return Page();
@@ -112,15 +109,14 @@ public sealed class IndexModel(
 					account.ProviderIdentity.ProviderId,
 					TotpCode,
 					cancellationToken);
-				TempData[nameof(SuccessMessage)] = localizer["ProviderRemoved"].Value;
+				SuccessMessage = localizer["ProviderRemoved"].Value;
 				return RedirectToPage(new { id });
 			}
 			catch (DomainException exception)
 			{
 				PendingProvider = provider;
-				ModelState.AddModelError(
-					exception is TotpCodeInvalidException ? nameof(TotpCode) : nameof(ProviderId),
-					UserEditErrorMessageMapper.Map(exception, localizer));
+				ErrorMessage = UserEditErrorMessageMapper.Map(exception, localizer);
+				ClearModalInputValues();
 				_ = await LoadAsync(id, cancellationToken);
 				return Page();
 			}
@@ -135,15 +131,14 @@ public sealed class IndexModel(
 				normalizedProviderId,
 				TotpCode,
 				cancellationToken);
-			TempData[nameof(SuccessMessage)] = localizer["ProviderUpdated"].Value;
+			SuccessMessage = localizer["ProviderUpdated"].Value;
 			return RedirectToPage(new { id });
 		}
 		catch (DomainException exception)
 		{
 			PendingProvider = provider;
-			ModelState.AddModelError(
-				exception is TotpCodeInvalidException ? nameof(TotpCode) : nameof(ProviderId),
-				UserEditErrorMessageMapper.Map(exception, localizer));
+			ErrorMessage = UserEditErrorMessageMapper.Map(exception, localizer);
+			ClearModalInputValues();
 			_ = await LoadAsync(id, cancellationToken);
 			return Page();
 		}
@@ -152,17 +147,17 @@ public sealed class IndexModel(
 	/// <summary>Видаляє користувача.</summary>
 	public async Task<IActionResult> OnPostDeleteAsync(long id, CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		try
 		{
 			await userManagementWorkflow.DeleteAsync(User.GetRequiredUserId(), new UserId(id), ConfirmationNickname, TotpCode, cancellationToken);
-			TempData[nameof(SuccessMessage)] = localizer["UserDeleted"].Value;
+			SuccessMessage = localizer["UserDeleted"].Value;
 			return RedirectToPage("/Users/Index");
 		}
 		catch (DomainException exception)
 		{
-			ModelState.AddModelError(
-				exception is TotpCodeInvalidException ? nameof(TotpCode) : nameof(ConfirmationNickname),
-				UserEditErrorMessageMapper.Map(exception, localizer));
+			ErrorMessage = UserEditErrorMessageMapper.Map(exception, localizer);
+			ClearModalInputValues();
 			_ = await LoadAsync(id, cancellationToken);
 			return Page();
 		}
@@ -183,5 +178,21 @@ public sealed class IndexModel(
 		{
 			return false;
 		}
+	}
+
+	private void ResetFlashMessages()
+	{
+		SuccessMessage = null;
+		ErrorMessage = null;
+		_ = TempData.Remove(nameof(SuccessMessage));
+		_ = TempData.Remove(nameof(ErrorMessage));
+	}
+
+	private void ClearModalInputValues()
+	{
+		TotpCode = null;
+		ConfirmationNickname = null;
+		_ = ModelState.Remove(nameof(TotpCode));
+		_ = ModelState.Remove(nameof(ConfirmationNickname));
 	}
 }

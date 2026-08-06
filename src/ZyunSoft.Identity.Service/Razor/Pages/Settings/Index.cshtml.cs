@@ -175,6 +175,7 @@ public sealed class IndexModel(
 	/// <returns>Результат запиту.</returns>
 	public async Task<IActionResult> OnPostStartTotpAsync(CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		try
 		{
 			TotpSetup setup = await userTotpAuthentication.BeginSetupAsync(User.GetRequiredUserId(), cancellationToken);
@@ -184,7 +185,9 @@ public sealed class IndexModel(
 		}
 		catch (DomainException exception)
 		{
-			ModelState.AddModelError(string.Empty, TotpErrorMessageMapper.Map(exception, localizer));
+			ErrorMessage = TotpErrorMessageMapper.Map(exception, localizer);
+			ModelState.AddModelError(string.Empty, ErrorMessage);
+			ClearModalInputValues();
 			await LoadAsync(cancellationToken);
 			return Page();
 		}
@@ -197,6 +200,7 @@ public sealed class IndexModel(
 	/// <returns>Результат запиту.</returns>
 	public async Task<IActionResult> OnPostEnableTotpAsync(CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		try
 		{
 			await userTotpAuthentication.EnableAsync(
@@ -209,7 +213,9 @@ public sealed class IndexModel(
 		}
 		catch (DomainException exception)
 		{
-			ModelState.AddModelError(string.Empty, TotpErrorMessageMapper.Map(exception, localizer));
+			ErrorMessage = TotpErrorMessageMapper.Map(exception, localizer);
+			ModelState.AddModelError(string.Empty, ErrorMessage);
+			ClearModalInputValues();
 			await LoadAsync(cancellationToken);
 			await RestorePendingTotpUriAsync(cancellationToken);
 			return Page();
@@ -223,6 +229,7 @@ public sealed class IndexModel(
 	/// <returns>Результат запиту.</returns>
 	public async Task<IActionResult> OnPostDisableTotpAsync(CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		try
 		{
 			await userTotpAuthentication.DisableAsync(
@@ -234,7 +241,9 @@ public sealed class IndexModel(
 		}
 		catch (DomainException exception)
 		{
-			ModelState.AddModelError(string.Empty, TotpErrorMessageMapper.Map(exception, localizer));
+			ErrorMessage = TotpErrorMessageMapper.Map(exception, localizer);
+			ModelState.AddModelError(string.Empty, ErrorMessage);
+			ClearModalInputValues();
 			await LoadAsync(cancellationToken);
 			return Page();
 		}
@@ -248,6 +257,7 @@ public sealed class IndexModel(
 	/// <returns>Перенаправлення безпосередньо до OAuth-провайдера.</returns>
 	public async Task<IActionResult> OnPostStartProviderAsync(Provider provider, CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		ProviderPendingAddition = provider;
 		await LoadAsync(cancellationToken);
 		ProviderSettingsStatus? providerStatus = Providers.SingleOrDefault(status => status.Provider == provider);
@@ -284,7 +294,9 @@ public sealed class IndexModel(
 		}
 		catch (TotpCodeInvalidException exception)
 		{
-			ModelState.AddModelError(nameof(AddProviderTotpCode), TotpErrorMessageMapper.Map(exception, localizer));
+			ErrorMessage = TotpErrorMessageMapper.Map(exception, localizer);
+			ModelState.AddModelError(nameof(AddProviderTotpCode), ErrorMessage);
+			ClearModalInputValues();
 			return Page();
 		}
 	}
@@ -301,6 +313,7 @@ public sealed class IndexModel(
 		string providerId,
 		CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		ProviderPendingRemoval = provider;
 		ProviderIdPendingRemoval = providerId;
 		try
@@ -321,19 +334,23 @@ public sealed class IndexModel(
 		}
 		catch (UserLastProviderRemovalException exception)
 		{
-			ModelState.AddModelError(string.Empty, UserProviderErrorMessageMapper.Map(exception, localizer));
+			ErrorMessage = UserProviderErrorMessageMapper.Map(exception, localizer);
+			ModelState.AddModelError(string.Empty, ErrorMessage);
 		}
 		catch (UserProviderNotLinkedException exception)
 		{
-			ModelState.AddModelError(string.Empty, UserProviderErrorMessageMapper.Map(exception, localizer));
+			ErrorMessage = UserProviderErrorMessageMapper.Map(exception, localizer);
+			ModelState.AddModelError(string.Empty, ErrorMessage);
 		}
 		catch (TotpCodeInvalidException exception)
 		{
+			ErrorMessage = TotpErrorMessageMapper.Map(exception, localizer);
 			ModelState.AddModelError(
 				nameof(RemoveProviderTotpCode),
-				TotpErrorMessageMapper.Map(exception, localizer));
+				ErrorMessage);
 		}
 
+		ClearModalInputValues();
 		await LoadAsync(cancellationToken);
 		return Page();
 	}
@@ -341,6 +358,7 @@ public sealed class IndexModel(
 	/// <summary>Зберігає налаштування користувацьких сповіщень.</summary>
 	public async Task<IActionResult> OnPostSaveNotificationsAsync(CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		UserId userId = User.GetRequiredUserId();
 		var notificationEventSelected = TelegramSessionCreatedNotifications
 			|| TelegramProviderChangedNotifications
@@ -350,7 +368,9 @@ public sealed class IndexModel(
 			var sessionCreatedNotifications = TelegramSessionCreatedNotifications;
 			var providerChangedNotifications = TelegramProviderChangedNotifications;
 			var authorizationRequestNotifications = TelegramAuthorizationRequestNotifications;
-			ModelState.AddModelError(string.Empty, localizer["NotificationChannelRequired"].Value);
+			ErrorMessage = localizer["NotificationChannelRequired"].Value;
+			ModelState.AddModelError(string.Empty, ErrorMessage);
+			ClearModalInputValues();
 			await LoadAsync(cancellationToken);
 			TelegramNotificationsEnabled = false;
 			TelegramSessionCreatedNotifications = sessionCreatedNotifications;
@@ -398,14 +418,18 @@ public sealed class IndexModel(
 		}
 		catch (UserNotificationChannelUnavailableException)
 		{
-			ModelState.AddModelError(string.Empty, localizer["TelegramNotificationsUnavailable"].Value);
+			ErrorMessage = localizer["TelegramNotificationsUnavailable"].Value;
+			ModelState.AddModelError(string.Empty, ErrorMessage);
+			ClearModalInputValues();
 		}
 		catch (TotpCodeInvalidException exception)
 		{
+			ErrorMessage = TotpErrorMessageMapper.Map(exception, localizer);
 			ModelState.AddModelError(
 				nameof(NotificationTotpCode),
-				TotpErrorMessageMapper.Map(exception, localizer));
+				ErrorMessage);
 		}
+		ClearModalInputValues();
 		await LoadAsync(cancellationToken);
 		return Page();
 	}
@@ -417,6 +441,7 @@ public sealed class IndexModel(
 	/// <returns>Перенаправлення на сторінку авторизації або сторінка з помилкою.</returns>
 	public async Task<IActionResult> OnPostDeleteAccountAsync(CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		try
 		{
 			await deleteUserAccountWorkflow.ExecuteAsync(
@@ -429,23 +454,27 @@ public sealed class IndexModel(
 		}
 		catch (UserDeletionConfirmationInvalidException exception)
 		{
+			ErrorMessage = UserAccountDeletionErrorMessageMapper.Map(exception, localizer);
 			ModelState.AddModelError(
 				nameof(DeleteAccountNickname),
-				UserAccountDeletionErrorMessageMapper.Map(exception, localizer));
+				ErrorMessage);
 		}
 		catch (UserOwnsProjectsException exception)
 		{
+			ErrorMessage = UserAccountDeletionErrorMessageMapper.Map(exception, localizer);
 			ModelState.AddModelError(
 				nameof(DeleteAccountNickname),
-				UserAccountDeletionErrorMessageMapper.Map(exception, localizer));
+				ErrorMessage);
 		}
 		catch (TotpCodeInvalidException exception)
 		{
+			ErrorMessage = UserAccountDeletionErrorMessageMapper.Map(exception, localizer);
 			ModelState.AddModelError(
 				nameof(DeleteAccountTotpCode),
-				UserAccountDeletionErrorMessageMapper.Map(exception, localizer));
+				ErrorMessage);
 		}
 
+		ClearModalInputValues();
 		await LoadAsync(cancellationToken);
 		return Page();
 	}
@@ -453,6 +482,7 @@ public sealed class IndexModel(
 	/// <summary>Змінює нікнейм поточного користувача.</summary>
 	public async Task<IActionResult> OnPostChangeNicknameAsync(CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		try
 		{
 			await changeOwnNicknameWorkflow.ExecuteAsync(
@@ -467,12 +497,16 @@ public sealed class IndexModel(
 		{
 			if (exception is TotpCodeInvalidException)
 			{
-				ModelState.AddModelError(nameof(NicknameTotpCode), localizer["TotpCodeInvalid"].Value);
+				ErrorMessage = localizer["TotpCodeInvalid"].Value;
+				ModelState.AddModelError(nameof(NicknameTotpCode), ErrorMessage);
 			}
 			else
 			{
-				ModelState.AddModelError(nameof(NewNickname), NicknameErrorMessageMapper.Map(exception, authLocalizer));
+				var message = NicknameErrorMessageMapper.Map(exception, authLocalizer);
+				ErrorMessage = message;
+				ModelState.AddModelError(nameof(NewNickname), ErrorMessage);
 			}
+			ClearModalInputValues();
 			await LoadAsync(cancellationToken);
 			return Page();
 		}
@@ -483,6 +517,7 @@ public sealed class IndexModel(
 		User user = await userRepository.GetByIdAsync(User.GetRequiredUserId(), cancellationToken);
 		HasTotp = user.Data.HasTotp;
 		Nickname = user.Data.Nickname.Value;
+		NewNickname ??= user.Data.Nickname.Value;
 		Providers = [.. GetSupportedProviders()
 			.Select(provider => new ProviderSettingsStatus(
 				provider,
@@ -502,6 +537,33 @@ public sealed class IndexModel(
 		TelegramAuthorizationRequestNotifications = subscriptions.Any(subscription =>
 			subscription.Channel == UserNotificationChannel.Telegram
 			&& subscription.Type == UserNotificationType.AuthorizationRequestReceived);
+	}
+
+	private void ResetFlashMessages()
+	{
+		SuccessMessage = null;
+		ErrorMessage = null;
+		_ = TempData.Remove(nameof(SuccessMessage));
+		_ = TempData.Remove(nameof(ErrorMessage));
+	}
+
+	private void ClearModalInputValues()
+	{
+		NicknameTotpCode = null;
+		NotificationTotpCode = null;
+		RemoveProviderTotpCode = null;
+		AddProviderTotpCode = null;
+		TotpCode = null;
+		DeleteAccountNickname = null;
+		DeleteAccountTotpCode = null;
+
+		_ = ModelState.Remove(nameof(NicknameTotpCode));
+		_ = ModelState.Remove(nameof(NotificationTotpCode));
+		_ = ModelState.Remove(nameof(RemoveProviderTotpCode));
+		_ = ModelState.Remove(nameof(AddProviderTotpCode));
+		_ = ModelState.Remove(nameof(TotpCode));
+		_ = ModelState.Remove(nameof(DeleteAccountNickname));
+		_ = ModelState.Remove(nameof(DeleteAccountTotpCode));
 	}
 
 	private Uri GetCallbackUri(Provider provider)

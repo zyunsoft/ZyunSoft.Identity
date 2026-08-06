@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Text;
 
+using Microsoft.AspNetCore.Connections;
+
 using ZyunSoft.Identity.Service.Platform.Messaging.Redis;
 using ZyunSoft.Identity.Service.SharedKernel.ValueObjects;
 
@@ -55,6 +57,9 @@ public sealed class UserAuthorizationRequestWebSocketNotifier(RedisPubSub redisP
 		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
 		{
 		}
+		catch (ConnectionAbortedException)
+		{
+		}
 		catch (WebSocketException)
 		{
 		}
@@ -89,6 +94,14 @@ public sealed class UserAuthorizationRequestWebSocketNotifier(RedisPubSub redisP
 			try
 			{
 				await socket.SendAsync(CreatedMessage, WebSocketMessageType.Text, true, cancellationToken);
+			}
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+			{
+				Remove(userId, connectionId);
+			}
+			catch (ConnectionAbortedException)
+			{
+				Remove(userId, connectionId);
 			}
 			catch (WebSocketException)
 			{

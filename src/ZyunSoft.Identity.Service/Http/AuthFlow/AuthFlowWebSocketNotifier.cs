@@ -119,6 +119,14 @@ public sealed class AuthFlowWebSocketNotifier(RedisPubSub redisPubSub) : IHosted
 			{
 				await SendUpdatedAsync(socket, cancellationToken);
 			}
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+			{
+				Remove(flowId, connectionId);
+			}
+			catch (ConnectionAbortedException)
+			{
+				Remove(flowId, connectionId);
+			}
 			catch (WebSocketException)
 			{
 				Remove(flowId, connectionId);

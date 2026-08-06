@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -133,20 +132,10 @@ public sealed class IndexModel(
 	public string? SuccessMessage { get; set; }
 
 	/// <summary>
-	/// Перше повідомлення помилки поточної форми.
+	/// Одноразове повідомлення про помилку.
 	/// </summary>
-	public string? ErrorMessage => ModelState.Values
-		.SelectMany(entry => entry.Errors)
-		.Select(error => error.ErrorMessage)
-		.FirstOrDefault(message => !string.IsNullOrWhiteSpace(message));
-
-	/// <summary>Чи потрібно після відповіді сервера повторно відкрити форму оновлення секрету.</summary>
-	public bool IsSecretRotationOpen => ModelState.TryGetValue(nameof(RotateSecretTotpCode), out ModelStateEntry? entry)
-		&& entry.Errors.Count > 0;
-
-	/// <summary>Чи потрібно після відповіді сервера повторно відкрити підтвердження збереження.</summary>
-	public bool IsSaveConfirmationOpen => ModelState.TryGetValue(nameof(SaveTotpCode), out ModelStateEntry? entry)
-		&& entry.Errors.Count > 0;
+	[TempData]
+	public string? ErrorMessage { get; set; }
 
 	/// <summary>
 	/// Відображає налаштування проєкта.
@@ -177,10 +166,13 @@ public sealed class IndexModel(
 	/// <returns>Результат запиту.</returns>
 	public async Task<IActionResult> OnPostSaveAsync(long id, CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		if (string.IsNullOrWhiteSpace(EnglishName) && !string.IsNullOrWhiteSpace(EnglishDescription))
 		{
 			_ = await GetOwnProjectAsync(id, cancellationToken);
-			ModelState.AddModelError(nameof(EnglishName), localizer["EnglishNameRequired"]);
+			ErrorMessage = localizer["EnglishNameRequired"].Value;
+			ModelState.AddModelError(nameof(EnglishName), ErrorMessage);
+			ClearModalInputValues();
 			return Page();
 		}
 
@@ -191,7 +183,9 @@ public sealed class IndexModel(
 				&& AuthCompletionType == ProjectAuthCompletionType.Redirect
 				&& string.IsNullOrWhiteSpace(EventCallbackUrl))
 			{
-				ModelState.AddModelError(nameof(EventCallbackUrl), localizer["EventCallbackUrlRequired"]);
+				ErrorMessage = localizer["EventCallbackUrlRequired"].Value;
+				ModelState.AddModelError(nameof(EventCallbackUrl), ErrorMessage);
+				ClearModalInputValues();
 				Project = currentProject;
 				return Page();
 			}
@@ -238,17 +232,16 @@ public sealed class IndexModel(
 		}
 		catch (TotpCodeInvalidException exception)
 		{
-			ModelState.AddModelError(nameof(SaveTotpCode), ProjectErrorMessageMapper.Map(exception, localizer));
+			ErrorMessage = ProjectErrorMessageMapper.Map(exception, localizer);
+			ClearModalInputValues();
 			Project = await GetOwnProjectAsync(id, cancellationToken);
 			return Page();
 		}
 		catch (DomainException exception)
 		{
-			ModelState.AddModelError(string.Empty, ProjectErrorMessageMapper.Map(exception, localizer));
-			Project = await projectManagementWorkflow.GetOwnAsync(
-				User.GetRequiredUserId(),
-				new ProjectId(id),
-				cancellationToken);
+			ErrorMessage = ProjectErrorMessageMapper.Map(exception, localizer);
+			ClearModalInputValues();
+			_ = await GetOwnProjectAsync(id, cancellationToken);
 			return Page();
 		}
 	}
@@ -261,13 +254,16 @@ public sealed class IndexModel(
 	/// <returns>Результат запиту.</returns>
 	public async Task<IActionResult> OnPostRotateSecretAsync(long id, CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		ProjectSecret secret;
 		try
 		{
 			_ = await GetOwnProjectAsync(id, cancellationToken);
 			if (IsServiceProject)
 			{
-				ModelState.AddModelError(string.Empty, localizer["ServiceProjectSecretRotationNotAllowed"]);
+				ErrorMessage = localizer["ServiceProjectSecretRotationNotAllowed"].Value;
+				ModelState.AddModelError(string.Empty, ErrorMessage);
+				ClearModalInputValues();
 				return Page();
 			}
 
@@ -283,7 +279,8 @@ public sealed class IndexModel(
 		}
 		catch (TotpCodeInvalidException exception)
 		{
-			ModelState.AddModelError(nameof(RotateSecretTotpCode), ProjectErrorMessageMapper.Map(exception, localizer));
+			ErrorMessage = ProjectErrorMessageMapper.Map(exception, localizer);
+			ClearModalInputValues();
 			Project = await GetOwnProjectAsync(id, cancellationToken);
 			return Page();
 		}
@@ -300,12 +297,15 @@ public sealed class IndexModel(
 	/// <returns>Перенаправлення до списку.</returns>
 	public async Task<IActionResult> OnPostDeleteAsync(long id, CancellationToken cancellationToken)
 	{
+		ResetFlashMessages();
 		try
 		{
 			_ = await GetOwnProjectAsync(id, cancellationToken);
 			if (IsServiceProject)
 			{
-				ModelState.AddModelError(string.Empty, localizer["ServiceProjectDeletionNotAllowed"]);
+				ErrorMessage = localizer["ServiceProjectDeletionNotAllowed"].Value;
+				ModelState.AddModelError(string.Empty, ErrorMessage);
+				ClearModalInputValues();
 				return Page();
 			}
 
@@ -314,7 +314,7 @@ public sealed class IndexModel(
 				new ProjectId(id),
 				DeleteTotpCode,
 				cancellationToken);
-			TempData[nameof(SuccessMessage)] = localizer["ProjectDeleted"].Value;
+			SuccessMessage = localizer["ProjectDeleted"].Value;
 		}
 		catch (ProjectNotFoundException)
 		{
@@ -322,7 +322,8 @@ public sealed class IndexModel(
 		}
 		catch (TotpCodeInvalidException exception)
 		{
-			ModelState.AddModelError(nameof(DeleteTotpCode), ProjectErrorMessageMapper.Map(exception, localizer));
+			ErrorMessage = ProjectErrorMessageMapper.Map(exception, localizer);
+			ClearModalInputValues();
 			Project = await GetOwnProjectAsync(id, cancellationToken);
 			return Page();
 		}
@@ -355,6 +356,25 @@ public sealed class IndexModel(
 		EventCallbackUrl = project.Data.AuthCompletion.Redirect?.EventCallbackUrl?.ToString();
 		BrokerExchangeName = project.Data.AuthCompletion.Broker?.ExchangeName;
 		BrokerRoutingKey = project.Data.AuthCompletion.Broker?.RoutingKey;
+	}
+
+	private void ResetFlashMessages()
+	{
+		SuccessMessage = null;
+		ErrorMessage = null;
+		_ = TempData.Remove(nameof(SuccessMessage));
+		_ = TempData.Remove(nameof(ErrorMessage));
+	}
+
+	private void ClearModalInputValues()
+	{
+		SaveTotpCode = null;
+		RotateSecretTotpCode = null;
+		DeleteTotpCode = null;
+
+		_ = ModelState.Remove(nameof(SaveTotpCode));
+		_ = ModelState.Remove(nameof(RotateSecretTotpCode));
+		_ = ModelState.Remove(nameof(DeleteTotpCode));
 	}
 
 	private async Task<Project> GetOwnProjectAsync(long id, CancellationToken cancellationToken)

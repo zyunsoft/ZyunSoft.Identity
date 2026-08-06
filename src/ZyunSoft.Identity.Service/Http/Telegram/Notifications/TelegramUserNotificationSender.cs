@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 
 using ZyunSoft.Identity.Service.Features.User;
@@ -39,9 +40,11 @@ internal sealed class TelegramUserNotificationSender(
 					return;
 				}
 
-				await telegramBotClient.SendSessionCreatedNotificationAsync(
-					sessionCreatedChatId.Value,
-					payload,
+				await TrySendAsync(
+					() => telegramBotClient.SendSessionCreatedNotificationAsync(
+						sessionCreatedChatId.Value,
+						payload,
+						cancellationToken),
 					cancellationToken);
 				return;
 			case UserNotificationType.ProviderLinked:
@@ -49,9 +52,11 @@ internal sealed class TelegramUserNotificationSender(
 				ProviderChangedNotificationPayload providerChangedPayload =
 					JsonSerializer.Deserialize<ProviderChangedNotificationPayload>(delivery.Payload, jsonSerializerOptions)
 					?? throw new JsonException("Payload сповіщення про спосіб входу порожній.");
-				await telegramBotClient.SendProviderChangedNotificationAsync(
-					providerChangedPayload.TelegramChatId,
-					providerChangedPayload,
+				await TrySendAsync(
+					() => telegramBotClient.SendProviderChangedNotificationAsync(
+						providerChangedPayload.TelegramChatId,
+						providerChangedPayload,
+						cancellationToken),
 					cancellationToken);
 				return;
 			case UserNotificationType.AuthorizationRequestReceived:
@@ -65,9 +70,11 @@ internal sealed class TelegramUserNotificationSender(
 					return;
 				}
 
-				await telegramBotClient.SendAuthorizationRequestNotificationAsync(
-					authorizationRequestChatId.Value,
-					authorizationRequestPayload,
+				await TrySendAsync(
+					() => telegramBotClient.SendAuthorizationRequestNotificationAsync(
+						authorizationRequestChatId.Value,
+						authorizationRequestPayload,
+						cancellationToken),
 					cancellationToken);
 				return;
 			default:
@@ -90,6 +97,22 @@ internal sealed class TelegramUserNotificationSender(
 		catch (TelegramChatIdInvalidException)
 		{
 			return null;
+		}
+	}
+
+	private static async Task TrySendAsync(Func<Task> sendAsync, CancellationToken cancellationToken)
+	{
+		ArgumentNullException.ThrowIfNull(sendAsync);
+		try
+		{
+			await sendAsync();
+		}
+		catch (HttpRequestException exception) when (
+			exception.StatusCode is HttpStatusCode.BadRequest
+			or HttpStatusCode.Forbidden
+			or HttpStatusCode.NotFound)
+		{
+			_ = cancellationToken;
 		}
 	}
 }

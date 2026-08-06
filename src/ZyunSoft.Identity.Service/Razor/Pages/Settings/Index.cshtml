@@ -5,31 +5,7 @@
 @inject IStringLocalizer<SettingsResource> Localizer
 @{
 	ViewData["Title"] = Localizer["Title"];
-	var isDeleteAccountOpen = ViewData.ModelState.ContainsKey(nameof(Model.DeleteAccountNickname))
-		|| ViewData.ModelState.ContainsKey(nameof(Model.DeleteAccountTotpCode));
-	var deleteAccountError = isDeleteAccountOpen
-		? ViewData.ModelState[nameof(Model.DeleteAccountNickname)]?.Errors.FirstOrDefault()?.ErrorMessage
-			?? ViewData.ModelState[nameof(Model.DeleteAccountTotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
-			?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
-		: null;
-	var isTotpOpen = Model.HasTotp && ViewData.ModelState.ContainsKey(nameof(Model.TotpCode));
-	var totpError = isTotpOpen
-		? ViewData.ModelState[nameof(Model.TotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
-			?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
-		: null;
-	var isNotificationConfirmationOpen = Model.HasTotp
-		&& ViewData.ModelState.ContainsKey(nameof(Model.NotificationTotpCode));
-	var notificationConfirmationError = isNotificationConfirmationOpen
-		? ViewData.ModelState[nameof(Model.NotificationTotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
-			?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
-		: null;
-	var isNicknameConfirmationOpen = Model.HasTotp
-		&& (ViewData.ModelState.ContainsKey(nameof(Model.NewNickname))
-			|| ViewData.ModelState.ContainsKey(nameof(Model.NicknameTotpCode)));
-	var nicknameError = ViewData.ModelState[nameof(Model.NicknameTotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
-		?? ViewData.ModelState[nameof(Model.NewNickname)]?.Errors.FirstOrDefault()?.ErrorMessage
-		?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage;
-	var nicknameConfirmationError = isNicknameConfirmationOpen ? nicknameError : null;
+	var topError = Model.ErrorMessage;
 }
 
 <section class="ui-card ui-stack ui-stack--roomy mx-auto w-full max-w-6xl">
@@ -38,33 +14,25 @@
 		<p class="ui-context-text">@Localizer["Description"]</p>
 	</div>
 
-	@if (Model.SuccessMessage is not null)
+	@if (topError is not null)
+	{
+		<div class="ui-error" role="alert">@topError</div>
+	}
+	else if (Model.SuccessMessage is not null)
 	{
 		<div class="ui-success" role="status">@Model.SuccessMessage</div>
 	}
-	@if (Model.ErrorMessage is not null)
-	{
-		<div class="ui-error" role="alert">@Model.ErrorMessage</div>
-	}
-	@if (!ViewContext.ViewData.ModelState.IsValid)
-	{
-		<div asp-validation-summary="ModelOnly" class="ui-error" role="alert"></div>
-	}
 
 	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="nickname-title"
-		x-data="{ nicknameConfirmationOpen: @(isNicknameConfirmationOpen ? "true" : "false") }">
+		x-data="{ nicknameConfirmationOpen: false }">
 		<div>
 			<h2 id="nickname-title" class="ui-value">@Localizer["NicknameTitle"]</h2>
 			<p class="ui-context-text">@Localizer["NicknameDescription"]</p>
 		</div>
-		@if (!Model.HasTotp && !string.IsNullOrWhiteSpace(nicknameError))
-		{
-			<div class="ui-error" role="alert">@nicknameError</div>
-		}
 		<form id="nickname-form" class="ui-form ui-form--compact" method="post" asp-page-handler="ChangeNickname">
 			<div class="ui-field">
 				<label class="ui-label" asp-for="NewNickname">@Localizer["Nickname"]</label>
-				<input class="ui-input" asp-for="NewNickname" value="@Model.Nickname" minlength="3" maxlength="20" required />
+				<input class="ui-input" asp-for="NewNickname" minlength="3" maxlength="20" required />
 			</div>
 			<div class="ui-actions">
 				@if (Model.HasTotp)
@@ -96,10 +64,6 @@
 								<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
 							</button>
 						</div>
-						@if (!string.IsNullOrWhiteSpace(nicknameConfirmationError))
-						{
-							<div class="ui-error" role="alert">@nicknameConfirmationError</div>
-						}
 						<div class="ui-field">
 							<label class="ui-label" asp-for="NicknameTotpCode">@Localizer["TotpCode"]</label>
 							<input class="ui-input" asp-for="NicknameTotpCode" form="nickname-form" inputmode="numeric"
@@ -151,15 +115,7 @@
 				var addOpen = !ViewData.ModelState.IsValid && Model.ProviderPendingAddition == provider;
 				var removeProviderTotpInputId = $"remove-provider-totp-{provider}";
 				var addProviderTotpInputId = $"add-provider-totp-{provider}";
-				var removeProviderError = removeOpen
-					? ViewData.ModelState[nameof(Model.RemoveProviderTotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
-						?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
-					: null;
-				var addProviderError = addOpen
-					? ViewData.ModelState[nameof(Model.AddProviderTotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
-						?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
-					: null;
-				<div class="ui-choice-card ui-choice-card--provider" x-data="{ addOpen: @(addOpen ? "true" : "false"), removeOpen: @(removeOpen ? "true" : "false") }">
+				<div class="ui-choice-card ui-choice-card--provider" x-data="{ addOpen: false, removeOpen: false }">
 					<div class="flex items-start justify-between gap-3">
 						<div class="ui-choice-main">
 							<span class="ui-choice-icon @iconClass">
@@ -193,20 +149,16 @@
 							x-transition:leave="transition ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0">
 							<div class="ui-card ui-stack ui-stack--compact w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true"
 								aria-label="@Localizer["RemoveProviderTitle"]" x-on:click.outside="removeOpen = false">
-									<div class="flex items-start justify-between gap-4">
-										<div>
-											<h2 class="ui-value">@Localizer["RemoveProviderTitle", provider]</h2>
-											<p class="ui-context-text">@Localizer["RemoveProviderConfirmation", provider]</p>
-										</div>
-										<button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="removeOpen = false"
-											aria-label="@Localizer["Cancel"]" title="@Localizer["Cancel"]">
-											<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
-										</button>
+								<div class="flex items-start justify-between gap-4">
+									<div>
+										<h2 class="ui-value">@Localizer["RemoveProviderTitle", provider]</h2>
+										<p class="ui-context-text">@Localizer["RemoveProviderConfirmation", provider]</p>
 									</div>
-								@if (!string.IsNullOrWhiteSpace(removeProviderError))
-								{
-									<div class="ui-error" role="alert">@removeProviderError</div>
-								}
+									<button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="removeOpen = false"
+										aria-label="@Localizer["Cancel"]" title="@Localizer["Cancel"]">
+										<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
+									</button>
+								</div>
 								<form class="ui-form ui-form--roomy" method="post" asp-page-handler="RemoveProvider">
 									<input name="provider" type="hidden" value="@provider" />
 									<input name="providerId" type="hidden" value="@providerId" />
@@ -248,10 +200,6 @@
 											<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
 										</button>
 									</div>
-									@if (!string.IsNullOrWhiteSpace(addProviderError))
-									{
-										<div class="ui-error" role="alert">@addProviderError</div>
-									}
 									@if (Model.HasTotp)
 									{
 										<div class="ui-field">
@@ -274,7 +222,7 @@
 	</section>
 
 	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="notifications-title"
-		x-data="{ notificationConfirmationOpen: @(isNotificationConfirmationOpen ? "true" : "false"), telegramNotificationsEnabled: @(Model.TelegramNotificationsEnabled ? "true" : "false") }">
+		x-data="{ notificationConfirmationOpen: false, telegramNotificationsEnabled: @(Model.TelegramNotificationsEnabled ? "true" : "false") }">
 		<div>
 			<h2 id="notifications-title" class="ui-value">@Localizer["NotificationsTitle"]</h2>
 			<p class="ui-context-text">@Localizer["NotificationsDescription"]</p>
@@ -363,10 +311,6 @@
 								<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
 							</button>
 						</div>
-						@if (!string.IsNullOrWhiteSpace(notificationConfirmationError))
-						{
-							<div class="ui-error" role="alert">@notificationConfirmationError</div>
-						}
 						<div class="ui-field">
 							<label class="ui-label" asp-for="NotificationTotpCode">@Localizer["TotpCode"]</label>
 							<input class="ui-input" asp-for="NotificationTotpCode" form="notifications-form" inputmode="numeric"
@@ -383,7 +327,7 @@
 
 	<div class="ui-security-actions">
 	<section id="two-factor-authentication" class="ui-note ui-note--targetable ui-scroll-target ui-stack ui-stack--compact" aria-labelledby="totp-title"
-		x-data="{ totpOpen: @(isTotpOpen ? "true" : "false") }">
+		x-data="{ totpOpen: false }">
 		<div class="flex items-start justify-between gap-4">
 			<div>
 				<h2 id="totp-title" class="ui-value">@Localizer["TotpTitle"]</h2>
@@ -424,10 +368,6 @@
 								<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
 							</button>
 						</div>
-						@if (!string.IsNullOrWhiteSpace(totpError))
-						{
-							<div class="ui-error" role="alert">@totpError</div>
-						}
 						<div class="ui-field">
 							<label class="ui-label" asp-for="TotpCode">@Localizer["TotpCode"]</label>
 							<input class="ui-input" asp-for="TotpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required />
@@ -442,7 +382,7 @@
 	</section>
 
 	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="delete-account-title"
-		x-data="{ deleteAccountOpen: @(isDeleteAccountOpen ? "true" : "false") }">
+		x-data="{ deleteAccountOpen: false }">
 		<div class="flex items-start justify-between gap-4">
 			<div>
 				<h2 id="delete-account-title" class="ui-value">@Localizer["DeleteAccountTitle"]</h2>
@@ -471,10 +411,6 @@
 							<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
 						</button>
 					</div>
-					@if (!string.IsNullOrWhiteSpace(deleteAccountError))
-					{
-						<div class="ui-error" role="alert">@deleteAccountError</div>
-					}
 					<div class="ui-field">
 						<label class="ui-label" asp-for="DeleteAccountNickname">@Localizer["DeleteAccountNicknameDescription", Model.Nickname]</label>
 						<input class="ui-input" asp-for="DeleteAccountNickname" autocomplete="username" placeholder="@Model.Nickname" required />

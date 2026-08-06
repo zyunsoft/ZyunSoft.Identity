@@ -5,10 +5,6 @@
 @inject IStringLocalizer<ProjectsResource> Localizer
 @{
 	ViewData["Title"] = Localizer["Settings"];
-	var saveConfirmationError = Model.IsSaveConfirmationOpen
-		? ViewData.ModelState[nameof(Model.SaveTotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
-			?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
-		: null;
 }
 
 <section class="ui-card ui-stack ui-stack--spacious relative mx-auto w-full max-w-6xl">
@@ -54,7 +50,7 @@
 	}
 
 	<form id="project-settings-form" class="ui-form ui-form--roomy" method="post" asp-page-handler="Save"
-		x-data="{ delivery: '@Model.AuthCompletionType', saveConfirmationOpen: @(Model.IsSaveConfirmationOpen ? "true" : "false") }">
+		x-data="{ delivery: '@Model.AuthCompletionType', saveConfirmationOpen: false }">
 		<div class="ui-translation-tabs">
 			<input id="project-language-uk" type="radio" name="project-language" checked />
 			<input id="project-language-en" type="radio" name="project-language" />
@@ -175,10 +171,6 @@
 								<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
 							</button>
 						</div>
-						@if (!string.IsNullOrWhiteSpace(saveConfirmationError))
-						{
-							<div class="ui-error" role="alert">@saveConfirmationError</div>
-						}
 						<div class="ui-field">
 							<label class="ui-label" asp-for="SaveTotpCode">@Localizer["TotpCode"]</label>
 							<input class="ui-input" asp-for="SaveTotpCode" form="project-settings-form" inputmode="numeric" autocomplete="one-time-code"
@@ -196,7 +188,7 @@
 	@if (!Model.IsServiceProject)
 	{
 		<div class="grid gap-5 lg:grid-cols-2">
-			<div class="ui-note ui-stack ui-stack--compact" x-data="{ rotateOpen: @(Model.IsSecretRotationOpen ? "true" : "false") }">
+			<div class="ui-note ui-stack ui-stack--compact" x-data="{ rotateOpen: false }">
 				<div class="flex items-start justify-between gap-4">
 					<div>
 						<p class="ui-value">@Localizer["Secret"]</p>
@@ -225,15 +217,14 @@
 									<iconify-icon icon="solar:close-circle-linear"></iconify-icon>
 								</button>
 							</div>
-							@if (Model.HasTotp)
-							{
-								<div class="ui-field">
-									<label class="ui-label" asp-for="RotateSecretTotpCode">@Localizer["TotpCode"]</label>
-									<input class="ui-input" asp-for="RotateSecretTotpCode" inputmode="numeric" autocomplete="one-time-code"
-										maxlength="6" placeholder="123456" required />
-									<span class="text-sm text-rose-200" asp-validation-for="RotateSecretTotpCode"></span>
-								</div>
-							}
+								@if (Model.HasTotp)
+								{
+									<div class="ui-field">
+										<label class="ui-label" asp-for="RotateSecretTotpCode">@Localizer["TotpCode"]</label>
+										<input class="ui-input" asp-for="RotateSecretTotpCode" inputmode="numeric" autocomplete="one-time-code"
+											maxlength="6" placeholder="123456" required />
+									</div>
+								}
 							<div class="ui-actions">
 								<button class="ui-button ui-button--danger" type="submit">@Localizer["RotateSecret"]</button>
 							</div>
@@ -242,7 +233,7 @@
 				</template>
 			</div>
 
-			<div class="ui-note ui-stack ui-stack--compact" x-data="{ deleteOpen: @(ViewData.ModelState.ContainsKey(nameof(Model.DeleteTotpCode)) ? "true" : "false") }">
+			<div class="ui-note ui-stack ui-stack--compact" x-data="{ deleteOpen: false }">
 				<div class="flex items-start justify-between gap-4">
 					<div>
 						<p class="ui-value">@Localizer["DeleteProject"]</p>
@@ -277,7 +268,6 @@
 									<label class="ui-label" asp-for="DeleteTotpCode">@Localizer["TotpCode"]</label>
 									<input class="ui-input" asp-for="DeleteTotpCode" inputmode="numeric" autocomplete="one-time-code"
 										maxlength="6" placeholder="123456" required />
-									<span class="text-sm text-rose-200" asp-validation-for="DeleteTotpCode"></span>
 								</div>
 							}
 							<div class="ui-actions">

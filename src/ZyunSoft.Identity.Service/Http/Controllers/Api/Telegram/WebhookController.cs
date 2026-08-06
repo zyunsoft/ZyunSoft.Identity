@@ -38,7 +38,7 @@ public sealed class WebhookController(
 		{
 			await telegramBotClient.SendWelcomeMessageAsync(chatId, cancellationToken);
 		}
-		else if (update.Message is { Chat.Id: var messageChatId, From.Id: var telegramUserId, Text: "Завершити всі сесії" })
+		else if (update.Message is { Chat.Id: var messageChatId, From.Id: var telegramUserId, Text: "Завершити всі сесії" or "🚪 Завершити всі сесії" })
 		{
 			var activeSessionCount = await terminateSessionFromTelegramWorkflow.GetActiveSessionCountAsync(
 				telegramUserId,
@@ -86,7 +86,7 @@ public sealed class WebhookController(
 					cancellationToken);
 				await telegramBotClient.AnswerCallbackQueryAsync(
 					callbackQuery.Id,
-					"Підтвердіть завершення сесії",
+					"🔎 Підтвердіть завершення сесії",
 					cancellationToken);
 			}
 			else
@@ -98,7 +98,7 @@ public sealed class WebhookController(
 					cancellationToken);
 				await telegramBotClient.AnswerCallbackQueryAsync(
 					callbackQuery.Id,
-					"Цю сесію вже завершено",
+					"ℹ️ Цю сесію вже завершено",
 					cancellationToken);
 			}
 			return;
@@ -118,7 +118,7 @@ public sealed class WebhookController(
 					cancellationToken);
 				await telegramBotClient.AnswerCallbackQueryAsync(
 					callbackQuery.Id,
-					"Активних сесій не знайдено",
+					"ℹ️ Активних сесій не знайдено",
 					cancellationToken);
 				return;
 			}
@@ -130,7 +130,7 @@ public sealed class WebhookController(
 				cancellationToken);
 			await telegramBotClient.AnswerCallbackQueryAsync(
 				callbackQuery.Id,
-				"Підтвердіть завершення всіх сесій",
+				"🔎 Підтвердіть завершення всіх сесій",
 				cancellationToken);
 			return;
 		}
@@ -152,7 +152,7 @@ public sealed class WebhookController(
 				cancellationToken);
 			await telegramBotClient.AnswerCallbackQueryAsync(
 				callbackQuery.Id,
-				terminatedSessionIds.Count == 0 ? "Активних сесій не знайдено" : "Усі сесії завершено",
+				terminatedSessionIds.Count == 0 ? "ℹ️ Активних сесій не знайдено" : "✅ Усі сесії завершено",
 				cancellationToken);
 			return;
 		}
@@ -163,7 +163,7 @@ public sealed class WebhookController(
 				message.Chat.Id,
 				message.MessageId,
 				cancellationToken);
-			await telegramBotClient.AnswerCallbackQueryAsync(callbackQuery.Id, "Завершення скасовано", cancellationToken);
+			await telegramBotClient.AnswerCallbackQueryAsync(callbackQuery.Id, "↩️ Завершення скасовано", cancellationToken);
 			return;
 		}
 
@@ -181,7 +181,7 @@ public sealed class WebhookController(
 			await sessionWebSocketNotifier.NotifyTerminatedAsync(confirmedSessionId, cancellationToken);
 			await telegramBotClient.AnswerCallbackQueryAsync(
 				callbackQuery.Id,
-				terminated ? "Сесію успішно завершено" : "Цю сесію вже завершено",
+				terminated ? "✅ Сесію успішно завершено" : "ℹ️ Цю сесію вже завершено",
 				cancellationToken);
 			return;
 		}
@@ -193,7 +193,7 @@ public sealed class WebhookController(
 				message.MessageId,
 				cancelledSessionId,
 				cancellationToken);
-			await telegramBotClient.AnswerCallbackQueryAsync(callbackQuery.Id, "Завершення скасовано", cancellationToken);
+			await telegramBotClient.AnswerCallbackQueryAsync(callbackQuery.Id, "↩️ Завершення скасовано", cancellationToken);
 			return;
 		}
 

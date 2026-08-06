@@ -78,6 +78,12 @@ public sealed class IndexModel(
 	public string? SuccessMessage { get; set; }
 
 	/// <summary>
+	/// Одноразове повідомлення про помилку.
+	/// </summary>
+	[TempData]
+	public string? ErrorMessage { get; set; }
+
+	/// <summary>
 	/// Ідентифікатор сесії, модалку завершення якої потрібно повторно відкрити після помилки.
 	/// </summary>
 	public Guid? SessionPendingDeletionId { get; private set; }
@@ -113,7 +119,7 @@ public sealed class IndexModel(
 		catch (DomainException exception)
 		{
 			SessionPendingDeletionId = sessionId;
-			ModelState.AddModelError(string.Empty, SessionErrorMessageMapper.Map(exception, localizer));
+			ErrorMessage = SessionErrorMessageMapper.Map(exception, localizer);
 			await LoadSessionsAsync(cancellationToken);
 			return Page();
 		}

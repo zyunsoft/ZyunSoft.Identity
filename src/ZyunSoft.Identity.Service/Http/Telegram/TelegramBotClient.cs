@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 
 using ZyunSoft.Identity.Service.Features.User.Notifications;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Payloads;
@@ -13,6 +14,7 @@ public sealed class TelegramBotClient(
 	TelegramBotOptions options)
 {
 	private const string HttpClientName = "TelegramBot";
+	private const string MarkdownV2ParseMode = "MarkdownV2";
 	private static readonly string[] AllowedUpdates = ["message", "callback_query"];
 
 	/// <summary>Налаштовує webhook для поточного бота.</summary>
@@ -57,14 +59,25 @@ public sealed class TelegramBotClient(
 			new
 			{
 				chat_id = chatId,
-				text = "Тут надходитимуть запити на підтвердження авторизації та сповіщення про безпеку облікового запису.",
+				parse_mode = MarkdownV2ParseMode,
+				text = """
+					👋 *Ласкаво просимо до Zyun ID*
+
+					Тут ви отримуватимете:
+
+					• 🔐 запити на авторизацію
+					• 🟢 сповіщення про нові входи
+					• ✨ повідомлення про зміни способів входу
+
+					Натисніть кнопку нижче, щоб швидко керувати активними сесіями\.
+					""",
 				reply_markup = new
 				{
 					keyboard = new[]
 					{
 						new[]
 						{
-							new { text = "Завершити всі сесії" }
+							new { text = "🚪 Завершити всі сесії" }
 						}
 					},
 					resize_keyboard = true
@@ -84,15 +97,20 @@ public sealed class TelegramBotClient(
 			new
 			{
 				chat_id = chatId,
-				text = $"Завершити всі активні сесії ({sessionCount})?",
+				parse_mode = MarkdownV2ParseMode,
+				text = $"""
+					🧹 *Завершити всі активні сесії\?*
+
+					Зараз у вас є *{sessionCount}* активних сесій\.
+					""",
 				reply_markup = new
 				{
 					inline_keyboard = new[]
 					{
 						new[]
 						{
-							new { text = "Так, завершити всі", callback_data = "sessions_logout_all_confirm" },
-							new { text = "Скасувати", callback_data = "sessions_logout_all_cancel" }
+							new { text = "✅ Так, завершити всі", callback_data = "sessions_logout_all_confirm" },
+							new { text = "❌ Скасувати", callback_data = "sessions_logout_all_cancel" }
 						}
 					}
 				}
@@ -103,7 +121,15 @@ public sealed class TelegramBotClient(
 	/// <summary>Надсилає повідомлення, якщо активних сесій не знайдено.</summary>
 	public Task SendNoActiveSessionsMessageAsync(long chatId, CancellationToken cancellationToken = default)
 	{
-		return SendAsync("sendMessage", new { chat_id = chatId, text = "Активних сесій не знайдено." }, cancellationToken);
+		return SendAsync(
+			"sendMessage",
+			new
+			{
+				chat_id = chatId,
+				parse_mode = MarkdownV2ParseMode,
+				text = "ℹ️ *Активних сесій не знайдено\\.*"
+			},
+			cancellationToken);
 	}
 
 	/// <summary>Замінює кнопку завершення всіх сесій кнопками підтвердження.</summary>
@@ -119,15 +145,20 @@ public sealed class TelegramBotClient(
 			{
 				chat_id = chatId,
 				message_id = messageId,
-				text = $"Завершити всі активні сесії ({sessionCount})?",
+				parse_mode = MarkdownV2ParseMode,
+				text = $"""
+					🧹 *Завершити всі активні сесії\?*
+
+					Зараз у вас є *{sessionCount}* активних сесій\.
+					""",
 				reply_markup = new
 				{
 					inline_keyboard = new[]
 					{
 						new[]
 						{
-							new { text = "Так, завершити всі", callback_data = "sessions_logout_all_confirm" },
-							new { text = "Скасувати", callback_data = "sessions_logout_all_cancel" }
+							new { text = "✅ Так, завершити всі", callback_data = "sessions_logout_all_confirm" },
+							new { text = "❌ Скасувати", callback_data = "sessions_logout_all_cancel" }
 						}
 					}
 				}
@@ -153,7 +184,7 @@ public sealed class TelegramBotClient(
 					{
 						new[]
 						{
-							new { text = "Завершити всі сесії", callback_data = "sessions_logout_all_request" }
+							new { text = "🚪 Завершити всі сесії", callback_data = "sessions_logout_all_request" }
 						}
 					}
 				}
@@ -169,14 +200,19 @@ public sealed class TelegramBotClient(
 		CancellationToken cancellationToken = default)
 	{
 		var text = sessionCount == 0
-			? "Активних сесій не знайдено."
-			: $"Усі активні сесії завершено: {sessionCount}.";
+			? "ℹ️ *Активних сесій не знайдено\\.*"
+				: $"""
+					✅ *Усі активні сесії завершено\!*
+
+					Завершено сесій: *{sessionCount}*\.
+					""";
 		return SendInteractionUpdateAsync(
 			"editMessageText",
 			new
 			{
 				chat_id = chatId,
 				message_id = messageId,
+				parse_mode = MarkdownV2ParseMode,
 				text,
 				reply_markup = new { inline_keyboard = Array.Empty<object[]>() }
 			},
@@ -196,20 +232,21 @@ public sealed class TelegramBotClient(
 		}
 
 		var text = $"""
-			Новий вхід до облікового запису
+			🟢 *Новий вхід у ваш обліковий запис*
 
-			Проєкт: {payload.ProjectName}
-			Спосіб входу: {payload.Provider}
-			IP-адреса: {payload.IpAddress}
-			Час: {KyivTime.Format(payload.CreatedAt, "dd.MM.yyyy HH:mm")} (Київ)
+			*Проєкт:* {EscapeMarkdownV2(payload.ProjectName)}
+			*Спосіб входу:* {GetProviderDisplayName(payload.Provider)}
+			*IP:* {EscapeMarkdownV2(payload.IpAddress)}
+			*Час:* {EscapeMarkdownV2(KyivTime.Format(payload.CreatedAt, "dd.MM.yyyy HH:mm"))} \(Київ\)
 
-			Якщо це були не Ви, завершіть цю сесію.
+				Якщо це були не ви, завершіть сесію нижче\.
 			""";
 		await SendAsync(
 			"sendMessage",
 			new
 			{
 				chat_id = chatId,
+				parse_mode = MarkdownV2ParseMode,
 				text,
 				reply_markup = new
 				{
@@ -219,7 +256,7 @@ public sealed class TelegramBotClient(
 						{
 							new
 							{
-								text = "Завершити сесію",
+								text = "🚪 Завершити сесію",
 								callback_data = $"session_logout_request:{payload.SessionId:D}"
 							}
 						}
@@ -241,20 +278,28 @@ public sealed class TelegramBotClient(
 			return;
 		}
 
-		var text = $"""
-			Новий запит на авторизацію
+		List<string> lines = new List<string>
+		{
+			"🔐 *Новий запит на авторизацію*",
+			string.Empty,
+			$"*Проєкт:* {EscapeMarkdownV2(payload.ProjectName)}"
+		};
+		if (!string.IsNullOrWhiteSpace(payload.ProjectDescription))
+		{
+			lines.Add($"*Опис:* {EscapeMarkdownV2(payload.ProjectDescription)}");
+		}
+		lines.Add($"*IP:* {EscapeMarkdownV2(payload.IpAddress)}");
+		lines.Add($"*Час:* {EscapeMarkdownV2(KyivTime.Format(payload.CreatedAt, "dd.MM.yyyy HH:mm"))} \\(Київ\\)");
+		lines.Add(string.Empty);
+		lines.Add("Підтвердьте або відхиліть запит у Mini App\\.");
+		var text = string.Join('\n', lines);
 
-			Проєкт: {payload.ProjectName}
-			{payload.ProjectDescription}
-			IP-адреса: {payload.IpAddress}
-
-			Підтвердьте або відхиліть запит у Mini App.
-			""";
 		await SendAsync(
 			"sendMessage",
 			new
 			{
 				chat_id = chatId,
+				parse_mode = MarkdownV2ParseMode,
 				text,
 				reply_markup = new
 				{
@@ -262,7 +307,11 @@ public sealed class TelegramBotClient(
 					{
 						new[]
 						{
-							new { text = "Переглянути запит", web_app = new { url = options.GetAuthorizationRequestWebAppUri(payload.FlowId).AbsoluteUri } }
+							new
+							{
+								text = "👁️ Відкрити запит",
+								web_app = new { url = options.GetAuthorizationRequestWebAppUri(payload.FlowId).AbsoluteUri }
+							}
 						}
 					}
 				}
@@ -282,16 +331,21 @@ public sealed class TelegramBotClient(
 			return;
 		}
 
-		var action = payload.Type switch
+		var (action, emoji) = payload.Type switch
 		{
-			UserNotificationType.ProviderLinked => "підключено",
-			UserNotificationType.ProviderUnlinked => "відв’язано",
+			UserNotificationType.ProviderLinked => ("підключено", "✅"),
+			UserNotificationType.ProviderUnlinked => ("відв’язано", "⚠️"),
 			UserNotificationType.SessionCreated => throw new NotImplementedException(),
 			UserNotificationType.AuthorizationRequestReceived => throw new NotImplementedException(),
 			_ => throw new ArgumentOutOfRangeException(nameof(payload))
 		};
-		var text = $"Спосіб входу {GetProviderName(payload.Provider)} {action}.\n\nЧас: {KyivTime.Format(payload.OccurredAt, "dd.MM.yyyy HH:mm")} (Київ)";
-		await SendAsync("sendMessage", new { chat_id = chatId, text }, cancellationToken);
+		var text = $"""
+			{emoji} *Спосіб входу {action}*
+
+			*Провайдер:* {GetProviderDisplayName(payload.Provider)}
+			*Час:* {EscapeMarkdownV2(KyivTime.Format(payload.OccurredAt, "dd.MM.yyyy HH:mm"))} \(Київ\)
+			""";
+		await SendAsync("sendMessage", new { chat_id = chatId, parse_mode = MarkdownV2ParseMode, text }, cancellationToken);
 	}
 
 	/// <summary>Замінює кнопку завершення сесії кнопками підтвердження.</summary>
@@ -313,8 +367,8 @@ public sealed class TelegramBotClient(
 					{
 						new[]
 						{
-							new { text = "Так, завершити", callback_data = $"session_logout_confirm:{sessionId:D}" },
-							new { text = "Скасувати", callback_data = $"session_logout_cancel:{sessionId:D}" }
+							new { text = "✅ Так, завершити", callback_data = $"session_logout_confirm:{sessionId:D}" },
+							new { text = "❌ Скасувати", callback_data = $"session_logout_cancel:{sessionId:D}" }
 						}
 					}
 				}
@@ -343,7 +397,7 @@ public sealed class TelegramBotClient(
 						{
 							new
 							{
-								text = "Завершити сесію",
+								text = "🚪 Завершити сесію",
 								callback_data = $"session_logout_request:{sessionId:D}"
 							}
 						}
@@ -360,15 +414,15 @@ public sealed class TelegramBotClient(
 		string? currentText,
 		CancellationToken cancellationToken = default)
 	{
-		var text = string.IsNullOrWhiteSpace(currentText)
-			? "Сесія не активна."
-			: $"{currentText.TrimEnd()}\n\nСесія не активна.";
+		_ = currentText;
+		var text = "✅ *Сесію завершено\\.*";
 		return SendInteractionUpdateAsync(
 			"editMessageText",
 			new
 			{
 				chat_id = chatId,
 				message_id = messageId,
+				parse_mode = MarkdownV2ParseMode,
 				text,
 				reply_markup = new { inline_keyboard = Array.Empty<object[]>() }
 			},
@@ -411,15 +465,59 @@ public sealed class TelegramBotClient(
 		_ = response.EnsureSuccessStatusCode();
 	}
 
-	private static string GetProviderName(Provider provider)
+	private static string GetProviderDisplayName(Provider provider)
 	{
 		return provider switch
 		{
-			Provider.Discord => "Discord",
-			Provider.Telegram => "Telegram",
-			Provider.Google => "Google",
+			Provider.Discord => "💬 Discord",
+			Provider.Telegram => "✈️ Telegram",
+			Provider.Google => "🟢 Google",
 			Provider.None => throw new NotImplementedException(),
 			_ => provider.ToString()
 		};
 	}
+
+	private static string EscapeMarkdownV2(string? value)
+	{
+		if (string.IsNullOrEmpty(value))
+		{
+			return string.Empty;
+		}
+
+		StringBuilder builder = new StringBuilder(value.Length + 16);
+		foreach (var character in value)
+		{
+			switch (character)
+			{
+				case '\\':
+				case '_':
+				case '*':
+				case '[':
+				case ']':
+				case '(':
+				case ')':
+				case '~':
+				case '`':
+				case '>':
+				case '#':
+				case '+':
+				case '-':
+				case '=':
+				case '|':
+				case '{':
+				case '}':
+				case '.':
+				case '!':
+					_ = builder.Append('\\');
+					_ = builder.Append(character);
+					break;
+				default:
+					_ = builder.Append(character);
+					break;
+			}
+		}
+
+		return builder.ToString();
+	}
+
 }

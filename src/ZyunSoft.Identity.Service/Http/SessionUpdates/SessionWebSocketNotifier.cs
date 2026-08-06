@@ -105,6 +105,14 @@ public sealed class SessionWebSocketNotifier(RedisPubSub redisPubSub) : IHostedS
 			{
 				await SendTerminatedAsync(socket, cancellationToken);
 			}
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+			{
+				Remove(sessionId, connectionId);
+			}
+			catch (ConnectionAbortedException)
+			{
+				Remove(sessionId, connectionId);
+			}
 			catch (WebSocketException)
 			{
 				Remove(sessionId, connectionId);
