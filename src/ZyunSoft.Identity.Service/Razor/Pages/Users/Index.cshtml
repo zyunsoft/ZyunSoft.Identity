@@ -9,6 +9,10 @@
 		<h1 class="ui-hero-title">Користувачі</h1>
 		<p class="ui-context-text">Знайдіть користувача за ім’ям, UUID або ідентифікатором прив’язаного облікового запису</p>
 	</div>
+	@if (Model.SuccessMessage is not null)
+	{
+		<div class="ui-success" role="status">@Model.SuccessMessage</div>
+	}
 	<form class="grid gap-4 rounded-2xl border border-white/10 bg-slate-900/45 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end" method="get">
 		<div class="min-w-0">
 			<label class="ui-label" asp-for="Query">Пошук</label>

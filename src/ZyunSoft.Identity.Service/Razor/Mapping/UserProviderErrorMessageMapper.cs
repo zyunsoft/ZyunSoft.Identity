@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Localization;
 
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
+using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Telegram.Exceptions;
 using ZyunSoft.Identity.Service.Razor.Pages.Settings.Resources;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 
@@ -27,6 +28,7 @@ internal static class UserProviderErrorMessageMapper
 		{
 			UserLastProviderRemovalException => localizer["ProviderLastRemoval"].Value,
 			UserProviderNotLinkedException => localizer["ProviderNotLinked"].Value,
+			TelegramChatIdInvalidException => localizer["TelegramChatIdInvalid"].Value,
 			_ => throw exception
 		};
 	}

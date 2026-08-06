@@ -282,13 +282,12 @@
 		<form id="notifications-form" class="ui-form ui-form--roomy border-t border-white/10 pt-4" method="post" asp-page-handler="SaveNotifications">
 			<fieldset class="ui-stack ui-stack--compact">
 				<legend class="ui-label">@Localizer["NotificationDestinationTitle"]</legend>
-				<label class="ui-choice-card @(Model.TelegramNotificationsAvailable ? string.Empty : "cursor-not-allowed opacity-60")"
+				<label class="ui-choice-card @(Model.TelegramNotificationsEnabled ? "border-cyan-300/50 bg-cyan-300/15" : string.Empty) @(Model.TelegramNotificationsAvailable ? string.Empty : "cursor-not-allowed opacity-60")"
 					x-bind:class="{ 'border-cyan-300/50 bg-cyan-300/15': telegramNotificationsEnabled }"
 					aria-disabled="@(!Model.TelegramNotificationsAvailable)">
 					<span class="ui-choice-main">
 						<input class="ui-channel-checkbox" asp-for="TelegramNotificationsEnabled" x-model="telegramNotificationsEnabled"
 							disabled="@(!Model.TelegramNotificationsAvailable)" />
-						<span class="ui-checkbox-mark ui-channel-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
 						<span class="ui-choice-icon ui-choice-icon--telegram">
 							<iconify-icon class="ui-choice-icon-mark" icon="simple-icons:telegram"></iconify-icon>
 						</span>
@@ -296,11 +295,6 @@
 							<span class="ui-value">Telegram</span>
 							<span class="ui-context-text block">@Localizer["TelegramNotificationsDescription"]</span>
 						</span>
-					</span>
-					<span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-cyan-100" x-cloak
-						x-show="telegramNotificationsEnabled">
-						<iconify-icon icon="solar:check-circle-bold"></iconify-icon>
-						@Localizer["NotificationDestinationSelected"]
 					</span>
 				</label>
 				@if (!Model.TelegramNotificationsAvailable)

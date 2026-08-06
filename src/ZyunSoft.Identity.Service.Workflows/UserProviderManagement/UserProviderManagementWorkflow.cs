@@ -4,6 +4,7 @@ using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount;
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Telegram;
+using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Telegram.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.Notifications;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
@@ -32,11 +33,22 @@ public sealed class UserProviderManagementWorkflow(
 	{
 		ArgumentNullException.ThrowIfNull(userId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+		var normalizedProviderId = providerId.Trim();
+		if (provider == Provider.Telegram)
+		{
+			_ = TelegramChatId.FromProviderId(normalizedProviderId);
+		}
 
 		_ = await postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
 		{
 			User user = await userRepository.GetByIdAsync(userId, transactionCancellationToken);
-			user.Data.LinkProvider(user.Id, provider, providerId);
+			User? existingUser = await userRepository.FindByProviderAsync(provider, normalizedProviderId, transactionCancellationToken);
+			if (existingUser is not null && existingUser.Id != user.Id)
+			{
+				throw new UserProviderAlreadyLinkedException();
+			}
+
+			user.Data.LinkProvider(user.Id, provider, normalizedProviderId);
 			_ = await userRepository.SaveAsync(user, transactionCancellationToken);
 			await enqueueProviderChangedNotificationWorkflow.ExecuteAsync(
 				user,
@@ -58,11 +70,24 @@ public sealed class UserProviderManagementWorkflow(
 		ArgumentNullException.ThrowIfNull(userId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(newProviderId);
+		var normalizedProviderId = providerId.Trim();
+		var normalizedNewProviderId = newProviderId.Trim();
+		if (provider == Provider.Telegram)
+		{
+			_ = TelegramChatId.FromProviderId(normalizedNewProviderId);
+		}
 
 		return await postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
 		{
 			User user = await userRepository.GetByIdAsync(userId, transactionCancellationToken);
-			if (!user.ChangeProviderId(provider, providerId, newProviderId))
+			UserExternalAccount? existingAccount = user.Data.FindExternalAccount(provider) ?? throw new UserProviderNotLinkedException();
+			if (string.Equals(existingAccount.ProviderIdentity.ProviderId, normalizedNewProviderId, StringComparison.Ordinal))
+			{
+				return 0;
+			}
+
+			var previousTelegramChatId = GetTelegramChatId(user);
+			if (!user.ChangeProviderId(provider, normalizedProviderId, normalizedNewProviderId))
 			{
 				throw new UserProviderNotLinkedException();
 			}
@@ -74,6 +99,18 @@ public sealed class UserProviderManagementWorkflow(
 			{
 				await sessionRepository.DeleteAsync(session.Id, transactionCancellationToken);
 			}
+
+			await enqueueProviderChangedNotificationWorkflow.ExecuteAsync(
+				user,
+				provider,
+				UserNotificationType.ProviderUnlinked,
+				previousTelegramChatId,
+				transactionCancellationToken);
+			await enqueueProviderChangedNotificationWorkflow.ExecuteAsync(
+				user,
+				provider,
+				UserNotificationType.ProviderLinked,
+				cancellationToken: transactionCancellationToken);
 
 			return sessionsToTerminate.Count;
 		}, cancellationToken);
@@ -96,12 +133,13 @@ public sealed class UserProviderManagementWorkflow(
 	{
 		ArgumentNullException.ThrowIfNull(userId);
 		ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+		var normalizedProviderId = providerId.Trim();
 
 		return await postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
 		{
 			User user = await userRepository.GetByIdAsync(userId, transactionCancellationToken);
 			var telegramChatId = GetTelegramChatId(user);
-			if (!user.UnlinkProvider(provider, providerId))
+			if (!user.UnlinkProvider(provider, normalizedProviderId))
 			{
 				throw new UserProviderNotLinkedException();
 			}
@@ -149,6 +187,18 @@ public sealed class UserProviderManagementWorkflow(
 	private static long? GetTelegramChatId(User user)
 	{
 		UserExternalAccount? account = user.Data.FindExternalAccount(Provider.Telegram);
-		return account is null ? null : TelegramChatId.FromProviderId(account.ProviderIdentity.ProviderId).Value;
+		if (account is null)
+		{
+			return null;
+		}
+
+		try
+		{
+			return TelegramChatId.FromProviderId(account.ProviderIdentity.ProviderId).Value;
+		}
+		catch (TelegramChatIdInvalidException)
+		{
+			return null;
+		}
 	}
 }

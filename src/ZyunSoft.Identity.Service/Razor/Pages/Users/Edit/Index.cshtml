@@ -1,26 +1,39 @@
 @page "/users/{id:long}"
 @model ZyunSoft.Identity.Service.Razor.Pages.Users.Edit.IndexModel
+@using Microsoft.Extensions.Localization
+@using ZyunSoft.Identity.Service.Razor.Pages.Users.Resources
+@inject IStringLocalizer<UsersResource> Localizer
 @{
-	ViewData["Title"] = "Користувач";
+	ViewData["Title"] = Localizer["Title"];
 	var user = Model.ManagedUser!;
 	var nicknameConfirmationOpen = Model.OperatorHasTotp
 		&& (ViewData.ModelState.ContainsKey(nameof(Model.Nickname)) || ViewData.ModelState.ContainsKey(nameof(Model.TotpCode)));
 	var nicknameError = nicknameConfirmationOpen
 		? ViewData.ModelState[nameof(Model.TotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
 			?? ViewData.ModelState[nameof(Model.Nickname)]?.Errors.FirstOrDefault()?.ErrorMessage
+			?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
 		: null;
 	var deleteConfirmationOpen = ViewData.ModelState.ContainsKey(nameof(Model.ConfirmationNickname));
 	var deleteError = deleteConfirmationOpen
 		? ViewData.ModelState[nameof(Model.TotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
 			?? ViewData.ModelState[nameof(Model.ConfirmationNickname)]?.Errors.FirstOrDefault()?.ErrorMessage
+			?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
 		: null;
 }
 
 <section class="ui-card ui-stack ui-stack--roomy mx-auto w-full max-w-6xl">
 	<div class="flex items-start gap-4">
-		<a class="ui-button ui-icon-button" asp-page="/Users/Index" aria-label="До користувачів" title="До користувачів"><iconify-icon icon="solar:arrow-left-linear"></iconify-icon></a>
+		<a class="ui-button ui-icon-button" asp-page="/Users/Index" aria-label="@Localizer["BackToUsers"]" title="@Localizer["BackToUsers"]"><iconify-icon icon="solar:arrow-left-linear"></iconify-icon></a>
 		<div><h1 class="ui-hero-title">@user.Data.Nickname.Value</h1><p class="ui-context-text">@user.Data.ExternalId.Value</p></div>
 	</div>
+	@if (Model.SuccessMessage is not null)
+	{
+		<div class="ui-success" role="status">@Model.SuccessMessage</div>
+	}
+	@if (Model.ErrorMessage is not null)
+	{
+		<div class="ui-error" role="alert">@Model.ErrorMessage</div>
+	}
 	@if (!ViewContext.ViewData.ModelState.IsValid && string.IsNullOrWhiteSpace(nicknameError) && string.IsNullOrWhiteSpace(deleteError) && Model.PendingProvider is null)
 	{
 		<div asp-validation-summary="ModelOnly" class="ui-error" role="alert"></div>
@@ -29,19 +42,19 @@
 	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="nickname-title"
 		x-data="{ nicknameConfirmationOpen: @(nicknameConfirmationOpen ? "true" : "false") }">
 		<div>
-			<h2 id="nickname-title" class="ui-value">Ім’я користувача</h2>
-			<p class="ui-context-text">Змініть ім’я, яке бачать інші сервіси та яке використовується для входу</p>
+			<h2 id="nickname-title" class="ui-value">@Localizer["NicknameTitle"]</h2>
+			<p class="ui-context-text">@Localizer["NicknameDescription"]</p>
 		</div>
 		<form id="change-nickname-form" class="ui-form ui-form--compact" method="post" asp-page-handler="ChangeNickname">
-			<div class="ui-field"><label class="ui-label" asp-for="Nickname">Ім’я користувача</label><input class="ui-input" asp-for="Nickname" required /></div>
+			<div class="ui-field"><label class="ui-label" asp-for="Nickname">@Localizer["NicknameLabel"]</label><input class="ui-input" asp-for="Nickname" required /></div>
 			<div class="ui-actions">
 				@if (Model.OperatorHasTotp)
 				{
-					<button class="ui-button ui-button--primary" type="button" x-on:click="nicknameConfirmationOpen = true">Зберегти зміни</button>
+					<button class="ui-button ui-button--primary" type="button" x-on:click="nicknameConfirmationOpen = true">@Localizer["SaveNickname"]</button>
 				}
 				else
 				{
-					<button class="ui-button ui-button--primary" type="submit">Зберегти зміни</button>
+					<button class="ui-button ui-button--primary" type="submit">@Localizer["SaveNickname"]</button>
 				}
 			</div>
 		</form>
@@ -50,10 +63,10 @@
 			<template x-teleport="body">
 				<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak x-show="nicknameConfirmationOpen" x-on:keydown.escape.window="nicknameConfirmationOpen = false">
 					<div class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true" x-on:click.outside="nicknameConfirmationOpen = false">
-						<div class="flex items-start justify-between gap-4"><div><h2 class="ui-value">Підтвердити зміну імені</h2><p class="ui-context-text">Підтвердьте дію кодом із застосунку-автентифікатора</p></div><button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="nicknameConfirmationOpen = false" aria-label="Скасувати" title="Скасувати"><iconify-icon icon="solar:close-circle-linear"></iconify-icon></button></div>
+						<div class="flex items-start justify-between gap-4"><div><h2 class="ui-value">@Localizer["NicknameConfirmationTitle"]</h2><p class="ui-context-text">@Localizer["NicknameConfirmationDescription"]</p></div><button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="nicknameConfirmationOpen = false" aria-label="@Localizer["Cancel"]" title="@Localizer["Cancel"]"><iconify-icon icon="solar:close-circle-linear"></iconify-icon></button></div>
 						@if (!string.IsNullOrWhiteSpace(nicknameError)) { <div class="ui-error" role="alert">@nicknameError</div> }
-						<div class="ui-field"><label class="ui-label" for="nickname-totp">Код із застосунку-автентифікатора</label><input class="ui-input" id="nickname-totp" name="TotpCode" value="@Model.TotpCode" form="change-nickname-form" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required /></div>
-						<div class="ui-actions"><button class="ui-button ui-button--primary" form="change-nickname-form" type="submit">Зберегти зміни</button></div>
+						<div class="ui-field"><label class="ui-label" for="nickname-totp">@Localizer["TotpCode"]</label><input class="ui-input" id="nickname-totp" name="TotpCode" value="@Model.TotpCode" form="change-nickname-form" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required /></div>
+						<div class="ui-actions"><button class="ui-button ui-button--primary" form="change-nickname-form" type="submit">@Localizer["SaveNickname"]</button></div>
 					</div>
 				</div>
 			</template>
@@ -62,8 +75,8 @@
 
 	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="providers-title">
 		<div>
-			<h2 id="providers-title" class="ui-value">Способи входу</h2>
-			<p class="ui-context-text">Вкажіть ідентифікатор у сервісі, щоб додати або змінити прив’язку. Очистьте поле, щоб відв’язати спосіб входу.</p>
+			<h2 id="providers-title" class="ui-value">@Localizer["ProvidersTitle"]</h2>
+			<p class="ui-context-text">@Localizer["ProvidersDescription"]</p>
 		</div>
 		<div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
 			@foreach (var provider in ZyunSoft.Identity.Service.Razor.Pages.Users.Edit.IndexModel.SupportedProviders)
@@ -74,29 +87,26 @@
 				var providerError = confirmationOpen
 					? ViewData.ModelState[nameof(Model.TotpCode)]?.Errors.FirstOrDefault()?.ErrorMessage
 						?? ViewData.ModelState[nameof(Model.ProviderId)]?.Errors.FirstOrDefault()?.ErrorMessage
+						?? ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage
 					: null;
 				<div class="ui-choice-card ui-choice-card--provider ui-stack ui-stack--compact" x-data="{ confirmationOpen: @(confirmationOpen ? "true" : "false") }">
 					<div class="ui-choice-main">
 						<span class="ui-choice-icon @(provider switch { ZyunSoft.Identity.Service.SharedKernel.Enums.Provider.Discord => "ui-choice-icon--discord", ZyunSoft.Identity.Service.SharedKernel.Enums.Provider.Telegram => "ui-choice-icon--telegram", _ => "ui-choice-icon--google" })">
 							<iconify-icon class="ui-choice-icon-mark" icon="@(provider switch { ZyunSoft.Identity.Service.SharedKernel.Enums.Provider.Discord => "simple-icons:discord", ZyunSoft.Identity.Service.SharedKernel.Enums.Provider.Telegram => "simple-icons:telegram", _ => "simple-icons:google" })"></iconify-icon>
 						</span>
-						<div><p class="ui-value">@provider</p><p class="ui-context-text">@(account is null ? "Не прив’язано" : "Прив’язано")</p></div>
+						<div><p class="ui-value">@provider</p><p class="ui-context-text">@(account is null ? Localizer["ProviderNotLinked"] : Localizer["ProviderLinked"])</p></div>
 					</div>
 					<form id="provider-form-@provider" class="ui-form ui-form--compact" method="post" asp-page-handler="SetProvider">
 						<input name="provider" type="hidden" value="@provider" />
-						<div class="ui-field"><label class="ui-label" for="provider-id-@provider">Ідентифікатор у @provider</label><input class="ui-input" id="provider-id-@provider" name="ProviderId" value="@providerId" placeholder="Вкажіть ідентифікатор у сервісі" /></div>
+						<div class="ui-field"><label class="ui-label" for="provider-id-@provider">@Localizer["ProviderIdLabel", provider]</label><input class="ui-input" id="provider-id-@provider" name="ProviderId" value="@providerId" placeholder="@Localizer["ProviderIdPlaceholder"]" /></div>
 						<div class="ui-actions">
 							@if (Model.OperatorHasTotp)
 							{
-								<button class="ui-button ui-button--primary" type="button" x-on:click="confirmationOpen = true">Зберегти</button>
+								<button class="ui-button ui-button--primary" type="button" x-on:click="confirmationOpen = true">@Localizer["SaveProvider"]</button>
 							}
 							else
 							{
-								<button class="ui-button ui-button--primary" type="submit">Зберегти</button>
-							}
-							@if (account is not null)
-							{
-								<button class="ui-button ui-button--danger" type="button" x-on:click="document.getElementById('provider-id-@provider').value = ''; @(Model.OperatorHasTotp ? "confirmationOpen = true" : "document.getElementById('provider-form-@provider').requestSubmit()")">Відв’язати</button>
+								<button class="ui-button ui-button--primary" type="submit">@Localizer["SaveProvider"]</button>
 							}
 						</div>
 					</form>
@@ -105,10 +115,10 @@
 						<template x-teleport="body">
 							<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak x-show="confirmationOpen" x-on:keydown.escape.window="confirmationOpen = false">
 								<div class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" role="dialog" aria-modal="true" x-on:click.outside="confirmationOpen = false">
-									<div class="flex items-start justify-between gap-4"><div><h2 class="ui-value">Зберегти @provider</h2><p class="ui-context-text">Підтвердьте зміну або відв’язування способу входу кодом із застосунку</p></div><button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="confirmationOpen = false" aria-label="Скасувати" title="Скасувати"><iconify-icon icon="solar:close-circle-linear"></iconify-icon></button></div>
+									<div class="flex items-start justify-between gap-4"><div><h2 class="ui-value">@Localizer["SaveProviderConfirmationTitle", provider]</h2><p class="ui-context-text">@Localizer["SaveProviderConfirmationDescription"]</p></div><button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="confirmationOpen = false" aria-label="@Localizer["Cancel"]" title="@Localizer["Cancel"]"><iconify-icon icon="solar:close-circle-linear"></iconify-icon></button></div>
 									@if (!string.IsNullOrWhiteSpace(providerError)) { <div class="ui-error" role="alert">@providerError</div> }
-									<div class="ui-field"><label class="ui-label" for="provider-totp-@provider">Код із застосунку-автентифікатора</label><input class="ui-input" id="provider-totp-@provider" name="TotpCode" value="@Model.TotpCode" form="provider-form-@provider" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required /></div>
-									<div class="ui-actions"><button class="ui-button ui-button--primary" form="provider-form-@provider" type="submit">Підтвердити</button></div>
+									<div class="ui-field"><label class="ui-label" for="provider-totp-@provider">@Localizer["TotpCode"]</label><input class="ui-input" id="provider-totp-@provider" name="TotpCode" value="@Model.TotpCode" form="provider-form-@provider" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required /></div>
+									<div class="ui-actions"><button class="ui-button ui-button--primary" form="provider-form-@provider" type="submit">@Localizer["Confirm"]</button></div>
 								</div>
 							</div>
 						</template>
@@ -119,15 +129,15 @@
 	</section>
 
 	<section class="ui-note ui-stack ui-stack--compact border-red-500/50" x-data="{ deleteConfirmationOpen: @(deleteConfirmationOpen ? "true" : "false") }">
-		<div class="flex items-start justify-between gap-4"><div><h2 class="ui-value">Видалити користувача</h2><p class="ui-context-text">Дія незворотно видалить користувача, його сесії та налаштування</p></div><button class="ui-button ui-button--danger ui-icon-button" type="button" x-on:click="deleteConfirmationOpen = true" aria-label="Видалити користувача" title="Видалити користувача"><iconify-icon icon="solar:trash-bin-trash-bold"></iconify-icon></button></div>
+		<div class="flex items-start justify-between gap-4"><div><h2 class="ui-value">@Localizer["DeleteUserTitle"]</h2><p class="ui-context-text">@Localizer["DeleteUserDescription"]</p></div><button class="ui-button ui-button--danger ui-icon-button shrink-0" type="button" x-on:click="deleteConfirmationOpen = true" aria-label="@Localizer["DeleteUserButton"]" title="@Localizer["DeleteUserButton"]"><iconify-icon icon="solar:trash-bin-trash-bold"></iconify-icon></button></div>
 		<template x-teleport="body">
 			<div class="fixed inset-0 z-60 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm" x-cloak x-show="deleteConfirmationOpen" x-on:keydown.escape.window="deleteConfirmationOpen = false">
 				<form class="ui-card ui-form ui-form--roomy w-full max-w-lg bg-slate-900/95" method="post" asp-page-handler="Delete" role="dialog" aria-modal="true" x-on:click.outside="deleteConfirmationOpen = false">
-					<div class="flex items-start justify-between gap-4"><div><h2 class="ui-value">Видалити користувача?</h2><p class="ui-context-text">Цю дію неможливо скасувати</p></div><button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="deleteConfirmationOpen = false" aria-label="Скасувати" title="Скасувати"><iconify-icon icon="solar:close-circle-linear"></iconify-icon></button></div>
+					<div class="flex items-start justify-between gap-4"><div><h2 class="ui-value">@Localizer["DeleteUserConfirmationTitle"]</h2><p class="ui-context-text">@Localizer["DeleteUserConfirmationDescription"]</p></div><button class="ui-button ui-icon-button shrink-0" type="button" x-on:click="deleteConfirmationOpen = false" aria-label="@Localizer["Cancel"]" title="@Localizer["Cancel"]"><iconify-icon icon="solar:close-circle-linear"></iconify-icon></button></div>
 					@if (!string.IsNullOrWhiteSpace(deleteError)) { <div class="ui-error" role="alert">@deleteError</div> }
-					<div class="ui-field"><label class="ui-label" asp-for="ConfirmationNickname">Для підтвердження введіть ім’я «@user.Data.Nickname.Value»</label><input class="ui-input" asp-for="ConfirmationNickname" autocomplete="username" placeholder="@user.Data.Nickname.Value" required /></div>
-					@if (Model.OperatorHasTotp) { <div class="ui-field"><label class="ui-label" for="delete-user-totp">Код із застосунку-автентифікатора</label><input class="ui-input" id="delete-user-totp" name="TotpCode" value="@Model.TotpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required /></div> }
-					<div class="ui-actions"><button class="ui-button ui-button--danger" type="submit">Видалити користувача</button></div>
+					<div class="ui-field"><label class="ui-label" asp-for="ConfirmationNickname">@Localizer["DeleteUserNicknameLabel", user.Data.Nickname.Value]</label><input class="ui-input" asp-for="ConfirmationNickname" autocomplete="username" placeholder="@user.Data.Nickname.Value" required /></div>
+					@if (Model.OperatorHasTotp) { <div class="ui-field"><label class="ui-label" for="delete-user-totp">@Localizer["TotpCode"]</label><input class="ui-input" id="delete-user-totp" name="TotpCode" value="@Model.TotpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" required /></div> }
+					<div class="ui-actions"><button class="ui-button ui-button--danger" type="submit">@Localizer["DeleteUserButton"]</button></div>
 				</form>
 			</div>
 		</template>

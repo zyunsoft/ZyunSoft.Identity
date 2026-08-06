@@ -16,6 +16,10 @@ public sealed class IndexModel(UserManagementWorkflow userManagementWorkflow) : 
 {
 	private const int PageSize = 10;
 
+	/// <summary>Одноразове повідомлення про успішну дію.</summary>
+	[TempData]
+	public string? SuccessMessage { get; set; }
+
 	/// <summary>Знайдені користувачі.</summary>
 	public IReadOnlyCollection<User> Users { get; private set; } = [];
 

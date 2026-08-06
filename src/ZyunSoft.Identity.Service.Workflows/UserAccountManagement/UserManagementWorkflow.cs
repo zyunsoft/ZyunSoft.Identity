@@ -166,7 +166,7 @@ public sealed class UserManagementWorkflow(
 		_ = await userProviderManagementWorkflow.ChangeProviderIdAsync(userId, provider, providerId, newProviderId, cancellationToken);
 	}
 
-	/// <summary>Встановлює ідентифікатор способу входу або відв'язує його, якщо значення порожнє.</summary>
+	/// <summary>Встановлює або змінює ідентифікатор способу входу.</summary>
 	public async Task SetProviderAsync(
 		UserId operatorId,
 		UserId userId,
@@ -180,20 +180,8 @@ public sealed class UserManagementWorkflow(
 		User user = await userRepository.GetByIdAsync(userId, cancellationToken);
 		EnsureNotServiceUser(user);
 		UserExternalAccount? existingAccount = user.Data.FindExternalAccount(provider);
-		var normalizedProviderId = providerId?.Trim() ?? string.Empty;
-
-		if (string.IsNullOrEmpty(normalizedProviderId))
-		{
-			if (existingAccount is not null)
-			{
-				_ = await userProviderManagementWorkflow.UnlinkAsync(
-					userId,
-					provider,
-					existingAccount.ProviderIdentity.ProviderId,
-					cancellationToken);
-			}
-			return;
-		}
+		ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+		var normalizedProviderId = providerId.Trim();
 
 		if (existingAccount is null)
 		{

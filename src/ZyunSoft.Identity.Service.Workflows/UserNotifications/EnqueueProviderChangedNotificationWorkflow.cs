@@ -3,6 +3,7 @@ using System.Text.Json;
 using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount;
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Telegram;
+using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Telegram.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.Notifications;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Delivery;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Payloads;
@@ -41,8 +42,12 @@ public sealed class EnqueueProviderChangedNotificationWorkflow(
 		}
 
 		var chatId = telegramChatId ?? GetTelegramChatId(user);
+		if (chatId is null)
+		{
+			return;
+		}
 		DateTimeOffset now = DateTimeOffset.UtcNow;
-		ProviderChangedNotificationPayload payload = new(provider, type, chatId, now);
+		ProviderChangedNotificationPayload payload = new(provider, type, chatId.Value, now);
 		var serializedPayload = JsonSerializer.Serialize(payload, jsonSerializerOptions);
 		foreach (UserNotificationSubscription subscription in subscriptions)
 		{
@@ -61,10 +66,21 @@ public sealed class EnqueueProviderChangedNotificationWorkflow(
 		}
 	}
 
-	private static long GetTelegramChatId(User user)
+	private static long? GetTelegramChatId(User user)
 	{
-		UserExternalAccount account = user.Data.FindExternalAccount(Provider.Telegram)
-			?? throw new InvalidOperationException("У користувача не прив'язано Telegram.");
-		return TelegramChatId.FromProviderId(account.ProviderIdentity.ProviderId).Value;
+		UserExternalAccount? account = user.Data.FindExternalAccount(Provider.Telegram);
+		if (account is null)
+		{
+			return null;
+		}
+
+		try
+		{
+			return TelegramChatId.FromProviderId(account.ProviderIdentity.ProviderId).Value;
+		}
+		catch (TelegramChatIdInvalidException)
+		{
+			return null;
+		}
 	}
 }

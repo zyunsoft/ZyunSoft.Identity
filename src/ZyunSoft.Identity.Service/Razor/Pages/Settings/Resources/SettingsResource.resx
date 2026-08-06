@@ -47,13 +47,13 @@
   <data name="RemoveProviderConfirmation" xml:space="preserve"><value>Ви збираєтеся відв’язати спосіб входу через {0}. Будуть завершені активні входи до проєктів, де він є обов’язковим.</value></data>
   <data name="ProviderLastRemoval" xml:space="preserve"><value>Не можна відв’язати останній спосіб входу</value></data>
   <data name="ProviderNotLinked" xml:space="preserve"><value>Цей спосіб входу вже не підключено</value></data>
+  <data name="TelegramChatIdInvalid" xml:space="preserve"><value>Некоректний Telegram chat ID</value></data>
   <data name="ProviderRemoved" xml:space="preserve"><value>Спосіб входу відв’язано</value></data>
   <data name="ProviderRemovedSessionsTerminated" xml:space="preserve"><value>Спосіб входу відв’язано. Завершено активних входів: {0}</value></data>
   <data name="ProviderUnavailable" xml:space="preserve"><value>Тимчасово недоступний</value></data>
   <data name="NotificationsTitle" xml:space="preserve"><value>Сповіщення</value></data>
   <data name="NotificationsDescription" xml:space="preserve"><value>Оберіть події, про які Ви хочете отримувати повідомлення</value></data>
   <data name="NotificationDestinationTitle" xml:space="preserve"><value>Куди надсилати</value></data>
-  <data name="NotificationDestinationSelected" xml:space="preserve"><value>Обрано</value></data>
   <data name="NotificationChannelRequired" xml:space="preserve"><value>Оберіть канал для надсилання сповіщень або вимкніть усі події</value></data>
   <data name="NotificationEventsTitle" xml:space="preserve"><value>Про що повідомляти</value></data>
   <data name="TelegramNotificationsDescription" xml:space="preserve"><value>Отримуйте повідомлення у прив’язаний обліковий запис Telegram</value></data>

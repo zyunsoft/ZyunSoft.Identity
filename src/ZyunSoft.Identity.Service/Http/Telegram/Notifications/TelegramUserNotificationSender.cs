@@ -3,6 +3,7 @@ using System.Text.Json;
 using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount;
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Telegram;
+using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Telegram.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.Notifications;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Delivery;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Payloads;
@@ -32,8 +33,14 @@ internal sealed class TelegramUserNotificationSender(
 					delivery.Payload,
 					jsonSerializerOptions)
 					?? throw new JsonException("Payload сповіщення про сесію порожній.");
+				var sessionCreatedChatId = GetTelegramChatId(user);
+				if (sessionCreatedChatId is null)
+				{
+					return;
+				}
+
 				await telegramBotClient.SendSessionCreatedNotificationAsync(
-					GetTelegramChatId(user),
+					sessionCreatedChatId.Value,
 					payload,
 					cancellationToken);
 				return;
@@ -52,8 +59,14 @@ internal sealed class TelegramUserNotificationSender(
 					delivery.Payload,
 					jsonSerializerOptions)
 					?? throw new JsonException("Payload сповіщення про запит на авторизацію порожній.");
+				var authorizationRequestChatId = GetTelegramChatId(user);
+				if (authorizationRequestChatId is null)
+				{
+					return;
+				}
+
 				await telegramBotClient.SendAuthorizationRequestNotificationAsync(
-					GetTelegramChatId(user),
+					authorizationRequestChatId.Value,
 					authorizationRequestPayload,
 					cancellationToken);
 				return;
@@ -62,10 +75,21 @@ internal sealed class TelegramUserNotificationSender(
 		}
 	}
 
-	private static long GetTelegramChatId(User user)
+	private static long? GetTelegramChatId(User user)
 	{
-		UserExternalAccount account = user.Data.FindExternalAccount(Provider.Telegram)
-			?? throw new InvalidOperationException("У користувача не прив'язано Telegram.");
-		return TelegramChatId.FromProviderId(account.ProviderIdentity.ProviderId).Value;
+		UserExternalAccount? account = user.Data.FindExternalAccount(Provider.Telegram);
+		if (account is null)
+		{
+			return null;
+		}
+
+		try
+		{
+			return TelegramChatId.FromProviderId(account.ProviderIdentity.ProviderId).Value;
+		}
+		catch (TelegramChatIdInvalidException)
+		{
+			return null;
+		}
 	}
 }
