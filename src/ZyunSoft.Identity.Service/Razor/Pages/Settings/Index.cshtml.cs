@@ -16,6 +16,7 @@ using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
 using ZyunSoft.Identity.Service.Razor.Mapping;
 using ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
+using ZyunSoft.Identity.Service.Razor.Pages.Auth.Resources;
 using ZyunSoft.Identity.Service.Razor.Pages.Settings.Resources;
 using ZyunSoft.Identity.Service.Razor.Services.AuthFlow;
 using ZyunSoft.Identity.Service.Razor.Services.ClientIpAddress;
@@ -50,6 +51,7 @@ public sealed class IndexModel(
 	UserNotificationSubscriptionManager notificationSubscriptionManager,
 	DeleteUserAccountWorkflow deleteUserAccountWorkflow,
 	ChangeOwnNicknameWorkflow changeOwnNicknameWorkflow,
+	IStringLocalizer<AuthResource> authLocalizer,
 	IStringLocalizer<SettingsResource> localizer) : PageModel
 {
 	/// <summary>
@@ -469,7 +471,7 @@ public sealed class IndexModel(
 			}
 			else
 			{
-				ModelState.AddModelError(nameof(NewNickname), "Не вдалося змінити ім’я користувача");
+				ModelState.AddModelError(nameof(NewNickname), NicknameErrorMessageMapper.Map(exception, authLocalizer));
 			}
 			await LoadAsync(cancellationToken);
 			return Page();
