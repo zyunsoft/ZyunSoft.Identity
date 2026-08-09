@@ -6,6 +6,7 @@ using ZyunSoft.Identity.Service.Background.SessionTerminationDelivery.Extensions
 using ZyunSoft.Identity.Service.Background.UserDeletionDelivery.Extensions;
 using ZyunSoft.Identity.Service.Background.UserNicknameChangedDelivery.Extensions;
 using ZyunSoft.Identity.Service.Background.UserNotificationDelivery.Extensions;
+using ZyunSoft.Identity.Service.Background.UserTwoFactorAuthenticationChangedDelivery.Extensions;
 
 namespace ZyunSoft.Identity.Service.Background.Extensions;
 
@@ -23,6 +24,7 @@ internal static class ServiceCollectionExtensions
 			.AddSessionTerminationDeliveryBackgroundService()
 			.AddUserDeletionDeliveryBackgroundService()
 			.AddUserNicknameChangedDeliveryBackgroundService()
+			.AddUserTwoFactorAuthenticationChangedDeliveryBackgroundService()
 			.AddUserNotificationDeliveryBackgroundService();
 	}
 }

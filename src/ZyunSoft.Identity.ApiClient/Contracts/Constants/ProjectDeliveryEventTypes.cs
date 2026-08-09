@@ -20,4 +20,10 @@ public static class ProjectDeliveryEventTypes
 
 	/// <summary>Нікнейм користувача змінено.</summary>
 	public const string UserNicknameChanged = "user.nickname_changed";
+
+	/// <summary>Двоетапну перевірку користувача увімкнено.</summary>
+	public const string UserTwoFactorAuthenticationEnabled = "user.two_factor_authentication_enabled";
+
+	/// <summary>Двоетапну перевірку користувача вимкнено.</summary>
+	public const string UserTwoFactorAuthenticationDisabled = "user.two_factor_authentication_disabled";
 }

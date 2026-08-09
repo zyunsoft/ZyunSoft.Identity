@@ -7,6 +7,7 @@ using ZyunSoft.Identity.Service.Features.User.NicknameReservation.Extensions;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Extensions;
 using ZyunSoft.Identity.Service.Features.User.Persistence.Extensions;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Extensions;
+using ZyunSoft.Identity.Service.Features.User.TwoFactorDelivery.Extensions;
 
 namespace ZyunSoft.Identity.Service.Features.User.Extensions;
 
@@ -26,6 +27,7 @@ public static class ServiceCollectionExtensions
 			.AddUserPersistenceDependencies()
 			.AddUserNicknameReservationDependencies()
 			.AddUserNotificationDependencies()
-			.AddUserTotpDependencies();
+			.AddUserTotpDependencies()
+			.AddUserTwoFactorDeliveryDependencies();
 	}
 }

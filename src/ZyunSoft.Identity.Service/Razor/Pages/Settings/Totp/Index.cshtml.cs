@@ -10,6 +10,7 @@ using ZyunSoft.Identity.Service.Razor.Mapping;
 using ZyunSoft.Identity.Service.Razor.Middlewares.Authentication;
 using ZyunSoft.Identity.Service.Razor.Pages.Settings.Resources;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
+using ZyunSoft.Identity.Service.Workflows.UserAccountManagement;
 
 namespace ZyunSoft.Identity.Service.Razor.Pages.Settings.Totp;
 
@@ -19,6 +20,7 @@ namespace ZyunSoft.Identity.Service.Razor.Pages.Settings.Totp;
 [Authorize(AuthenticationSchemes = AuthenticationDefaults.Scheme)]
 public sealed class IndexModel(
 	UserTotpAuthentication userTotpAuthentication,
+	UserTwoFactorAuthenticationWorkflow userTwoFactorAuthenticationWorkflow,
 	UserRepository userRepository,
 	IStringLocalizer<SettingsResource> localizer) : PageModel
 {
@@ -87,7 +89,7 @@ public sealed class IndexModel(
 
 		try
 		{
-			await userTotpAuthentication.EnableAsync(
+			await userTwoFactorAuthenticationWorkflow.EnableAsync(
 				User.GetRequiredUserId(),
 				PendingTotpSecret ?? string.Empty,
 				new TotpCode(TotpCode ?? string.Empty),

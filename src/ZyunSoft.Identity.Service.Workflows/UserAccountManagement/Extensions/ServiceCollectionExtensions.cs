@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using ZyunSoft.Identity.Service.Workflows.UserAccountManagement.UserDeletionDelivery;
 using ZyunSoft.Identity.Service.Workflows.UserAccountManagement.UserNicknameDelivery;
+using ZyunSoft.Identity.Service.Workflows.UserAccountManagement.UserTwoFactorDelivery.Extensions;
 
 namespace ZyunSoft.Identity.Service.Workflows.UserAccountManagement.Extensions;
 
@@ -17,11 +18,13 @@ internal static class ServiceCollectionExtensions
 
 		_ = services.AddScoped<DeleteUserAccountWorkflow>();
 		_ = services.AddScoped<ChangeOwnNicknameWorkflow>();
+		_ = services.AddScoped<UserTwoFactorAuthenticationWorkflow>();
 		_ = services.AddScoped<UserManagementWorkflow>();
 		_ = services.AddScoped<EnqueueUserDeletionDeliveriesWorkflow>();
 		_ = services.AddScoped<ProcessUserDeletionDeliveryWorkflow>();
 		_ = services.AddScoped<EnqueueUserNicknameChangedDeliveriesWorkflow>();
 		_ = services.AddScoped<ProcessUserNicknameChangedDeliveryWorkflow>();
+		_ = services.AddUserTwoFactorDeliveryWorkflows();
 		return services;
 	}
 }

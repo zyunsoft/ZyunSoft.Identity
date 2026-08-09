@@ -57,7 +57,7 @@ public sealed class UserTotpAuthentication(
 	/// <param name="code">Код з застосунку-автентифікатора.</param>
 	/// <param name="cancellationToken">Токен скасування операції.</param>
 	/// <returns>Завдання ввімкнення TOTP.</returns>
-	public async Task EnableAsync(
+	public async Task<User> EnableAsync(
 		UserId userId,
 		string secret,
 		TotpCode code,
@@ -72,6 +72,7 @@ public sealed class UserTotpAuthentication(
 		TotpAuthentication.Verify(secret, code);
 		user.EnableTotp(totpAuthentication.ProtectSecret(secret));
 		_ = await userRepository.SaveAsync(user, cancellationToken);
+		return user;
 	}
 
 	/// <summary>
@@ -100,7 +101,7 @@ public sealed class UserTotpAuthentication(
 	/// <param name="code">Код з застосунку-автентифікатора.</param>
 	/// <param name="cancellationToken">Токен скасування операції.</param>
 	/// <returns>Завдання вимкнення TOTP.</returns>
-	public async Task DisableAsync(
+	public async Task<User> DisableAsync(
 		UserId userId,
 		TotpCode code,
 		CancellationToken cancellationToken = default)
@@ -110,6 +111,7 @@ public sealed class UserTotpAuthentication(
 		totpAuthentication.VerifyProtected(protectedSecret, code);
 		user.DisableTotp();
 		_ = await userRepository.SaveAsync(user, cancellationToken);
+		return user;
 	}
 
 	/// <summary>

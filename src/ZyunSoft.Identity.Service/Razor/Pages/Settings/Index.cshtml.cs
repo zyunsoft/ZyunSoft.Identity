@@ -39,6 +39,7 @@ namespace ZyunSoft.Identity.Service.Razor.Pages.Settings;
 [Authorize(AuthenticationSchemes = AuthenticationDefaults.Scheme)]
 public sealed class IndexModel(
 	UserTotpAuthentication userTotpAuthentication,
+	UserTwoFactorAuthenticationWorkflow userTwoFactorAuthenticationWorkflow,
 	UserRepository userRepository,
 	ProjectRepository projectRepository,
 	IOptions<AuthenticationEnvironmentOptions> authenticationOptions,
@@ -203,7 +204,7 @@ public sealed class IndexModel(
 		ResetFlashMessages();
 		try
 		{
-			await userTotpAuthentication.EnableAsync(
+			await userTwoFactorAuthenticationWorkflow.EnableAsync(
 				User.GetRequiredUserId(),
 				PendingTotpSecret ?? string.Empty,
 				new TotpCode(TotpCode ?? string.Empty),
@@ -232,7 +233,7 @@ public sealed class IndexModel(
 		ResetFlashMessages();
 		try
 		{
-			await userTotpAuthentication.DisableAsync(
+			await userTwoFactorAuthenticationWorkflow.DisableAsync(
 				User.GetRequiredUserId(),
 				new TotpCode(TotpCode ?? string.Empty),
 				cancellationToken);

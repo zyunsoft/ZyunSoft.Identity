@@ -278,12 +278,12 @@ public sealed class TelegramBotClient(
 			return;
 		}
 
-		List<string> lines = new List<string>
-		{
+		List<string> lines =
+		[
 			"🔐 *Новий запит на авторизацію*",
 			string.Empty,
 			$"*Проєкт:* {EscapeMarkdownV2(payload.ProjectName)}"
-		};
+		];
 		if (!string.IsNullOrWhiteSpace(payload.ProjectDescription))
 		{
 			lines.Add($"*Опис:* {EscapeMarkdownV2(payload.ProjectDescription)}");
@@ -331,7 +331,7 @@ public sealed class TelegramBotClient(
 			return;
 		}
 
-		var (action, emoji) = payload.Type switch
+		(string? action, string? emoji) = payload.Type switch
 		{
 			UserNotificationType.ProviderLinked => ("підключено", "✅"),
 			UserNotificationType.ProviderUnlinked => ("відв’язано", "⚠️"),
@@ -484,7 +484,7 @@ public sealed class TelegramBotClient(
 			return string.Empty;
 		}
 
-		StringBuilder builder = new StringBuilder(value.Length + 16);
+		StringBuilder builder = new(value.Length + 16);
 		foreach (var character in value)
 		{
 			switch (character)
