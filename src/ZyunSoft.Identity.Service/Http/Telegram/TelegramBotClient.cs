@@ -331,7 +331,7 @@ public sealed class TelegramBotClient(
 			return;
 		}
 
-		(string? action, string? emoji) = payload.Type switch
+		(var action, var emoji) = payload.Type switch
 		{
 			UserNotificationType.ProviderLinked => ("підключено", "✅"),
 			UserNotificationType.ProviderUnlinked => ("відв’язано", "⚠️"),

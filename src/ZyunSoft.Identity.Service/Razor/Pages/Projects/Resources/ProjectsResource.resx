@@ -326,7 +326,7 @@
     <comment/>
   </data>
   <data name="EventCallbackUrlHelp" xml:space="preserve">
-    <value>Отримує всі фонові події: auth-flow.confirmed, auth-flow.cancelled, auth-flow.expired, session.terminated, user.deleted і user.nickname_changed</value>
+    <value>Отримує всі фонові події: auth-flow.confirmed, auth-flow.cancelled, auth-flow.expired, session.terminated, user.deleted, user.nickname_changed, user.two_factor_authentication_enabled і user.two_factor_authentication_disabled</value>
     <comment/>
   </data>
   <data name="ExchangeName" xml:space="preserve">

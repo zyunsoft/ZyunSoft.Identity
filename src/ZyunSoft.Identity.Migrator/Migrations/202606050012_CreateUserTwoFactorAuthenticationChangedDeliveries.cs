@@ -32,6 +32,6 @@ public sealed class CreateUserTwoFactorAuthenticationChangedDeliveries : Migrati
 	/// <inheritdoc />
 	public override void Down()
 	{
-		Delete.Table(DatabaseTableNames.UserTwoFactorAuthenticationChangedDeliveries);
+		_ = Delete.Table(DatabaseTableNames.UserTwoFactorAuthenticationChangedDeliveries);
 	}
 }

@@ -16,6 +16,6 @@
 	}
 
 	.ui-context-text {
-		@apply max-w-2xl text-sm leading-7 text-slate-300 sm:text-base;
+		@apply w-full max-w-none text-sm leading-7 text-slate-300 sm:text-base;
 	}
 }
