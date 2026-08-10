@@ -221,13 +221,15 @@ public sealed class TelegramBotClient(
 		string? originalText = null,
 		CancellationToken cancellationToken = default)
 	{
-		var status = $"✅ Сесію {sessionId:D} завершено.";
+		var status = "✅ Сесію завершено.";
 		var text = AppendStatus(originalText, status);
 		await EditCompletedMessageAsync(chatId, messageId, text, status, cancellationToken);
 	}
 
-	private static string AppendStatus(string? originalText, string status) =>
-		string.IsNullOrWhiteSpace(originalText) ? status : $"{originalText}\n\n{status}";
+	private static string AppendStatus(string? originalText, string status)
+	{
+		return string.IsNullOrWhiteSpace(originalText) ? status : $"{originalText}\n\n{status}";
+	}
 
 	private async Task EditCompletedMessageAsync(
 		long chatId,
@@ -390,7 +392,7 @@ public sealed class TelegramBotClient(
 		string? originalText,
 		CancellationToken cancellationToken = default)
 	{
-		string text = string.IsNullOrWhiteSpace(originalText)
+		var text = string.IsNullOrWhiteSpace(originalText)
 			? "🔐 Відкрийте форму нижче та введіть код із застосунку-автентифікатора."
 			: $"{RemoveAuthorizationInstruction(originalText)}\n\n🔐 Відкрийте форму нижче та введіть код із застосунку-автентифікатора.";
 		await SendInteractionUpdateAsync(
@@ -517,8 +519,9 @@ public sealed class TelegramBotClient(
 			cancellationToken);
 	}
 
-	private static string RemoveAuthorizationInstruction(string text) =>
-		string.Join(
+	private static string RemoveAuthorizationInstruction(string text)
+	{
+		return string.Join(
 			'\n',
 			text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
 			.Where(line =>
@@ -528,13 +531,16 @@ public sealed class TelegramBotClient(
 				&& !line.Contains("Ви впевнені, що хочете підтвердити авторизацію", StringComparison.OrdinalIgnoreCase)
 					&& !line.Contains("Після підтвердження проєкт зможе створити", StringComparison.OrdinalIgnoreCase)))
 			.Trim();
+	}
 
-	private static string ToPlainTelegramText(string text) =>
-		text.Replace("\\.", ".", StringComparison.Ordinal)
+	private static string ToPlainTelegramText(string text)
+	{
+		return text.Replace("\\.", ".", StringComparison.Ordinal)
 			.Replace("\\?", "?", StringComparison.Ordinal)
 			.Replace("\\-", "-", StringComparison.Ordinal)
 			.Replace("*", string.Empty, StringComparison.Ordinal)
 			.Replace("`", string.Empty, StringComparison.Ordinal);
+	}
 
 	/// <summary>Показує додаткове підтвердження авторизації в повідомленні.</summary>
 	public Task EditAuthorizationConfirmationAsync(
@@ -602,6 +608,8 @@ public sealed class TelegramBotClient(
 		{
 			UserNotificationType.ProviderLinked => ("прив’язано", "✅"),
 			UserNotificationType.ProviderUnlinked => ("відв’язано", "⚠️"),
+			UserNotificationType.SessionCreated => throw new NotImplementedException(),
+			UserNotificationType.AuthorizationRequestReceived => throw new NotImplementedException(),
 			_ => ("змінено", "ℹ️")
 		};
 		var text = $"""
@@ -711,7 +719,7 @@ public sealed class TelegramBotClient(
 			cancellationToken);
 		if (!response.IsSuccessStatusCode)
 		{
-			string responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+			var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
 			throw new HttpRequestException(
 				$"Telegram API method '{method}' failed: {responseBody}",
 				null,

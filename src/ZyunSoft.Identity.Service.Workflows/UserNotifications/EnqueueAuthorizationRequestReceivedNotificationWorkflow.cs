@@ -28,6 +28,14 @@ public sealed class EnqueueAuthorizationRequestReceivedNotificationWorkflow(
 		ArgumentNullException.ThrowIfNull(user);
 		ArgumentNullException.ThrowIfNull(project);
 		ArgumentNullException.ThrowIfNull(flow);
+		// Не сповіщаємо користувача про адресний запит, доки він не має
+		// всіх способів входу, які проєкт визначив обов'язковими.
+		// Сам flow при цьому зберігається: його можна завершити іншим дозволеним шляхом,
+		// а перевірка перед створенням сесії все одно виконується окремо.
+		if (project.Data.RequiredProviders.HasAnyMissing(user.Data.ToProviderMask()))
+		{
+			return;
+		}
 		if (!project.Data.AuthCompletion.SupportsBackgroundDelivery)
 		{
 			return;
@@ -49,7 +57,7 @@ public sealed class EnqueueAuthorizationRequestReceivedNotificationWorkflow(
 			flow.IpAddress.ToString(),
 			flow.CreatedAt);
 		DateTimeOffset now = DateTimeOffset.UtcNow;
-		string serializedPayload = JsonSerializer.Serialize(payload, jsonSerializerOptions);
+		var serializedPayload = JsonSerializer.Serialize(payload, jsonSerializerOptions);
 		foreach (UserNotificationSubscription subscription in subscriptions)
 		{
 			await deliveryRepository.EnqueueAsync(

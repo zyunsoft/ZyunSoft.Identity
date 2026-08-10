@@ -1,17 +1,16 @@
-using System.Text.Json.Serialization;
 using System.Globalization;
+using System.Text.Json.Serialization;
 
 using Microsoft.AspNetCore.Mvc;
 
-using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.AuthFlow;
+using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
-using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
-using ZyunSoft.Identity.Service.Http.AuthFlow;
 using ZyunSoft.Identity.Service.Http.SessionUpdates;
 using ZyunSoft.Identity.Service.Http.Telegram;
-using ZyunSoft.Identity.Service.Workflows.UserNotifications;
+using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Telegram;
+using ZyunSoft.Identity.Service.Workflows.UserNotifications;
 
 namespace ZyunSoft.Identity.Service.Http.Controllers.Api.Telegram;
 
@@ -102,9 +101,7 @@ public sealed class WebhookController(
 				new AuthFlowId(confirmationFlowId), callbackQuery.From.Id.ToString(CultureInfo.InvariantCulture), cancellationToken);
 				if (preview.RequiresTotp)
 				{
-					long? promptMessageId = await telegramBotClient.SendAuthorizationTotpPromptAsync(message.Chat.Id, message.MessageId, confirmationFlowId, message.Text, cancellationToken);
-					if (promptMessageId is null)
-						throw new InvalidOperationException("Не вдалося відкрити форму введення коду TOTP.");
+					long? promptMessageId = await telegramBotClient.SendAuthorizationTotpPromptAsync(message.Chat.Id, message.MessageId, confirmationFlowId, message.Text, cancellationToken) ?? throw new InvalidOperationException("Не вдалося відкрити форму введення коду TOTP.");
 					authorizationReplyStore.Set(message.Chat.Id, confirmationFlowId, callbackQuery.From.Id, message.MessageId, promptMessageId.Value, message.Text);
 					await telegramBotClient.AnswerCallbackQueryAsync(callbackQuery.Id, "🔐 Введіть код 2FA", cancellationToken);
 					return;
@@ -127,8 +124,8 @@ public sealed class WebhookController(
 			{
 				TelegramUserAuthorizationRequestPreview preview = await authorizationRequestWorkflow.PreviewAsync(
 					new AuthFlowId(approvalFlowId), callbackQuery.From.Id.ToString(CultureInfo.InvariantCulture), cancellationToken);
-				string providerId = callbackQuery.From.Id.ToString(CultureInfo.InvariantCulture);
-				string? totpCode = authorizationReplyStore.TryGet(message.Chat.Id, callbackQuery.From.Id, out var pending, approvalFlowId)
+				var providerId = callbackQuery.From.Id.ToString(CultureInfo.InvariantCulture);
+				var totpCode = authorizationReplyStore.TryGet(message.Chat.Id, callbackQuery.From.Id, out TelegramPendingAuthorization? pending, approvalFlowId)
 					? pending.TotpCode
 					: null;
 				TelegramUserAuthorizationRequestResult result = await authorizationRequestWorkflow.ConfirmAsync(
@@ -352,11 +349,11 @@ public sealed class WebhookController(
 		{
 			await authorizationRequestWorkflow.ValidateTotpAsync(
 				new AuthFlowId(pendingAuthorization.FlowId),
-				ZyunSoft.Identity.Service.SharedKernel.Enums.Provider.Telegram,
+				SharedKernel.Enums.Provider.Telegram,
 				telegramUserId.ToString(CultureInfo.InvariantCulture),
 				code,
 				cancellationToken);
-			authorizationReplyStore.TrySetCode(chatId, pendingAuthorization.FlowId, telegramUserId, code);
+			_ = authorizationReplyStore.TrySetCode(chatId, pendingAuthorization.FlowId, telegramUserId, code);
 			await telegramBotClient.EditAuthorizationConfirmationAsync(chatId, pendingAuthorization.OriginalMessageId, pendingAuthorization.FlowId, pendingAuthorization.OriginalText, cancellationToken);
 		}
 		catch (TotpCodeInvalidException)
@@ -387,7 +384,7 @@ public sealed class WebhookController(
 	{
 		if (!result.IsConfirmed || result.MissingProviders.Count > 0)
 		{
-			string providers = string.Join(", ", result.MissingProviders);
+			var providers = string.Join(", ", result.MissingProviders);
 			await telegramBotClient.EditAuthorizationRequestAsync(
 				chatId,
 				messageId,
@@ -425,7 +422,10 @@ public sealed class WebhookController(
 			&& Guid.TryParse(data[prefix.Length..], out flowId);
 	}
 
-	private static string EscapeMarkdownV2(string value) => value.Replace(".", "\\.", StringComparison.Ordinal).Replace("-", "\\-", StringComparison.Ordinal);
+	private static string EscapeMarkdownV2(string value)
+	{
+		return value.Replace(".", "\\.", StringComparison.Ordinal).Replace("-", "\\-", StringComparison.Ordinal);
+	}
 }
 
 /// <summary>Оновлення, що надсилає Telegram Bot API.</summary>

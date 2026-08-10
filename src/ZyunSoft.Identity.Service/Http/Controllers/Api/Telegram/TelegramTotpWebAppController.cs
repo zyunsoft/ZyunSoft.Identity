@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Primitives;
 
 using ZyunSoft.Identity.Service.Features.AuthFlow;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
@@ -32,16 +33,24 @@ public sealed class TelegramTotpWebAppController(
 	public async Task<IActionResult> PostAsync([FromBody] TelegramTotpWebAppRequest request, CancellationToken cancellationToken)
 	{
 		if (!options.IsConfigured)
+		{
 			return StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Telegram-бот не налаштований." });
+		}
 
 		if (request.FlowId == Guid.Empty || string.IsNullOrWhiteSpace(request.InitData))
+		{
 			return BadRequest(new { message = "Не вдалося підтвердити Telegram-користувача." });
+		}
 
-		if (!TryGetTelegramUserId(request.InitData, out long telegramUserId))
+		if (!TryGetTelegramUserId(request.InitData, out var telegramUserId))
+		{
 			return Unauthorized(new { message = "Відкрийте цю форму з Telegram-бота." });
+		}
 
 		if (!authorizationReplyStore.TryGetByFlowAndTelegramUser(request.FlowId, telegramUserId, out TelegramPendingAuthorization pending))
+		{
 			return BadRequest(new { message = "Запит уже неактуальний або його вже оброблено." });
+		}
 
 		if (string.Equals(request.Action, "cancel", StringComparison.Ordinal))
 		{
@@ -67,7 +76,9 @@ public sealed class TelegramTotpWebAppController(
 		if (string.Equals(request.Action, "validate", StringComparison.Ordinal))
 		{
 			if (string.IsNullOrWhiteSpace(request.Code))
+			{
 				return BadRequest(new { message = "Введіть шестизначний код." });
+			}
 
 			try
 			{
@@ -75,7 +86,7 @@ public sealed class TelegramTotpWebAppController(
 					new AuthFlowId(request.FlowId), Provider.Telegram,
 					telegramUserId.ToString(System.Globalization.CultureInfo.InvariantCulture),
 					request.Code.Trim(), cancellationToken);
-				authorizationReplyStore.TrySetCode(pending.ChatId, request.FlowId, telegramUserId, request.Code.Trim());
+				_ = authorizationReplyStore.TrySetCode(pending.ChatId, request.FlowId, telegramUserId, request.Code.Trim());
 				await telegramBotClient.EditAuthorizationConfirmationAsync(
 					pending.ChatId,
 					pending.OriginalMessageId,
@@ -117,7 +128,9 @@ public sealed class TelegramTotpWebAppController(
 		}
 
 		if (!string.Equals(request.Action, "confirm", StringComparison.Ordinal))
+		{
 			return BadRequest(new { message = "Спочатку перевірте код." });
+		}
 
 		try
 		{
@@ -126,7 +139,7 @@ public sealed class TelegramTotpWebAppController(
 				new AuthFlowId(request.FlowId),
 				telegramUserId.ToString(System.Globalization.CultureInfo.InvariantCulture),
 				cancellationToken);
-			var result = await authorizationRequestWorkflow.ConfirmAsync(
+			TelegramUserAuthorizationRequestResult result = await authorizationRequestWorkflow.ConfirmAsync(
 				new AuthFlowId(request.FlowId),
 				telegramUserId.ToString(System.Globalization.CultureInfo.InvariantCulture),
 				preview.RequiresTotp ? pending.TotpCode : null,
@@ -207,21 +220,23 @@ public sealed class TelegramTotpWebAppController(
 	private bool TryGetTelegramUserId(string initData, out long userId)
 	{
 		userId = default;
-		var values = QueryHelpers.ParseQuery(initData);
-		if (!values.TryGetValue("hash", out var hashValue)
+		Dictionary<string, StringValues> values = QueryHelpers.ParseQuery(initData);
+		if (!values.TryGetValue("hash", out StringValues hashValue)
 			|| string.IsNullOrWhiteSpace(hashValue)
-			|| !values.TryGetValue("user", out var userValue)
-			|| !values.TryGetValue("auth_date", out var authDateValue)
-			|| !long.TryParse(authDateValue, out long authDate)
+			|| !values.TryGetValue("user", out StringValues userValue)
+			|| !values.TryGetValue("auth_date", out StringValues authDateValue)
+			|| !long.TryParse(authDateValue, out var authDate)
 			|| Math.Abs(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - authDate) > 600)
+		{
 			return false;
+		}
 
 		var dataCheckString = string.Join('\n', values
 			.Where(pair => !string.Equals(pair.Key, "hash", StringComparison.Ordinal))
 			.OrderBy(pair => pair.Key, StringComparer.Ordinal)
 			.Select(pair => $"{pair.Key}={pair.Value}"));
-		byte[] secretKey = HMACSHA256.HashData(Encoding.UTF8.GetBytes("WebAppData"), Encoding.UTF8.GetBytes(options.Token!));
-		byte[] expectedHash = HMACSHA256.HashData(secretKey, Encoding.UTF8.GetBytes(dataCheckString));
+		var secretKey = HMACSHA256.HashData(Encoding.UTF8.GetBytes("WebAppData"), Encoding.UTF8.GetBytes(options.Token!));
+		var expectedHash = HMACSHA256.HashData(secretKey, Encoding.UTF8.GetBytes(dataCheckString));
 		byte[] providedHash;
 		try
 		{
@@ -232,7 +247,9 @@ public sealed class TelegramTotpWebAppController(
 			return false;
 		}
 		if (!CryptographicOperations.FixedTimeEquals(expectedHash, providedHash))
+		{
 			return false;
+		}
 
 		try
 		{

@@ -16,7 +16,9 @@ public sealed class IndexModel : PageModel
 	public IActionResult OnGet(Guid flowId)
 	{
 		if (flowId == Guid.Empty)
+		{
 			return BadRequest("Некоректний ідентифікатор запиту.");
+		}
 
 		FlowId = flowId;
 		return Page();

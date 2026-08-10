@@ -413,20 +413,25 @@ public sealed class IndexModel(
 
 			List<UserNotificationSubscription> subscriptions = [];
 			UserNotificationChannel[] channels = [
-				.. (TelegramNotificationsEnabled ? new[] { UserNotificationChannel.Telegram } : Array.Empty<UserNotificationChannel>()),
-				.. (DiscordNotificationsEnabled ? new[] { UserNotificationChannel.Discord } : Array.Empty<UserNotificationChannel>())
+				.. TelegramNotificationsEnabled ? [UserNotificationChannel.Telegram] : Array.Empty<UserNotificationChannel>(),
+				.. DiscordNotificationsEnabled ? [UserNotificationChannel.Discord] : Array.Empty<UserNotificationChannel>()
 			];
 			foreach (UserNotificationChannel channel in channels)
 			{
 				if (TelegramSessionCreatedNotifications)
+				{
 					subscriptions.Add(new(userId, channel, UserNotificationType.SessionCreated));
+				}
+
 				if (TelegramProviderChangedNotifications)
 				{
 					subscriptions.Add(new(userId, channel, UserNotificationType.ProviderLinked));
 					subscriptions.Add(new(userId, channel, UserNotificationType.ProviderUnlinked));
 				}
 				if (TelegramAuthorizationRequestNotifications)
+				{
 					subscriptions.Add(new(userId, channel, UserNotificationType.AuthorizationRequestReceived));
+				}
 			}
 			await notificationSubscriptionManager.UpdateAsync(userId, subscriptions, cancellationToken);
 			SuccessMessage = localizer["NotificationsSaved"].Value;

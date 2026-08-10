@@ -56,7 +56,7 @@ public sealed class DiscordBotClient(IHttpClientFactory httpClientFactory, Disco
 		ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
 		ArgumentNullException.ThrowIfNull(payload);
 		var channelId = await CreateDirectMessageAsync(providerId, cancellationToken);
-		var action = payload.Type == UserNotificationType.ProviderLinked ? "прив’язано" : "відв’язано";
+		_ = payload.Type == UserNotificationType.ProviderLinked ? "прив’язано" : "відв’язано";
 		await SendMessageAsync(channelId, new
 		{
 			embeds = new[]

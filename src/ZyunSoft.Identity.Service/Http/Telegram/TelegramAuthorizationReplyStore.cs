@@ -22,7 +22,7 @@ public sealed class TelegramAuthorizationReplyStore
 		long? promptMessageId = null)
 	{
 		authorization = default!;
-		var entry = pending.FirstOrDefault(x =>
+		KeyValuePair<(long ChatId, Guid FlowId), TelegramPendingAuthorization> entry = pending.FirstOrDefault(x =>
 			x.Key.ChatId == chatId
 			&& (!flowId.HasValue || x.Key.FlowId == flowId.Value)
 			&& (!promptMessageId.HasValue || x.Value.PromptMessageId == promptMessageId.Value));
@@ -34,7 +34,7 @@ public sealed class TelegramAuthorizationReplyStore
 		{
 			if (!entry.Equals(default(KeyValuePair<(long ChatId, Guid FlowId), TelegramPendingAuthorization>)))
 			{
-				pending.TryRemove(entry.Key, out _);
+				_ = pending.TryRemove(entry.Key, out _);
 			}
 			return false;
 		}
@@ -46,8 +46,11 @@ public sealed class TelegramAuthorizationReplyStore
 	/// <summary>Зберігає код після успішної первинної перевірки.</summary>
 	public bool TrySetCode(long chatId, Guid flowId, long telegramUserId, string code)
 	{
-		if (!pending.TryGetValue((chatId, flowId), out var value) || value.TelegramUserId != telegramUserId)
+		if (!pending.TryGetValue((chatId, flowId), out TelegramPendingAuthorization? value) || value.TelegramUserId != telegramUserId)
+		{
 			return false;
+		}
+
 		pending[(chatId, flowId)] = value with { TotpCode = code };
 		return true;
 	}
@@ -56,14 +59,17 @@ public sealed class TelegramAuthorizationReplyStore
 	public bool TryGetByFlowAndTelegramUser(Guid flowId, long telegramUserId, out TelegramPendingAuthorization authorization)
 	{
 		authorization = default!;
-		var entry = pending.FirstOrDefault(x => x.Key.FlowId == flowId && x.Value.TelegramUserId == telegramUserId);
+		KeyValuePair<(long ChatId, Guid FlowId), TelegramPendingAuthorization> entry = pending.FirstOrDefault(x => x.Key.FlowId == flowId && x.Value.TelegramUserId == telegramUserId);
 		if (entry.Equals(default(KeyValuePair<(long ChatId, Guid FlowId), TelegramPendingAuthorization>))
 			|| !pending.TryGetValue(entry.Key, out TelegramPendingAuthorization? value)
 			|| value is null
 			|| value.ExpiresAt <= DateTimeOffset.UtcNow)
 		{
 			if (!entry.Equals(default(KeyValuePair<(long ChatId, Guid FlowId), TelegramPendingAuthorization>)))
-				pending.TryRemove(entry.Key, out _);
+			{
+				_ = pending.TryRemove(entry.Key, out _);
+			}
+
 			return false;
 		}
 
@@ -72,8 +78,10 @@ public sealed class TelegramAuthorizationReplyStore
 	}
 
 	/// <summary>Видаляє очікування після успішної обробки коду.</summary>
-	public void Remove(long chatId, Guid flowId) => pending.TryRemove((chatId, flowId), out _);
-
+	public void Remove(long chatId, Guid flowId)
+	{
+		pending.TryRemove((chatId, flowId), out _);
+	}
 }
 
 /// <summary>Дані очікуваного підтвердження auth flow.</summary>

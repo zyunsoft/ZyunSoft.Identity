@@ -6,16 +6,15 @@ using Microsoft.Extensions.Primitives;
 
 using NSec.Cryptography;
 
-using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.AuthFlow;
+using ZyunSoft.Identity.Service.Features.Session;
 using ZyunSoft.Identity.Service.Features.User;
-using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
 using ZyunSoft.Identity.Service.Http.Discord;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
 using ZyunSoft.Identity.Service.SharedKernel.Exceptions;
-using ZyunSoft.Identity.Service.Workflows.UserNotifications;
 using ZyunSoft.Identity.Service.Workflows.AuthFlow.Telegram;
+using ZyunSoft.Identity.Service.Workflows.UserNotifications;
 
 namespace ZyunSoft.Identity.Service.Http.Controllers.Api.Discord;
 
@@ -64,175 +63,175 @@ public sealed class InteractionsController(
 		}
 		using (document)
 		{
-		JsonElement root = document.RootElement;
-		if (root.TryGetProperty("type", out JsonElement type) && type.GetInt32() == 1)
-		{
-			return new JsonResult(new { type = 1 });
-		}
-
-		var customId = root.TryGetProperty("data", out JsonElement data)
-			&& data.TryGetProperty("custom_id", out JsonElement custom)
-			? custom.GetString()
-			: null;
-		if (customId is null
-			&& root.TryGetProperty("data", out JsonElement commandData)
-			&& commandData.TryGetProperty("name", out JsonElement commandName)
-			&& (commandName.GetString() == "logout_all_sessions" || commandName.GetString() == "завершити_всі_сесії")
-			&& TryGetDiscordUserId(root, out var commandDiscordUserId))
-		{
-			ArgumentNullException.ThrowIfNull(commandDiscordUserId);
-			var count = await terminateSessionWorkflow.GetActiveSessionCountAsync(
-				Provider.Discord, commandDiscordUserId, cancellationToken);
-			return InteractionResponse(
-				count == 0 ? "✅ Усі сесії вже завершено." : $"⚠️ Підтвердьте завершення всіх активних сесій ({count}).",
-				count == 0 ? Array.Empty<object>() : AllSessionsConfirmationComponents());
-		}
-		if (customId is not null && customId.StartsWith("session_logout_request:", StringComparison.Ordinal)
-			&& Guid.TryParse(customId["session_logout_request:".Length..], out Guid sessionId)
-			&& TryGetDiscordUserId(root, out var discordUserId))
-		{
-			ArgumentNullException.ThrowIfNull(discordUserId);
-			// На першому натисканні відповідаємо без запитів до БД, щоб Discord
-			// не вважав interaction простроченим. Перевірки виконуються після підтвердження.
-			return UpdateMessage(
-				"⚠️ Ви впевнені, що хочете завершити цю сесію?",
-				ConfirmationComponents(sessionId));
-		}
-
-		if (customId == "sessions_logout_all_request" && TryGetDiscordUserId(root, out var allRequestDiscordUserId))
-		{
-			ArgumentNullException.ThrowIfNull(allRequestDiscordUserId);
-			var count = await terminateSessionWorkflow.GetActiveSessionCountAsync(
-				Provider.Discord, allRequestDiscordUserId, cancellationToken);
-			if (count == 0)
+			JsonElement root = document.RootElement;
+			if (root.TryGetProperty("type", out JsonElement type) && type.GetInt32() == 1)
 			{
-				return UpdateCompletedMessage("✅ Усі сесії вже завершено.");
+				return new JsonResult(new { type = 1 });
 			}
 
-			return UpdateMessage($"⚠️ Ви впевнені, що хочете завершити всі активні сесії ({count})?", AllSessionsConfirmationComponents());
-		}
-
-		if (customId == "sessions_logout_all_confirm" && TryGetDiscordUserId(root, out var allConfirmDiscordUserId))
-		{
-			ArgumentNullException.ThrowIfNull(allConfirmDiscordUserId);
-			User? user = await userRepository.FindByProviderAsync(Provider.Discord, allConfirmDiscordUserId, cancellationToken);
-			if (user is null)
+			var customId = root.TryGetProperty("data", out JsonElement data)
+				&& data.TryGetProperty("custom_id", out JsonElement custom)
+				? custom.GetString()
+				: null;
+			if (customId is null
+				&& root.TryGetProperty("data", out JsonElement commandData)
+				&& commandData.TryGetProperty("name", out JsonElement commandName)
+				&& (commandName.GetString() == "logout_all_sessions" || commandName.GetString() == "завершити_всі_сесії")
+				&& TryGetDiscordUserId(root, out var commandDiscordUserId))
 			{
-				return UpdateCompletedMessage("✅ Усі сесії вже завершено.");
+				ArgumentNullException.ThrowIfNull(commandDiscordUserId);
+				var count = await terminateSessionWorkflow.GetActiveSessionCountAsync(
+					Provider.Discord, commandDiscordUserId, cancellationToken);
+				return InteractionResponse(
+					count == 0 ? "✅ Усі сесії вже завершено." : $"⚠️ Підтвердьте завершення всіх активних сесій ({count}).",
+					count == 0 ? [] : AllSessionsConfirmationComponents());
 			}
-			_ = await terminateSessionWorkflow.ExecuteAllAsync(
-				Provider.Discord, allConfirmDiscordUserId, cancellationToken);
-			return UpdateCompletedMessage("✅ Усі сесії завершено.");
-		}
-
-		if (customId == "sessions_logout_all_cancel")
-		{
-			return UpdateMessage("↩️ Завершення скасовано.", Array.Empty<object>());
-		}
-
-		if (customId is not null && customId.StartsWith("session_logout_cancel:", StringComparison.Ordinal)
-			&& Guid.TryParse(customId["session_logout_cancel:".Length..], out Guid cancelledSessionId))
-		{
-			return UpdateMessage(null, SessionLogoutComponents(cancelledSessionId));
-		}
-
-		if (customId is not null && customId.StartsWith("session_logout_confirm:", StringComparison.Ordinal)
-			&& Guid.TryParse(customId["session_logout_confirm:".Length..], out Guid confirmedSessionId)
-			&& TryGetDiscordUserId(root, out var confirmedDiscordUserId))
-		{
-			ArgumentNullException.ThrowIfNull(confirmedDiscordUserId);
-			User? user = await userRepository.FindByProviderAsync(Provider.Discord, confirmedDiscordUserId, cancellationToken);
-			if (user is null || !await terminateSessionWorkflow.CanExecuteAsync(Provider.Discord, confirmedDiscordUserId, new SessionId(confirmedSessionId), cancellationToken))
+			if (customId is not null && customId.StartsWith("session_logout_request:", StringComparison.Ordinal)
+				&& Guid.TryParse(customId["session_logout_request:".Length..], out Guid sessionId)
+				&& TryGetDiscordUserId(root, out var discordUserId))
 			{
-				return UpdateCompletedMessage($"✅ Сесію {confirmedSessionId:D} завершено або її вже було завершено.");
-			}
-			var terminated = await terminateSessionWorkflow.ExecuteAsync(
-				Provider.Discord,
-				confirmedDiscordUserId,
-				new SessionId(confirmedSessionId),
-				cancellationToken);
-			return UpdateCompletedMessage(terminated ? $"✅ Сесію {confirmedSessionId:D} завершено." : $"✅ Сесію {confirmedSessionId:D} уже було завершено.");
-		}
-
-		if (customId is not null && customId.StartsWith("auth_request_confirm:", StringComparison.Ordinal)
-			&& Guid.TryParse(customId["auth_request_confirm:".Length..], out Guid approvalFlowId)
-			&& TryGetDiscordUserId(root, out var approvalDiscordUserId))
-		{
-			ArgumentNullException.ThrowIfNull(approvalDiscordUserId);
-			User? user = await userRepository.FindByProviderAsync(Provider.Discord, approvalDiscordUserId, cancellationToken);
-			if (user is null)
-			{
-				return UpdateMessage("❌ Обліковий запис для цього запиту не знайдено.", Array.Empty<object>());
-			}
-
-			return user.Data.HasTotp
-				? AuthTotpModal(approvalFlowId)
-				: UpdateMessage("⚠️ Ви впевнені, що хочете підтвердити авторизацію?", AuthAuthorizationConfirmationComponents(approvalFlowId));
-		}
-
-		if (customId is not null && customId.StartsWith("auth_request_approve:", StringComparison.Ordinal)
-			&& Guid.TryParse(customId["auth_request_approve:".Length..], out Guid finalApprovalFlowId)
-			&& TryGetDiscordUserId(root, out var finalApprovalDiscordUserId))
-		{
-			ArgumentNullException.ThrowIfNull(finalApprovalDiscordUserId);
-			authorizationTotpStore.TryGet(finalApprovalDiscordUserId, finalApprovalFlowId, out string? totpCode);
-			return await ConfirmAuthorizationAsync(finalApprovalFlowId, finalApprovalDiscordUserId, totpCode, cancellationToken);
-		}
-
-		if (customId is not null && customId.StartsWith("auth_request_cancel:", StringComparison.Ordinal)
-			&& Guid.TryParse(customId["auth_request_cancel:".Length..], out Guid cancelledFlowId))
-		{
-			return UpdateMessage("🛡️ Запит на авторизацію очікує Вашого рішення.", AuthAuthorizationRequestComponents(cancelledFlowId));
-		}
-
-		if (customId is not null && customId.StartsWith("auth_request_totp_retry:", StringComparison.Ordinal)
-			&& Guid.TryParse(customId["auth_request_totp_retry:".Length..], out Guid retryTotpFlowId))
-		{
-			return AuthTotpModal(retryTotpFlowId);
-		}
-
-		if (customId is not null && customId.StartsWith("auth_request_reject:", StringComparison.Ordinal)
-			&& Guid.TryParse(customId["auth_request_reject:".Length..], out Guid rejectionFlowId)
-			&& TryGetDiscordUserId(root, out var rejectionDiscordUserId))
-		{
-			ArgumentNullException.ThrowIfNull(rejectionDiscordUserId);
-			try
-			{
-				await authorizationRequestWorkflow.RejectForProviderAsync(new AuthFlowId(rejectionFlowId), Provider.Discord, rejectionDiscordUserId, cancellationToken);
-				return UpdateMessage("❌ Запит на авторизацію відхилено.", Array.Empty<object>());
-			}
-			catch (DomainException)
-			{
-				return UpdateMessage("ℹ️ Запит уже неактуальний або його вже оброблено.", Array.Empty<object>());
-			}
-		}
-
-		if (customId is not null && customId.StartsWith("auth_request_totp:", StringComparison.Ordinal)
-			&& Guid.TryParse(customId["auth_request_totp:".Length..], out Guid totpFlowId)
-			&& TryGetDiscordUserId(root, out var authTotpDiscordUserId))
-		{
-			ArgumentNullException.ThrowIfNull(authTotpDiscordUserId);
-			string? code = TryGetModalValue(root, "totp_code");
-			try
-			{
-				await authorizationRequestWorkflow.ValidateTotpAsync(
-					new AuthFlowId(totpFlowId), Provider.Discord, authTotpDiscordUserId, code ?? string.Empty, cancellationToken);
-				authorizationTotpStore.Set(authTotpDiscordUserId, totpFlowId, code ?? string.Empty);
-				return UpdateMessage("⚠️ Код перевірено. Ви впевнені, що хочете підтвердити авторизацію?", AuthAuthorizationConfirmationComponents(totpFlowId));
-			}
-			catch (TotpCodeInvalidException)
-			{
+				ArgumentNullException.ThrowIfNull(discordUserId);
+				// На першому натисканні відповідаємо без запитів до БД, щоб Discord
+				// не вважав interaction простроченим. Перевірки виконуються після підтвердження.
 				return UpdateMessage(
-					"❌ Код із застосунку-автентифікатора недійсний. Спробуйте ще раз.",
-					AuthTotpRetryComponents(totpFlowId));
+					"⚠️ Ви впевнені, що хочете завершити цю сесію?",
+					ConfirmationComponents(sessionId));
 			}
-			catch (DomainException)
-			{
-				return UpdateMessage("ℹ️ Запит уже неактуальний або його вже оброблено.", Array.Empty<object>());
-			}
-		}
 
-		return InteractionMessage("Дію отримано.");
+			if (customId == "sessions_logout_all_request" && TryGetDiscordUserId(root, out var allRequestDiscordUserId))
+			{
+				ArgumentNullException.ThrowIfNull(allRequestDiscordUserId);
+				var count = await terminateSessionWorkflow.GetActiveSessionCountAsync(
+					Provider.Discord, allRequestDiscordUserId, cancellationToken);
+				if (count == 0)
+				{
+					return UpdateCompletedMessage("✅ Усі сесії вже завершено.");
+				}
+
+				return UpdateMessage($"⚠️ Ви впевнені, що хочете завершити всі активні сесії ({count})?", AllSessionsConfirmationComponents());
+			}
+
+			if (customId == "sessions_logout_all_confirm" && TryGetDiscordUserId(root, out var allConfirmDiscordUserId))
+			{
+				ArgumentNullException.ThrowIfNull(allConfirmDiscordUserId);
+				User? user = await userRepository.FindByProviderAsync(Provider.Discord, allConfirmDiscordUserId, cancellationToken);
+				if (user is null)
+				{
+					return UpdateCompletedMessage("✅ Усі сесії вже завершено.");
+				}
+				_ = await terminateSessionWorkflow.ExecuteAllAsync(
+					Provider.Discord, allConfirmDiscordUserId, cancellationToken);
+				return UpdateCompletedMessage("✅ Усі сесії завершено.");
+			}
+
+			if (customId == "sessions_logout_all_cancel")
+			{
+				return UpdateMessage("↩️ Завершення скасовано.", Array.Empty<object>());
+			}
+
+			if (customId is not null && customId.StartsWith("session_logout_cancel:", StringComparison.Ordinal)
+				&& Guid.TryParse(customId["session_logout_cancel:".Length..], out Guid cancelledSessionId))
+			{
+				return UpdateMessage(null, SessionLogoutComponents(cancelledSessionId));
+			}
+
+			if (customId is not null && customId.StartsWith("session_logout_confirm:", StringComparison.Ordinal)
+				&& Guid.TryParse(customId["session_logout_confirm:".Length..], out Guid confirmedSessionId)
+				&& TryGetDiscordUserId(root, out var confirmedDiscordUserId))
+			{
+				ArgumentNullException.ThrowIfNull(confirmedDiscordUserId);
+				User? user = await userRepository.FindByProviderAsync(Provider.Discord, confirmedDiscordUserId, cancellationToken);
+				if (user is null || !await terminateSessionWorkflow.CanExecuteAsync(Provider.Discord, confirmedDiscordUserId, new SessionId(confirmedSessionId), cancellationToken))
+				{
+					return UpdateCompletedMessage("✅ Сесію завершено або її вже було завершено.");
+				}
+				var terminated = await terminateSessionWorkflow.ExecuteAsync(
+					Provider.Discord,
+					confirmedDiscordUserId,
+					new SessionId(confirmedSessionId),
+					cancellationToken);
+				return UpdateCompletedMessage(terminated ? "✅ Сесію завершено." : "✅ Сесію уже було завершено.");
+			}
+
+			if (customId is not null && customId.StartsWith("auth_request_confirm:", StringComparison.Ordinal)
+				&& Guid.TryParse(customId["auth_request_confirm:".Length..], out Guid approvalFlowId)
+				&& TryGetDiscordUserId(root, out var approvalDiscordUserId))
+			{
+				ArgumentNullException.ThrowIfNull(approvalDiscordUserId);
+				User? user = await userRepository.FindByProviderAsync(Provider.Discord, approvalDiscordUserId, cancellationToken);
+				if (user is null)
+				{
+					return UpdateMessage("❌ Обліковий запис для цього запиту не знайдено.", Array.Empty<object>());
+				}
+
+				return user.Data.HasTotp
+					? AuthTotpModal(approvalFlowId)
+					: UpdateMessage("⚠️ Ви впевнені, що хочете підтвердити авторизацію?", AuthAuthorizationConfirmationComponents(approvalFlowId));
+			}
+
+			if (customId is not null && customId.StartsWith("auth_request_approve:", StringComparison.Ordinal)
+				&& Guid.TryParse(customId["auth_request_approve:".Length..], out Guid finalApprovalFlowId)
+				&& TryGetDiscordUserId(root, out var finalApprovalDiscordUserId))
+			{
+				ArgumentNullException.ThrowIfNull(finalApprovalDiscordUserId);
+				_ = authorizationTotpStore.TryGet(finalApprovalDiscordUserId, finalApprovalFlowId, out var totpCode);
+				return await ConfirmAuthorizationAsync(finalApprovalFlowId, finalApprovalDiscordUserId, totpCode, cancellationToken);
+			}
+
+			if (customId is not null && customId.StartsWith("auth_request_cancel:", StringComparison.Ordinal)
+				&& Guid.TryParse(customId["auth_request_cancel:".Length..], out Guid cancelledFlowId))
+			{
+				return UpdateMessage("🛡️ Запит на авторизацію очікує Вашого рішення.", AuthAuthorizationRequestComponents(cancelledFlowId));
+			}
+
+			if (customId is not null && customId.StartsWith("auth_request_totp_retry:", StringComparison.Ordinal)
+				&& Guid.TryParse(customId["auth_request_totp_retry:".Length..], out Guid retryTotpFlowId))
+			{
+				return AuthTotpModal(retryTotpFlowId);
+			}
+
+			if (customId is not null && customId.StartsWith("auth_request_reject:", StringComparison.Ordinal)
+				&& Guid.TryParse(customId["auth_request_reject:".Length..], out Guid rejectionFlowId)
+				&& TryGetDiscordUserId(root, out var rejectionDiscordUserId))
+			{
+				ArgumentNullException.ThrowIfNull(rejectionDiscordUserId);
+				try
+				{
+					await authorizationRequestWorkflow.RejectForProviderAsync(new AuthFlowId(rejectionFlowId), Provider.Discord, rejectionDiscordUserId, cancellationToken);
+					return UpdateMessage("❌ Запит на авторизацію відхилено.", Array.Empty<object>());
+				}
+				catch (DomainException)
+				{
+					return UpdateMessage("ℹ️ Запит уже неактуальний або його вже оброблено.", Array.Empty<object>());
+				}
+			}
+
+			if (customId is not null && customId.StartsWith("auth_request_totp:", StringComparison.Ordinal)
+				&& Guid.TryParse(customId["auth_request_totp:".Length..], out Guid totpFlowId)
+				&& TryGetDiscordUserId(root, out var authTotpDiscordUserId))
+			{
+				ArgumentNullException.ThrowIfNull(authTotpDiscordUserId);
+				var code = TryGetModalValue(root, "totp_code");
+				try
+				{
+					await authorizationRequestWorkflow.ValidateTotpAsync(
+						new AuthFlowId(totpFlowId), Provider.Discord, authTotpDiscordUserId, code ?? string.Empty, cancellationToken);
+					authorizationTotpStore.Set(authTotpDiscordUserId, totpFlowId, code ?? string.Empty);
+					return UpdateMessage("⚠️ Код перевірено. Ви впевнені, що хочете підтвердити авторизацію?", AuthAuthorizationConfirmationComponents(totpFlowId));
+				}
+				catch (TotpCodeInvalidException)
+				{
+					return UpdateMessage(
+						"❌ Код із застосунку-автентифікатора недійсний. Спробуйте ще раз.",
+						AuthTotpRetryComponents(totpFlowId));
+				}
+				catch (DomainException)
+				{
+					return UpdateMessage("ℹ️ Запит уже неактуальний або його вже оброблено.", Array.Empty<object>());
+				}
+			}
+
+			return InteractionMessage("Дію отримано.");
 		}
 	}
 
@@ -462,7 +461,7 @@ public sealed class InteractionsController(
 	{
 		try
 		{
-			var result = await authorizationRequestWorkflow.ConfirmForProviderAsync(
+			TelegramUserAuthorizationRequestResult result = await authorizationRequestWorkflow.ConfirmForProviderAsync(
 				new AuthFlowId(flowId), Provider.Discord, providerId, totpCode, cancellationToken);
 			authorizationTotpStore.Remove(providerId, flowId);
 			return UpdateMessage(

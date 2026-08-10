@@ -81,7 +81,7 @@ internal sealed class TelegramUserNotificationSender(
 				await TrySendAsync(
 					async () =>
 					{
-						await telegramBotClient.SendAuthorizationRequestNotificationAsync(
+						_ = await telegramBotClient.SendAuthorizationRequestNotificationAsync(
 							authorizationRequestChatId.Value,
 							authorizationRequestPayload,
 							cancellationToken);

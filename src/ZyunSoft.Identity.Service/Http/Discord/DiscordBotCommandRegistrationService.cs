@@ -1,5 +1,3 @@
-using System.Net.Http.Json;
-
 namespace ZyunSoft.Identity.Service.Http.Discord;
 
 /// <summary>Реєструє slash-команди Discord-застосунку.</summary>
@@ -37,5 +35,8 @@ internal sealed class DiscordBotCommandRegistrationService(
 		}
 	}
 
-	public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+	public Task StopAsync(CancellationToken cancellationToken)
+	{
+		return Task.CompletedTask;
+	}
 }
