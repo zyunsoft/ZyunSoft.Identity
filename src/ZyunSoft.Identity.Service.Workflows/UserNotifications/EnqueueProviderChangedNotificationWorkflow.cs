@@ -1,9 +1,6 @@
 using System.Text.Json;
 
 using ZyunSoft.Identity.Service.Features.User;
-using ZyunSoft.Identity.Service.Features.User.ExternalAccount;
-using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Telegram;
-using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Telegram.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.Notifications;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Delivery;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Payloads;
@@ -17,12 +14,12 @@ public sealed class EnqueueProviderChangedNotificationWorkflow(
 	UserNotificationDeliveryRepository deliveryRepository,
 	JsonSerializerOptions jsonSerializerOptions)
 {
-	/// <summary>Додає сповіщення для активних Telegram-підписок користувача.</summary>
+	/// <summary>Додає сповіщення для всіх активних каналів користувача.</summary>
 	public async Task ExecuteAsync(
 		User user,
 		Provider provider,
 		UserNotificationType type,
-		long? telegramChatId = null,
+		string? providerId = null,
 		CancellationToken cancellationToken = default)
 	{
 		ArgumentNullException.ThrowIfNull(user);
@@ -31,23 +28,15 @@ public sealed class EnqueueProviderChangedNotificationWorkflow(
 			throw new ArgumentOutOfRangeException(nameof(type));
 		}
 
-		UserNotificationSubscription[] subscriptions = [.. (await subscriptionRepository.FindByUserIdAsync(
-			user.Id,
-			cancellationToken)).Where(subscription =>
-			subscription.Channel == UserNotificationChannel.Telegram
-			&& subscription.Type == type)];
+		UserNotificationSubscription[] subscriptions = [.. (await subscriptionRepository.FindByUserIdAsync(user.Id, cancellationToken))
+			.Where(subscription => subscription.Type == type)];
 		if (subscriptions.Length == 0)
 		{
 			return;
 		}
 
-		var chatId = telegramChatId ?? GetTelegramChatId(user);
-		if (chatId is null)
-		{
-			return;
-		}
 		DateTimeOffset now = DateTimeOffset.UtcNow;
-		ProviderChangedNotificationPayload payload = new(provider, type, chatId.Value, now);
+		ProviderChangedNotificationPayload payload = new(provider, type, now, providerId);
 		var serializedPayload = JsonSerializer.Serialize(payload, jsonSerializerOptions);
 		foreach (UserNotificationSubscription subscription in subscriptions)
 		{
@@ -63,24 +52,6 @@ public sealed class EnqueueProviderChangedNotificationWorkflow(
 					now.AddDays(1),
 					null),
 				cancellationToken);
-		}
-	}
-
-	private static long? GetTelegramChatId(User user)
-	{
-		UserExternalAccount? account = user.Data.FindExternalAccount(Provider.Telegram);
-		if (account is null)
-		{
-			return null;
-		}
-
-		try
-		{
-			return TelegramChatId.FromProviderId(account.ProviderIdentity.ProviderId).Value;
-		}
-		catch (TelegramChatIdInvalidException)
-		{
-			return null;
 		}
 	}
 }

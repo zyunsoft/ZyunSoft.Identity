@@ -8,10 +8,12 @@ using ZyunSoft.Identity.Service.Features.Project;
 using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.AccountDeletion.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
+using ZyunSoft.Identity.Service.Features.User.ExternalAccount;
 using ZyunSoft.Identity.Service.Features.User.Notifications;
 using ZyunSoft.Identity.Service.Features.User.Notifications.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication;
 using ZyunSoft.Identity.Service.Features.User.TwoFactorAuthentication.Exceptions;
+using ZyunSoft.Identity.Service.Http.Discord;
 using ZyunSoft.Identity.Service.Razor.Configuration.Authentication;
 using ZyunSoft.Identity.Service.Razor.Constants;
 using ZyunSoft.Identity.Service.Razor.Mapping;
@@ -50,6 +52,7 @@ public sealed class IndexModel(
 	ExternalAuthenticationStateService externalAuthenticationStateService,
 	ExternalAuthenticationProviders externalAuthenticationProviders,
 	UserNotificationSubscriptionManager notificationSubscriptionManager,
+	DiscordBotClient discordBotClient,
 	DeleteUserAccountWorkflow deleteUserAccountWorkflow,
 	ChangeOwnNicknameWorkflow changeOwnNicknameWorkflow,
 	IStringLocalizer<AuthResource> authLocalizer,
@@ -84,6 +87,13 @@ public sealed class IndexModel(
 	/// <summary>Чи вибрано Telegram каналом для надсилання сповіщень.</summary>
 	[BindProperty]
 	public bool TelegramNotificationsEnabled { get; set; }
+
+	/// <summary>Чи можна надсилати сповіщення через прив'язаний Discord.</summary>
+	public bool DiscordNotificationsAvailable { get; private set; }
+
+	/// <summary>Чи вибрано Discord каналом для надсилання сповіщень.</summary>
+	[BindProperty]
+	public bool DiscordNotificationsEnabled { get; set; }
 
 	/// <summary>Чи ввімкнені Telegram-сповіщення про нові сесії.</summary>
 	[BindProperty]
@@ -364,7 +374,7 @@ public sealed class IndexModel(
 		var notificationEventSelected = TelegramSessionCreatedNotifications
 			|| TelegramProviderChangedNotifications
 			|| TelegramAuthorizationRequestNotifications;
-		if (!TelegramNotificationsEnabled && notificationEventSelected)
+		if (!TelegramNotificationsEnabled && !DiscordNotificationsEnabled && notificationEventSelected)
 		{
 			var sessionCreatedNotifications = TelegramSessionCreatedNotifications;
 			var providerChangedNotifications = TelegramProviderChangedNotifications;
@@ -374,6 +384,7 @@ public sealed class IndexModel(
 			ClearModalInputValues();
 			await LoadAsync(cancellationToken);
 			TelegramNotificationsEnabled = false;
+			DiscordNotificationsEnabled = false;
 			TelegramSessionCreatedNotifications = sessionCreatedNotifications;
 			TelegramProviderChangedNotifications = providerChangedNotifications;
 			TelegramAuthorizationRequestNotifications = authorizationRequestNotifications;
@@ -387,31 +398,35 @@ public sealed class IndexModel(
 				NotificationTotpCode,
 				cancellationToken);
 
+			if (DiscordNotificationsEnabled && notificationEventSelected)
+			{
+				User discordUser = await userRepository.GetByIdAsync(userId, cancellationToken);
+				UserExternalAccount? discordAccount = discordUser.Data.FindExternalAccount(Provider.Discord);
+				if (discordAccount is null
+					|| !await discordBotClient.CanOpenDirectMessageAsync(
+						discordAccount.ProviderIdentity.ProviderId,
+						cancellationToken))
+				{
+					throw new DiscordNotificationChannelUnavailableException();
+				}
+			}
+
 			List<UserNotificationSubscription> subscriptions = [];
-			if (TelegramNotificationsEnabled && TelegramSessionCreatedNotifications)
+			UserNotificationChannel[] channels = [
+				.. (TelegramNotificationsEnabled ? new[] { UserNotificationChannel.Telegram } : Array.Empty<UserNotificationChannel>()),
+				.. (DiscordNotificationsEnabled ? new[] { UserNotificationChannel.Discord } : Array.Empty<UserNotificationChannel>())
+			];
+			foreach (UserNotificationChannel channel in channels)
 			{
-				subscriptions.Add(new UserNotificationSubscription(
-					userId,
-					UserNotificationChannel.Telegram,
-					UserNotificationType.SessionCreated));
-			}
-			if (TelegramNotificationsEnabled && TelegramProviderChangedNotifications)
-			{
-				subscriptions.Add(new UserNotificationSubscription(
-					userId,
-					UserNotificationChannel.Telegram,
-					UserNotificationType.ProviderLinked));
-				subscriptions.Add(new UserNotificationSubscription(
-					userId,
-					UserNotificationChannel.Telegram,
-					UserNotificationType.ProviderUnlinked));
-			}
-			if (TelegramNotificationsEnabled && TelegramAuthorizationRequestNotifications)
-			{
-				subscriptions.Add(new UserNotificationSubscription(
-					userId,
-					UserNotificationChannel.Telegram,
-					UserNotificationType.AuthorizationRequestReceived));
+				if (TelegramSessionCreatedNotifications)
+					subscriptions.Add(new(userId, channel, UserNotificationType.SessionCreated));
+				if (TelegramProviderChangedNotifications)
+				{
+					subscriptions.Add(new(userId, channel, UserNotificationType.ProviderLinked));
+					subscriptions.Add(new(userId, channel, UserNotificationType.ProviderUnlinked));
+				}
+				if (TelegramAuthorizationRequestNotifications)
+					subscriptions.Add(new(userId, channel, UserNotificationType.AuthorizationRequestReceived));
 			}
 			await notificationSubscriptionManager.UpdateAsync(userId, subscriptions, cancellationToken);
 			SuccessMessage = localizer["NotificationsSaved"].Value;
@@ -420,6 +435,12 @@ public sealed class IndexModel(
 		catch (UserNotificationChannelUnavailableException)
 		{
 			ErrorMessage = localizer["TelegramNotificationsUnavailable"].Value;
+			ModelState.AddModelError(string.Empty, ErrorMessage);
+			ClearModalInputValues();
+		}
+		catch (DiscordNotificationChannelUnavailableException)
+		{
+			ErrorMessage = localizer["DiscordNotificationsUnavailable"].Value;
 			ModelState.AddModelError(string.Empty, ErrorMessage);
 			ClearModalInputValues();
 		}
@@ -525,10 +546,13 @@ public sealed class IndexModel(
 				user.Data.ExternalAccounts.FirstOrDefault(account => account.ProviderIdentity.Provider == provider)?.ProviderIdentity.ProviderId,
 				externalAuthenticationProviders.IsConfigured(provider)))];
 		TelegramNotificationsAvailable = user.Data.HasProvider(Provider.Telegram);
+		DiscordNotificationsAvailable = user.Data.HasProvider(Provider.Discord);
 		IReadOnlyCollection<UserNotificationSubscription> subscriptions =
 			await notificationSubscriptionManager.GetAsync(user.Id, cancellationToken);
 		TelegramNotificationsEnabled = subscriptions.Any(subscription =>
 			subscription.Channel == UserNotificationChannel.Telegram);
+		DiscordNotificationsEnabled = subscriptions.Any(subscription =>
+			subscription.Channel == UserNotificationChannel.Discord);
 		TelegramSessionCreatedNotifications = subscriptions.Any(subscription =>
 			subscription.Channel == UserNotificationChannel.Telegram
 			&& subscription.Type == UserNotificationType.SessionCreated);

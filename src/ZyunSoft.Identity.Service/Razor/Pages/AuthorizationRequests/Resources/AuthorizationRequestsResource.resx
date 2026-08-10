@@ -6,7 +6,8 @@
   <data name="NoRequests" xml:space="preserve"><value>Активних запитів на авторизацію немає</value></data>
   <data name="RequestNoLongerAvailable" xml:space="preserve"><value>Запит уже оброблено або він більше не актуальний</value></data>
   <data name="Project" xml:space="preserve"><value>Проєкт</value></data>
-  <data name="RequestedAt" xml:space="preserve"><value>Створено</value></data>
+	<data name="RequestedAt" xml:space="preserve"><value>Створено</value></data>
+	<data name="RequestId" xml:space="preserve"><value>Ідентифікатор запиту</value></data>
   <data name="ExpiresAt" xml:space="preserve"><value>Дійсний до</value></data>
   <data name="RequiredProviders" xml:space="preserve"><value>Потрібні способи входу</value></data>
   <data name="Approve" xml:space="preserve"><value>Підтвердити</value></data>

@@ -8,6 +8,7 @@
                       PrivateAssets="All" />
 
     <PackageReference Include="Microsoft.IdentityModel.Tokens" />
+    <PackageReference Include="NSec.Cryptography" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
     <PackageReference Include="Swashbuckle.AspNetCore" />
     <PackageReference Include="Vite.AspNetCore" />

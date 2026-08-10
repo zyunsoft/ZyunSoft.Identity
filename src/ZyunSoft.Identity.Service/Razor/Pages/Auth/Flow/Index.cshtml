@@ -28,7 +28,7 @@
 	{
 		<partial name="Steps/_AddProvider" model="Model" />
 	}
-	else if (Model.Step is AuthenticationConfirmationStep or TelegramQrAuthenticationConfirmationStep or RegistrationConfirmationStep or AddProviderConfirmationStep)
+	else if (Model.Step is AuthenticationConfirmationStep or RegistrationConfirmationStep or AddProviderConfirmationStep)
 	{
 		<partial name="Steps/_Confirmation" model="Model" />
 	}

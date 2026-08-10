@@ -32,6 +32,11 @@ public sealed class UserNotificationSubscriptionManager(
 		{
 			throw new UserNotificationChannelUnavailableException();
 		}
+		if (subscriptions.Any(subscription => subscription.Channel == UserNotificationChannel.Discord)
+			&& !user.Data.HasProvider(Provider.Discord))
+		{
+			throw new UserNotificationChannelUnavailableException();
+		}
 
 		await subscriptionRepository.ReplaceAsync(userId, subscriptions, cancellationToken);
 	}

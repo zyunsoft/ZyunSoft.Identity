@@ -222,7 +222,7 @@
 	</section>
 
 	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="notifications-title"
-		x-data="{ notificationConfirmationOpen: false, telegramNotificationsEnabled: @(Model.TelegramNotificationsEnabled ? "true" : "false") }">
+		x-data="{ notificationConfirmationOpen: false, telegramNotificationsEnabled: @(Model.TelegramNotificationsEnabled ? "true" : "false"), discordNotificationsEnabled: @(Model.DiscordNotificationsEnabled ? "true" : "false") }">
 		<div>
 			<h2 id="notifications-title" class="ui-value">@Localizer["NotificationsTitle"]</h2>
 			<p class="ui-context-text">@Localizer["NotificationsDescription"]</p>
@@ -249,10 +249,29 @@
 				{
 					<p class="ui-context-text">@Localizer["TelegramNotificationsUnavailable"]</p>
 				}
+				<label class="ui-choice-card @(Model.DiscordNotificationsEnabled ? "border-cyan-300/50 bg-cyan-300/15" : string.Empty) @(Model.DiscordNotificationsAvailable ? string.Empty : "cursor-not-allowed opacity-60")"
+					x-bind:class="{ 'border-cyan-300/50 bg-cyan-300/15': discordNotificationsEnabled }"
+					aria-disabled="@(!Model.DiscordNotificationsAvailable)">
+					<span class="ui-choice-main">
+						<input class="ui-channel-checkbox" asp-for="DiscordNotificationsEnabled" x-model="discordNotificationsEnabled"
+							disabled="@(!Model.DiscordNotificationsAvailable)" />
+						<span class="ui-choice-icon ui-choice-icon--discord">
+							<iconify-icon class="ui-choice-icon-mark ui-choice-icon-mark--discord" icon="simple-icons:discord"></iconify-icon>
+						</span>
+						<span>
+							<span class="ui-value">Discord</span>
+							<span class="ui-context-text block">@Localizer["DiscordNotificationsDescription"]</span>
+						</span>
+					</span>
+				</label>
+				@if (!Model.DiscordNotificationsAvailable)
+				{
+					<p class="ui-context-text">@Localizer["DiscordNotificationsUnavailable"]</p>
+				}
 			</fieldset>
 
 			<fieldset class="ui-stack ui-stack--compact border-t border-white/10 pt-4" x-cloak
-				x-show="telegramNotificationsEnabled"
+			x-show="telegramNotificationsEnabled || discordNotificationsEnabled"
 				x-transition:enter="transition ease-out duration-150"
 				x-transition:enter-start="opacity-0 -translate-y-1"
 				x-transition:enter-end="opacity-100 translate-y-0"
@@ -262,20 +281,17 @@
 				<legend class="ui-label">@Localizer["NotificationEventsTitle"]</legend>
 				<div class="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
 					<label class="ui-checkbox" aria-disabled="@(!Model.TelegramNotificationsAvailable)">
-						<input asp-for="TelegramSessionCreatedNotifications" x-bind:disabled="!telegramNotificationsEnabled"
-							disabled="@(!Model.TelegramNotificationsAvailable)" />
+						<input asp-for="TelegramSessionCreatedNotifications" x-bind:disabled="!(telegramNotificationsEnabled || discordNotificationsEnabled)" />
 						<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
 						@Localizer["NotifySessionCreated"]
 					</label>
 					<label class="ui-checkbox" aria-disabled="@(!Model.TelegramNotificationsAvailable)">
-						<input asp-for="TelegramProviderChangedNotifications" x-bind:disabled="!telegramNotificationsEnabled"
-							disabled="@(!Model.TelegramNotificationsAvailable)" />
+						<input asp-for="TelegramProviderChangedNotifications" x-bind:disabled="!(telegramNotificationsEnabled || discordNotificationsEnabled)" />
 						<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
 						@Localizer["NotifyProviderChanged"]
 					</label>
 					<label class="ui-checkbox" aria-disabled="@(!Model.TelegramNotificationsAvailable)">
-						<input asp-for="TelegramAuthorizationRequestNotifications" x-bind:disabled="!telegramNotificationsEnabled"
-							disabled="@(!Model.TelegramNotificationsAvailable)" />
+						<input asp-for="TelegramAuthorizationRequestNotifications" x-bind:disabled="!(telegramNotificationsEnabled || discordNotificationsEnabled)" />
 						<span class="ui-checkbox-mark"><iconify-icon icon="solar:check-read-linear"></iconify-icon></span>
 						@Localizer["NotifyAuthorizationRequest"]
 					</label>

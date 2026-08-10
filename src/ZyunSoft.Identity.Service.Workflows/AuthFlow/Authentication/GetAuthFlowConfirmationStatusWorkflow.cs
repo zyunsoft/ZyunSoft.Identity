@@ -27,7 +27,6 @@ public sealed class GetAuthFlowConfirmationStatusWorkflow(
 		UserId userId = flow.Step switch
 		{
 			AuthenticationConfirmationStep step => step.UserId,
-			TelegramQrAuthenticationConfirmationStep step => step.UserId,
 			RegistrationConfirmationStep step => step.UserId,
 			AddProviderConfirmationStep step => step.UserId,
 			_ => throw new AuthFlowInvalidTransitionException()

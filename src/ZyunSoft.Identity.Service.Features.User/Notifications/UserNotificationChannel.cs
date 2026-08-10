@@ -4,5 +4,8 @@ namespace ZyunSoft.Identity.Service.Features.User.Notifications;
 public enum UserNotificationChannel : long
 {
 	/// <summary>Telegram-бот.</summary>
-	Telegram = 1
+	Telegram = 1,
+
+	/// <summary>Discord-бот.</summary>
+	Discord = 2
 }

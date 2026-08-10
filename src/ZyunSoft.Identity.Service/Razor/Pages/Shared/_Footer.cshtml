@@ -1,14 +1,12 @@
 @using Microsoft.Extensions.Localization
-@using ZyunSoft.Identity.Service.Http.Telegram
 @using ZyunSoft.Identity.Service.Razor.Pages.Resources
 @inject IStringLocalizer<PagesResource> Localizer
-@inject TelegramBotOptions TelegramBotOptions
 @{
 	var currentPage = ViewContext.ActionDescriptor.RouteValues["page"];
 	var isPrivacyPage = currentPage?.StartsWith("/Privacy", StringComparison.OrdinalIgnoreCase) == true;
+	var isNotificationsPage = currentPage?.StartsWith("/Notifications", StringComparison.OrdinalIgnoreCase) == true;
 	var isAuthPage = currentPage?.StartsWith("/Auth", StringComparison.OrdinalIgnoreCase) == true;
 	var isHtmxRequest = string.Equals(Context.Request.Headers["HX-Request"].ToString(), "true", StringComparison.OrdinalIgnoreCase);
-	var telegramBotUri = TelegramBotOptions.GetBotUri();
 }
 <footer id="site-footer" class="ui-footer" hx-boost="@(!isAuthPage ? "true" : "false")" hx-target="#page-content" hx-select="#page-content-response > *"
 	hx-swap="innerHTML show:window:top" hx-push-url="true" hx-swap-oob="@(isHtmxRequest ? "true" : null)">
@@ -23,12 +21,13 @@
 			{
 				<a class="ui-footer-link" asp-page="/Privacy/Index">@Localizer["PrivacyPolicy"]</a>
 			}
-			@if (telegramBotUri is not null)
+			@if (isNotificationsPage)
 			{
-				<a class="ui-footer-link inline-flex items-center gap-2" href="@telegramBotUri" target="_blank" rel="noreferrer" hx-boost="false">
-					<iconify-icon icon="simple-icons:telegram"></iconify-icon>
-					Zyun ID Bot
-				</a>
+				<span class="text-slate-200" aria-current="page">@Localizer["NotificationsInfo"]</span>
+			}
+			else
+			{
+				<a class="ui-footer-link" asp-page="/Notifications/Index">@Localizer["NotificationsInfo"]</a>
 			}
 		</div>
 	</div>

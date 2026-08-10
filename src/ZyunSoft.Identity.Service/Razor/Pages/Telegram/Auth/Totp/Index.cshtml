@@ -1,0 +1,103 @@
+@page "/telegram/auth/totp"
+@model ZyunSoft.Identity.Service.Razor.Pages.Telegram.Auth.Totp.IndexModel
+@{
+	Layout = "_TelegramWebAppLayout";
+	ViewData["Title"] = "Підтвердження авторизації";
+}
+
+<div class="flex min-h-dvh items-center justify-center p-4 sm:p-6" x-data="telegramTotp('@Model.FlowId.ToString("D")')">
+	<section class="ui-card ui-stack ui-stack--roomy w-full max-w-lg" aria-labelledby="telegram-totp-title">
+		<div class="ui-stack ui-stack--compact">
+			<h1 id="telegram-totp-title" class="ui-hero-title text-2xl sm:text-3xl">Підтвердження авторизації</h1>
+			<p class="ui-context-text" x-text="description">Введіть код із застосунку-автентифікатора.</p>
+		</div>
+
+		<div class="ui-error" x-show="error" x-text="error" role="alert" x-cloak></div>
+
+		<div class="ui-stack ui-stack--compact">
+			<label class="ui-label" for="telegram-totp-code">Код із застосунку-автентифікатора</label>
+			<input id="telegram-totp-code" class="ui-input" x-ref="code" x-model="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" @@keydown.enter="submit()" />
+		</div>
+
+		<div class="ui-actions flex-col sm:flex-row">
+			<button class="ui-button ui-button--primary w-full sm:flex-1" type="button" x-on:click="submit()" x-bind:disabled="busy">
+				<span x-text="validated ? 'Підтвердити авторизацію' : 'Перевірити код'"></span>
+			</button>
+			<button class="ui-button w-full sm:w-auto" type="button" x-on:click="cancel()" x-bind:disabled="busy">Скасувати</button>
+		</div>
+	</section>
+</div>
+
+@section PageScripts {
+	<script src="https://telegram.org/js/telegram-web-app.js"></script>
+	<script>
+		window.telegramTotp = (flowId) => ({
+			flowId,
+			code: '',
+			error: '',
+			description: 'Введіть код із застосунку-автентифікатора.',
+			validated: false,
+			busy: false,
+			app: window.Telegram?.WebApp,
+			init() {
+				this.app?.ready();
+				this.app?.expand();
+				this.$nextTick(() => this.$refs.code?.focus());
+			},
+			async submit() {
+				await this.send(this.validated ? 'confirm' : 'validate');
+			},
+			async cancel() {
+				await this.send('cancel');
+			},
+			async send(action) {
+				this.error = '';
+				this.busy = true;
+				try {
+					if (!this.flowId) {
+						throw new Error('Ідентифікатор запиту відсутній. Відкрийте Web App повторно з повідомлення бота.');
+					}
+					const response = await fetch('/api/telegram/auth/totp', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						credentials: 'same-origin',
+						body: JSON.stringify({ flowId: this.flowId, initData: this.app?.initData || '', action, code: this.code })
+					});
+					const responseText = await response.text();
+					let data = {};
+					try {
+						data = responseText ? JSON.parse(responseText) : {};
+					} catch {
+						throw new Error(`Сервер повернув неочікувану відповідь (HTTP ${response.status}).`);
+					}
+					if (!response.ok) {
+						const validationErrors = data.errors
+							? Object.values(data.errors).flat().join(' ')
+							: '';
+						throw new Error(data.message || data.detail || validationErrors || `Запит не виконано (HTTP ${response.status}).`);
+					}
+					if (data.close === true) {
+						setTimeout(() => this.app?.close(), 350);
+						return;
+					}
+					if (action === 'validate') {
+						this.validated = true;
+						this.description = data.message || 'Код перевірено. Підтвердьте авторизацію.';
+						return;
+					}
+					this.description = data.message || (action === 'confirm' ? 'Авторизацію підтверджено.' : 'Дію скасовано.');
+					this.code = '';
+					if (data.close !== false) {
+						setTimeout(() => this.app?.close(), 350);
+					}
+				} catch (error) {
+					this.error = error instanceof Error && error.message
+						? error.message
+						: `Не вдалося обробити запит${error ? `: ${String(error)}` : ''}.`;
+				} finally {
+					this.busy = false;
+				}
+			}
+		});
+	</script>
+}

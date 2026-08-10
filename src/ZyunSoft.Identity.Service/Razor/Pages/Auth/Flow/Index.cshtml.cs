@@ -644,7 +644,6 @@ public sealed class IndexModel(
 					cancellationToken)
 				: null;
 			ConfirmationStatus = flow.Step is AuthenticationConfirmationStep
-				or TelegramQrAuthenticationConfirmationStep
 				or RegistrationConfirmationStep
 				or AddProviderConfirmationStep
 				? await getAuthFlowConfirmationStatusWorkflow.ExecuteAsync(
@@ -732,7 +731,6 @@ public sealed class IndexModel(
 		return flow.Step switch
 		{
 			AuthenticationConfirmationStep step => step.UserId,
-			TelegramQrAuthenticationConfirmationStep step => step.UserId,
 			RegistrationConfirmationStep step => step.UserId,
 			AddProviderConfirmationStep step => step.UserId,
 			_ => throw new AuthFlowInvalidTransitionException()
@@ -747,7 +745,6 @@ public sealed class IndexModel(
 		}
 
 		return flow.Step is AuthenticationConfirmationStep
-			or TelegramQrAuthenticationConfirmationStep
 			or RegistrationConfirmationStep;
 	}
 

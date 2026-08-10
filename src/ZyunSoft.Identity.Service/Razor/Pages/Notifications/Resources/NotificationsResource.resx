@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="Title" xml:space="preserve"><value>Сповіщення та боти</value></data>
+  <data name="Heading" xml:space="preserve"><value>Сповіщення та підтвердження</value></data>
+  <data name="Intro" xml:space="preserve"><value>Дізнайтеся, як працюють сповіщення та підтвердження авторизації через підключені боти</value></data>
+  <data name="HowTitle" xml:space="preserve"><value>Як це працює</value></data>
+  <data name="HowText" xml:space="preserve"><value>У налаштуваннях облікового запису оберіть канал і події, про які хочете отримувати повідомлення. Сповіщення надсилаються лише після явного увімкнення та лише до Вашого особистого каналу.</value></data>
+  <data name="TelegramTitle" xml:space="preserve"><value>Telegram</value></data>
+  <data name="TelegramText" xml:space="preserve"><value>Після підключення Telegram і ввімкнення сповіщень бот надсилатиме повідомлення про нові входи, запити авторизації та зміни способів входу. Запити авторизації можна підтвердити або відхилити безпосередньо в чаті. Якщо увімкнено двоетапну перевірку, код вводиться у захищеній формі Telegram.</value></data>
+  <data name="DiscordTitle" xml:space="preserve"><value>Discord</value></data>
+  <data name="DiscordText" xml:space="preserve"><value>Після підключення Discord і ввімкнення сповіщень бот надсилатиме повідомлення у приватний канал. Кнопки в повідомленні дають змогу підтвердити або відхилити запит авторизації та завершити сесію. Для особистого використання бот потрібно встановити як User Install і дозволити особисті повідомлення.</value></data>
+  <data name="TwoFactorTitle" xml:space="preserve"><value>Двоетапна перевірка</value></data>
+  <data name="TwoFactorText" xml:space="preserve"><value>Підтвердження через бота має окремий крок із кнопками «Підтвердити» та «Відхилити». Якщо двоетапну перевірку увімкнено, після першого підтвердження додатково запитується короткочасний код із застосунку-автентифікатора. Якщо її вимкнено, код не запитується.</value></data>
+  <data name="TelegramLink" xml:space="preserve"><value>Відкрити Telegram-бота</value></data>
+  <data name="DiscordLink" xml:space="preserve"><value>Відкрити Discord-бота</value></data>
+  <data name="NotConfigured" xml:space="preserve"><value>Канал ще не налаштовано</value></data>
+</root>

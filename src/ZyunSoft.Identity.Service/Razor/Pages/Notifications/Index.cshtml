@@ -1,0 +1,61 @@
+@page "/notifications"
+@using Microsoft.Extensions.Localization
+@using ZyunSoft.Identity.Service.Http.Discord
+@using ZyunSoft.Identity.Service.Http.Telegram
+@using ZyunSoft.Identity.Service.Razor.Pages.Notifications.Resources
+@inject IStringLocalizer<NotificationsResource> Localizer
+@inject TelegramBotOptions TelegramBotOptions
+@inject DiscordBotOptions DiscordBotOptions
+@{
+	ViewData["Title"] = Localizer["Title"];
+	var telegramBotUri = TelegramBotOptions.GetBotUri();
+	var discordBotUri = DiscordBotOptions.GetBotUri();
+}
+
+<section class="ui-card ui-stack ui-stack--roomy mx-auto w-full max-w-6xl">
+	<div class="ui-hero">
+		<h1 class="ui-hero-title">@Localizer["Heading"]</h1>
+		<p class="ui-context-text ui-privacy-text">@Localizer["Intro"]</p>
+	</div>
+
+	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="notifications-how">
+		<h2 id="notifications-how" class="ui-value">@Localizer["HowTitle"]</h2>
+		<p class="ui-context-text ui-privacy-text">@Localizer["HowText"]</p>
+	</section>
+
+	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="notifications-telegram">
+		<h2 id="notifications-telegram" class="ui-value flex items-center gap-2">
+			<iconify-icon icon="simple-icons:telegram"></iconify-icon>@Localizer["TelegramTitle"]
+		</h2>
+		<p class="ui-context-text ui-privacy-text">@Localizer["TelegramText"]</p>
+		@if (telegramBotUri is not null)
+		{
+			<a class="ui-button w-fit" href="@telegramBotUri" target="_blank" rel="noreferrer" hx-boost="false">@Localizer["TelegramLink"]</a>
+		}
+		else
+		{
+			<p class="ui-label">@Localizer["NotConfigured"]</p>
+		}
+	</section>
+
+	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="notifications-discord">
+		<h2 id="notifications-discord" class="ui-value flex items-center gap-2">
+			<iconify-icon icon="simple-icons:discord"></iconify-icon>@Localizer["DiscordTitle"]
+		</h2>
+		<p class="ui-context-text ui-privacy-text">@Localizer["DiscordText"]</p>
+		@if (discordBotUri is not null)
+		{
+			<a class="ui-button w-fit" href="@discordBotUri" target="_blank" rel="noreferrer" hx-boost="false">@Localizer["DiscordLink"]</a>
+		}
+		else
+		{
+			<p class="ui-label">@Localizer["NotConfigured"]</p>
+		}
+	</section>
+
+	<section class="ui-note ui-stack ui-stack--compact" aria-labelledby="notifications-two-factor">
+		<h2 id="notifications-two-factor" class="ui-value">@Localizer["TwoFactorTitle"]</h2>
+		<p class="ui-context-text ui-privacy-text">@Localizer["TwoFactorText"]</p>
+	</section>
+
+</section>

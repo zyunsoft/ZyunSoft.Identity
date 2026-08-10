@@ -198,7 +198,7 @@ public sealed class AuthFlow
 	public void StartAddProvider(UserId userId)
 	{
 		ArgumentNullException.ThrowIfNull(userId);
-		if (Step is not AuthenticationConfirmationStep and not TelegramQrAuthenticationConfirmationStep)
+		if (Step is not AuthenticationConfirmationStep)
 		{
 			throw new AuthFlowInvalidTransitionException();
 		}
@@ -225,17 +225,6 @@ public sealed class AuthFlow
 		ArgumentNullException.ThrowIfNull(providerIdentity);
 		UserApprovalStep step = EnsureStep<UserApprovalStep>();
 		Step = new AuthenticationConfirmationStep(step.UserId, providerIdentity);
-	}
-
-	/// <summary>
-	/// Фіксує результат автентифікації, підтверджений у Telegram Mini App.
-	/// </summary>
-	public void CompleteTelegramQrAuthentication(UserId userId, ProviderIdentity providerIdentity)
-	{
-		ArgumentNullException.ThrowIfNull(userId);
-		ArgumentNullException.ThrowIfNull(providerIdentity);
-		_ = EnsureStep<AuthenticationStep>();
-		Step = new TelegramQrAuthenticationConfirmationStep(userId, providerIdentity);
 	}
 
 	/// <summary>Фіксує результат реєстрації та переводить flow на підтвердження.</summary>
@@ -268,7 +257,6 @@ public sealed class AuthFlow
 		(UserId userId, ProviderIdentity providerIdentity) = Step switch
 		{
 			AuthenticationConfirmationStep step => (step.UserId, step.ProviderIdentity),
-			TelegramQrAuthenticationConfirmationStep step => (step.UserId, step.ProviderIdentity),
 			RegistrationConfirmationStep step => (step.UserId, step.ProviderIdentity),
 			AddProviderConfirmationStep step => (step.UserId, step.ProviderIdentity),
 			_ => throw new AuthFlowInvalidTransitionException()

@@ -11,7 +11,7 @@ internal static class ServiceCollectionExtensions
 		_ = services.AddScoped<EnqueueSessionCreatedNotificationWorkflow>();
 		_ = services.AddScoped<EnqueueAuthorizationRequestReceivedNotificationWorkflow>();
 		_ = services.AddScoped<ProcessUserNotificationDeliveryWorkflow>();
-		_ = services.AddScoped<TerminateSessionFromTelegramWorkflow>();
+		_ = services.AddScoped<TerminateSessionFromProviderWorkflow>();
 		return services;
 	}
 }

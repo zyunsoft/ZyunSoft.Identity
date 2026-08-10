@@ -7,7 +7,6 @@ import "./styles/app.css";
 import { initializeAuthFlowUpdates } from "./auth-flow-updates";
 import { renderQrCodes } from "./qrcode";
 import { initializeSessionUpdates } from "./session-updates";
-import { initializeTelegramAuthorizationRequest } from "./telegram-authorization-request";
 import { initializeUserAuthorizationRequestUpdates } from "./user-authorization-request-updates";
 import { clearProjectApiStorage } from "./project-api-storage";
 
@@ -27,7 +26,6 @@ if (document.body.dataset.clearProjectApiStorage === "true") {
 renderQrCodes();
 initializeAuthFlowUpdates();
 initializeSessionUpdates();
-initializeTelegramAuthorizationRequest();
 initializeUserAuthorizationRequestUpdates();
 
 let targetHighlightTimeout: number | undefined;

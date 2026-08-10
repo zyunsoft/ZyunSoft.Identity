@@ -22,7 +22,6 @@ internal static class AuthFlowMapper
 	private const string Registration = "registration";
 	private const string AddProvider = "add_provider";
 	private const string AuthenticationConfirmation = "authentication_confirmation";
-	private const string TelegramQrAuthenticationConfirmation = "telegram_qr_authentication_confirmation";
 	private const string RegistrationConfirmation = "registration_confirmation";
 	private const string AddProviderConfirmation = "add_provider_confirmation";
 	private const string ProjectConfirmationPending = "project_confirmation_pending";
@@ -55,10 +54,6 @@ internal static class AuthFlowMapper
 				break;
 			case AuthenticationConfirmationStep step:
 				type = AuthenticationConfirmation;
-				data = new ConfirmationPayload(step.UserId.Value, step.ProviderIdentity.Provider, step.ProviderIdentity.ProviderId);
-				break;
-			case TelegramQrAuthenticationConfirmationStep step:
-				type = TelegramQrAuthenticationConfirmation;
 				data = new ConfirmationPayload(step.UserId.Value, step.ProviderIdentity.Provider, step.ProviderIdentity.ProviderId);
 				break;
 			case RegistrationConfirmationStep step:
@@ -114,7 +109,6 @@ internal static class AuthFlowMapper
 			AddProvider => new AddProviderStep(new AddProviderStepData(
 				new UserId(data.GetProperty("UserId").GetInt64()))),
 			AuthenticationConfirmation => ToAuthenticationConfirmation(data),
-			TelegramQrAuthenticationConfirmation => ToTelegramQrAuthenticationConfirmation(data),
 			RegistrationConfirmation => ToRegistrationConfirmation(data),
 			AddProviderConfirmation => ToAddProviderConfirmation(data),
 			ProjectConfirmationPending => ToProjectConfirmationPending(data),
@@ -138,13 +132,6 @@ internal static class AuthFlowMapper
 	private static AuthenticationConfirmationStep ToAuthenticationConfirmation(JsonElement data)
 	{
 		return new AuthenticationConfirmationStep(
-			new UserId(data.GetProperty("UserId").GetInt64()),
-			ToProviderIdentity(data));
-	}
-
-	private static TelegramQrAuthenticationConfirmationStep ToTelegramQrAuthenticationConfirmation(JsonElement data)
-	{
-		return new TelegramQrAuthenticationConfirmationStep(
 			new UserId(data.GetProperty("UserId").GetInt64()),
 			ToProviderIdentity(data));
 	}

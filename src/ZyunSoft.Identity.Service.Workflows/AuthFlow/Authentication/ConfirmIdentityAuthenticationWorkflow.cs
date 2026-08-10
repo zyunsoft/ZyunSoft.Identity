@@ -54,7 +54,6 @@ public sealed class ConfirmIdentityAuthenticationWorkflow(
 			(UserId userId, ProviderIdentity providerIdentity) = flow.Step switch
 			{
 				AuthenticationConfirmationStep step => (step.UserId, step.ProviderIdentity),
-				TelegramQrAuthenticationConfirmationStep step => (step.UserId, step.ProviderIdentity),
 				RegistrationConfirmationStep step => (step.UserId, step.ProviderIdentity),
 				AddProviderConfirmationStep step => (step.UserId, step.ProviderIdentity),
 				ProjectConfirmationPendingStep step when allowProjectConfirmationStep => (step.UserId, step.ProviderIdentity),

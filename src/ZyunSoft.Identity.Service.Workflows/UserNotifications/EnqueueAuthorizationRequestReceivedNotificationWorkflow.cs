@@ -12,13 +12,13 @@ using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
 
 namespace ZyunSoft.Identity.Service.Workflows.UserNotifications;
 
-/// <summary>Створює надійне Telegram-сповіщення про адресний запит на авторизацію.</summary>
+/// <summary>Створює надійні сповіщення про адресний запит на авторизацію.</summary>
 public sealed class EnqueueAuthorizationRequestReceivedNotificationWorkflow(
 	UserNotificationSubscriptionRepository subscriptionRepository,
 	UserNotificationDeliveryRepository deliveryRepository,
 	JsonSerializerOptions jsonSerializerOptions)
 {
-	/// <summary>Додає сповіщення, якщо до облікового запису прив'язаний Telegram.</summary>
+	/// <summary>Додає сповіщення для всіх увімкнених каналів.</summary>
 	public async Task ExecuteAsync(
 		User user,
 		Project project,
@@ -33,14 +33,9 @@ public sealed class EnqueueAuthorizationRequestReceivedNotificationWorkflow(
 			return;
 		}
 
-		if (user.Data.FindExternalAccount(Provider.Telegram) is null)
-		{
-			return;
-		}
-		var isSubscribed = (await subscriptionRepository.FindByUserIdAsync(user.Id, cancellationToken)).Any(subscription =>
-			subscription.Channel == UserNotificationChannel.Telegram
-			&& subscription.Type == UserNotificationType.AuthorizationRequestReceived);
-		if (!isSubscribed)
+		UserNotificationSubscription[] subscriptions = [.. (await subscriptionRepository.FindByUserIdAsync(user.Id, cancellationToken)).Where(subscription =>
+			subscription.Type == UserNotificationType.AuthorizationRequestReceived)];
+		if (subscriptions.Length == 0)
 		{
 			return;
 		}
@@ -54,18 +49,14 @@ public sealed class EnqueueAuthorizationRequestReceivedNotificationWorkflow(
 			flow.IpAddress.ToString(),
 			flow.CreatedAt);
 		DateTimeOffset now = DateTimeOffset.UtcNow;
-		await deliveryRepository.EnqueueAsync(
-			new UserNotificationDelivery(
-				Guid.NewGuid(),
-				user.Id,
-				UserNotificationChannel.Telegram,
-				UserNotificationType.AuthorizationRequestReceived,
-				JsonSerializer.Serialize(payload, jsonSerializerOptions),
-				0,
-				now,
-				now.AddDays(1),
-				null),
-			cancellationToken);
+		string serializedPayload = JsonSerializer.Serialize(payload, jsonSerializerOptions);
+		foreach (UserNotificationSubscription subscription in subscriptions)
+		{
+			await deliveryRepository.EnqueueAsync(
+				new UserNotificationDelivery(Guid.NewGuid(), user.Id, subscription.Channel,
+					UserNotificationType.AuthorizationRequestReceived, serializedPayload, 0, now, now.AddDays(1), null),
+				cancellationToken);
+		}
 	}
 
 }

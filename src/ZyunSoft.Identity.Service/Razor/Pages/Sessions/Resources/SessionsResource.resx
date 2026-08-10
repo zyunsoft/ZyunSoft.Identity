@@ -10,7 +10,8 @@
   <data name="SessionsCount" xml:space="preserve"><value>сесій</value></data>
   <data name="ToggleProjectSessions" xml:space="preserve"><value>Розгорнути або згорнути сесії проєкта</value></data>
   <data name="CurrentSession" xml:space="preserve"><value>Поточна сесія</value></data>
-  <data name="CreatedAt" xml:space="preserve"><value>Створено</value></data>
+	<data name="CreatedAt" xml:space="preserve"><value>Створено</value></data>
+	<data name="SessionId" xml:space="preserve"><value>Ідентифікатор сесії</value></data>
   <data name="LastRenewedAt" xml:space="preserve"><value>Останнє продовження</value></data>
   <data name="ExpiresAt" xml:space="preserve"><value>Дійсна до</value></data>
   <data name="IpAddress" xml:space="preserve"><value>IP-адреса</value></data>

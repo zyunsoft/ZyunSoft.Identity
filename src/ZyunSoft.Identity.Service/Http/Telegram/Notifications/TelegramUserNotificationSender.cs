@@ -16,7 +16,8 @@ namespace ZyunSoft.Identity.Service.Http.Telegram.Notifications;
 /// <summary>Надсилає користувацькі security-сповіщення через Telegram.</summary>
 internal sealed class TelegramUserNotificationSender(
 	TelegramBotClient telegramBotClient,
-	JsonSerializerOptions jsonSerializerOptions) : UserNotificationSender
+	JsonSerializerOptions jsonSerializerOptions,
+	ILogger<TelegramUserNotificationSender> logger) : UserNotificationSender
 {
 	public override UserNotificationChannel Channel => UserNotificationChannel.Telegram;
 
@@ -44,20 +45,27 @@ internal sealed class TelegramUserNotificationSender(
 					() => telegramBotClient.SendSessionCreatedNotificationAsync(
 						sessionCreatedChatId.Value,
 						payload,
-						cancellationToken),
-					cancellationToken);
+						cancellationToken));
 				return;
 			case UserNotificationType.ProviderLinked:
 			case UserNotificationType.ProviderUnlinked:
 				ProviderChangedNotificationPayload providerChangedPayload =
 					JsonSerializer.Deserialize<ProviderChangedNotificationPayload>(delivery.Payload, jsonSerializerOptions)
 					?? throw new JsonException("Payload сповіщення про спосіб входу порожній.");
+				var providerChangedChatId = providerChangedPayload.Type == UserNotificationType.ProviderUnlinked
+					&& providerChangedPayload.Provider == Provider.Telegram
+					&& providerChangedPayload.ProviderId is not null
+					? TelegramChatId.FromProviderId(providerChangedPayload.ProviderId).Value
+					: GetTelegramChatId(user);
+				if (providerChangedChatId is null)
+				{
+					return;
+				}
 				await TrySendAsync(
 					() => telegramBotClient.SendProviderChangedNotificationAsync(
-						providerChangedPayload.TelegramChatId,
+						providerChangedChatId.Value,
 						providerChangedPayload,
-						cancellationToken),
-					cancellationToken);
+						cancellationToken));
 				return;
 			case UserNotificationType.AuthorizationRequestReceived:
 				AuthorizationRequestReceivedNotificationPayload authorizationRequestPayload = JsonSerializer.Deserialize<AuthorizationRequestReceivedNotificationPayload>(
@@ -71,11 +79,13 @@ internal sealed class TelegramUserNotificationSender(
 				}
 
 				await TrySendAsync(
-					() => telegramBotClient.SendAuthorizationRequestNotificationAsync(
-						authorizationRequestChatId.Value,
-						authorizationRequestPayload,
-						cancellationToken),
-					cancellationToken);
+					async () =>
+					{
+						await telegramBotClient.SendAuthorizationRequestNotificationAsync(
+							authorizationRequestChatId.Value,
+							authorizationRequestPayload,
+							cancellationToken);
+					});
 				return;
 			default:
 				throw new InvalidOperationException($"Тип сповіщення {delivery.Type} не підтримується Telegram.");
@@ -100,7 +110,7 @@ internal sealed class TelegramUserNotificationSender(
 		}
 	}
 
-	private static async Task TrySendAsync(Func<Task> sendAsync, CancellationToken cancellationToken)
+	private async Task TrySendAsync(Func<Task> sendAsync)
 	{
 		ArgumentNullException.ThrowIfNull(sendAsync);
 		try
@@ -112,7 +122,7 @@ internal sealed class TelegramUserNotificationSender(
 			or HttpStatusCode.Forbidden
 			or HttpStatusCode.NotFound)
 		{
-			_ = cancellationToken;
+			logger.LogWarning(exception, "Telegram не прийняв security-сповіщення (HTTP {StatusCode}).", exception.StatusCode);
 		}
 	}
 }

@@ -4,7 +4,6 @@ using ZyunSoft.Identity.Service.Features.User;
 using ZyunSoft.Identity.Service.Features.User.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount;
 using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Telegram;
-using ZyunSoft.Identity.Service.Features.User.ExternalAccount.Telegram.Exceptions;
 using ZyunSoft.Identity.Service.Features.User.Notifications;
 using ZyunSoft.Identity.Service.Platform.Database.PostgreSql;
 using ZyunSoft.Identity.Service.SharedKernel.Enums;
@@ -86,7 +85,6 @@ public sealed class UserProviderManagementWorkflow(
 				return 0;
 			}
 
-			var previousTelegramChatId = GetTelegramChatId(user);
 			if (!user.ChangeProviderId(provider, normalizedProviderId, normalizedNewProviderId))
 			{
 				throw new UserProviderNotLinkedException();
@@ -104,7 +102,7 @@ public sealed class UserProviderManagementWorkflow(
 				user,
 				provider,
 				UserNotificationType.ProviderUnlinked,
-				previousTelegramChatId,
+				normalizedProviderId,
 				transactionCancellationToken);
 			await enqueueProviderChangedNotificationWorkflow.ExecuteAsync(
 				user,
@@ -138,7 +136,6 @@ public sealed class UserProviderManagementWorkflow(
 		return await postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
 		{
 			User user = await userRepository.GetByIdAsync(userId, transactionCancellationToken);
-			var telegramChatId = GetTelegramChatId(user);
 			if (!user.UnlinkProvider(provider, normalizedProviderId))
 			{
 				throw new UserProviderNotLinkedException();
@@ -163,15 +160,21 @@ public sealed class UserProviderManagementWorkflow(
 				user,
 				provider,
 				UserNotificationType.ProviderUnlinked,
-				telegramChatId,
+				normalizedProviderId,
 				transactionCancellationToken);
-			if (provider == Provider.Telegram)
+			UserNotificationChannel? removedChannel = provider switch
+			{
+				Provider.Telegram => UserNotificationChannel.Telegram,
+				Provider.Discord => UserNotificationChannel.Discord,
+				_ => null
+			};
+			if (removedChannel is { } channel)
 			{
 				IReadOnlyCollection<UserNotificationSubscription> subscriptions =
 					await notificationSubscriptionRepository.FindByUserIdAsync(userId, transactionCancellationToken);
 				await notificationSubscriptionRepository.ReplaceAsync(
 					userId,
-					[.. subscriptions.Where(subscription => subscription.Channel != UserNotificationChannel.Telegram)],
+					[.. subscriptions.Where(subscription => subscription.Channel != channel)],
 					transactionCancellationToken);
 			}
 
@@ -184,21 +187,4 @@ public sealed class UserProviderManagementWorkflow(
 		}, cancellationToken);
 	}
 
-	private static long? GetTelegramChatId(User user)
-	{
-		UserExternalAccount? account = user.Data.FindExternalAccount(Provider.Telegram);
-		if (account is null)
-		{
-			return null;
-		}
-
-		try
-		{
-			return TelegramChatId.FromProviderId(account.ProviderIdentity.ProviderId).Value;
-		}
-		catch (TelegramChatIdInvalidException)
-		{
-			return null;
-		}
-	}
 }

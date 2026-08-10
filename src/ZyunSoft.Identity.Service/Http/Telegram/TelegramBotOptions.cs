@@ -4,7 +4,7 @@ using System.Text;
 namespace ZyunSoft.Identity.Service.Http.Telegram;
 
 /// <summary>
-/// Налаштування Telegram-бота та Mini App.
+/// Налаштування Telegram-бота.
 /// </summary>
 public sealed class TelegramBotOptions
 {
@@ -20,9 +20,6 @@ public sealed class TelegramBotOptions
 	/// <summary>Явна адреса Telegram webhook, якщо вона відрізняється від стандартної.</summary>
 	public string? WebhookUrl { get; set; }
 
-	/// <summary>Явна адреса Telegram Mini App, якщо вона відрізняється від стандартної.</summary>
-	public string? WebAppUrl { get; set; }
-
 	/// <summary>Секрет, яким Telegram підписує webhook-запити.</summary>
 	public string? WebhookSecret { get; set; }
 
@@ -36,12 +33,19 @@ public sealed class TelegramBotOptions
 		return GetUri(WebhookUrl, "/api/telegram/webhook");
 	}
 
-	/// <summary>Повертає адресу Mini App для конкретного адресного запиту.</summary>
-	public Uri GetAuthorizationRequestWebAppUri(Guid flowId)
+	/// <summary>Повертає адресу браузерного продовження auth flow.</summary>
+	public Uri GetAuthFlowUri(Guid flowId, string flowSecret)
 	{
-		Uri uri = GetUri(WebAppUrl, "/api/telegram/webapp/authorization-request");
-		var separator = string.IsNullOrEmpty(uri.Query) ? "?" : "&";
-		return new Uri($"{uri.AbsoluteUri}{separator}flowId={flowId:D}", UriKind.Absolute);
+		ArgumentException.ThrowIfNullOrWhiteSpace(flowSecret);
+		Uri baseUri = GetUri(null, $"/auth/{flowId:D}");
+		return new Uri($"{baseUri.AbsoluteUri}?flowSecret={Uri.EscapeDataString(flowSecret)}", UriKind.Absolute);
+	}
+
+	/// <summary>Повертає адресу Web App для введення коду TOTP.</summary>
+	public Uri GetTotpWebAppUri(Guid flowId)
+	{
+		Uri baseUri = GetUri(null, "/telegram/auth/totp");
+		return new Uri($"{baseUri.AbsoluteUri}?flowId={flowId:D}", UriKind.Absolute);
 	}
 
 	/// <summary>Повертає публічну адресу діалогу з ботом, якщо задано його ім'я.</summary>

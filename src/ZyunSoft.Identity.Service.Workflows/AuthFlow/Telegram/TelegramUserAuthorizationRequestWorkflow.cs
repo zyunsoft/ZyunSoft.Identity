@@ -19,7 +19,7 @@ using AuthFlowAggregate = ZyunSoft.Identity.Service.Features.AuthFlow.AuthFlow;
 
 namespace ZyunSoft.Identity.Service.Workflows.AuthFlow.Telegram;
 
-/// <summary>Переглядає та підтверджує адресний запит на авторизацію через Telegram Mini App.</summary>
+/// <summary>Переглядає та підтверджує адресний запит на авторизацію через Telegram-бота.</summary>
 public sealed class TelegramUserAuthorizationRequestWorkflow(
 	AuthFlowRepository authFlowRepository,
 	AuthFlowDeliveryRepository authFlowDeliveryRepository,
@@ -35,7 +35,7 @@ public sealed class TelegramUserAuthorizationRequestWorkflow(
 		CancellationToken cancellationToken = default)
 	{
 		AuthFlowAggregate flow = await authFlowRepository.GetByIdAsync(flowId, cancellationToken);
-		User user = await GetUserAsync(telegramUserId, cancellationToken);
+		User user = await GetUserAsync(AuthenticationProvider.Telegram, telegramUserId, cancellationToken);
 		var requiresBrowserCompletion = flow.Step is AddProviderStep addProviderStep
 			&& addProviderStep.Data.UserId == user.Id;
 		if (!requiresBrowserCompletion)
@@ -62,17 +62,42 @@ public sealed class TelegramUserAuthorizationRequestWorkflow(
 		string? totpCode,
 		CancellationToken cancellationToken = default)
 	{
+		return ConfirmForProviderAsync(flowId, AuthenticationProvider.Telegram, telegramUserId, totpCode, cancellationToken);
+	}
+
+	/// <summary>Перевіряє TOTP для другого підтвердження, не змінюючи стан auth flow.</summary>
+	public async Task ValidateTotpAsync(
+		AuthFlowId flowId,
+		AuthenticationProvider provider,
+		string providerId,
+		string code,
+		CancellationToken cancellationToken = default)
+	{
+		AuthFlowAggregate flow = await authFlowRepository.GetByIdAsync(flowId, cancellationToken);
+		User user = await GetUserAsync(provider, providerId, cancellationToken);
+		EnsureTargetUser(flow, user.Id);
+		await userTotpAuthentication.VerifyForAuthenticationAsync(user.Id, code, cancellationToken);
+	}
+
+	/// <summary>Підтверджує адресний запит через вказаний прив'язаний провайдер.</summary>
+	public Task<TelegramUserAuthorizationRequestResult> ConfirmForProviderAsync(
+		AuthFlowId flowId,
+		AuthenticationProvider provider,
+		string providerId,
+		string? totpCode,
+		CancellationToken cancellationToken = default)
+	{
 		return postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
 		{
 			AuthFlowAggregate flow = await authFlowRepository.FindByIdForUpdateAsync(flowId, transactionCancellationToken)
 				?? throw new AuthFlowNotFoundException();
-			User user = await GetUserAsync(telegramUserId, transactionCancellationToken);
+			User user = await GetUserAsync(provider, providerId, transactionCancellationToken);
 			EnsureTargetUser(flow, user.Id);
 			await userTotpAuthentication.VerifyForAuthenticationAsync(user.Id, totpCode, transactionCancellationToken);
 			Project project = await projectRepository.GetByIdAsync(flow.ProjectId, transactionCancellationToken);
 			var canConfirmInBackground = project.Data.AuthCompletion.SupportsBackgroundDelivery;
 			AuthenticationProvider[] missingProviders = GetMissingProviders(project, user);
-			flow.ApproveUserAuthorization(new ProviderIdentity(AuthenticationProvider.Telegram, telegramUserId));
+			flow.ApproveUserAuthorization(new ProviderIdentity(provider, providerId));
 			if (missingProviders.Length > 0)
 			{
 				flow.StartAddProvider(user.Id);
@@ -100,11 +125,21 @@ public sealed class TelegramUserAuthorizationRequestWorkflow(
 	/// <summary>Відхиляє адресний запит користувачем, прив'язаним до Telegram.</summary>
 	public Task RejectAsync(AuthFlowId flowId, string telegramUserId, CancellationToken cancellationToken = default)
 	{
+		return RejectForProviderAsync(flowId, AuthenticationProvider.Telegram, telegramUserId, cancellationToken);
+	}
+
+	/// <summary>Відхиляє адресний запит через вказаний прив'язаний провайдер.</summary>
+	public Task RejectForProviderAsync(
+		AuthFlowId flowId,
+		AuthenticationProvider provider,
+		string providerId,
+		CancellationToken cancellationToken = default)
+	{
 		return postgreSqlTransaction.ExecuteAsync(async transactionCancellationToken =>
 		{
 			AuthFlowAggregate flow = await authFlowRepository.FindByIdForUpdateAsync(flowId, transactionCancellationToken)
 				?? throw new AuthFlowNotFoundException();
-			User user = await GetUserAsync(telegramUserId, transactionCancellationToken);
+			User user = await GetUserAsync(provider, providerId, transactionCancellationToken);
 			EnsureTargetUser(flow, user.Id);
 			if (!flow.IsIntegrationTest)
 			{
@@ -132,10 +167,10 @@ public sealed class TelegramUserAuthorizationRequestWorkflow(
 		return flow.Step as TStep ?? throw new AuthFlowInvalidTransitionException();
 	}
 
-	private async Task<User> GetUserAsync(string telegramUserId, CancellationToken cancellationToken)
+	private async Task<User> GetUserAsync(AuthenticationProvider provider, string providerId, CancellationToken cancellationToken)
 	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(telegramUserId);
-		return await userRepository.FindByProviderAsync(AuthenticationProvider.Telegram, telegramUserId, cancellationToken)
+		ArgumentException.ThrowIfNullOrWhiteSpace(providerId);
+		return await userRepository.FindByProviderAsync(provider, providerId, cancellationToken)
 			?? throw new UserProviderNotLinkedException();
 	}
 
@@ -147,7 +182,7 @@ public sealed class TelegramUserAuthorizationRequestWorkflow(
 
 }
 
-/// <summary>Дані адресного запиту в Telegram Mini App.</summary>
+/// <summary>Дані адресного запиту в Telegram.</summary>
 public sealed record TelegramUserAuthorizationRequestPreview(
 	string ProjectName,
 	string? ProjectDescription,
@@ -156,7 +191,7 @@ public sealed record TelegramUserAuthorizationRequestPreview(
 	bool RequiresBrowserCompletion,
 	string FlowSecret);
 
-/// <summary>Результат підтвердження адресного запиту в Telegram Mini App.</summary>
+/// <summary>Результат підтвердження адресного запиту в Telegram.</summary>
 public sealed record TelegramUserAuthorizationRequestResult(
 	AuthFlowAggregate Flow,
 	bool IsConfirmed,
