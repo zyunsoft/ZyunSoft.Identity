@@ -238,7 +238,7 @@ public sealed class TelegramBotClient(
 		string fallbackStatus,
 		CancellationToken cancellationToken)
 	{
-		var body = new Dictionary<string, object?>
+		Dictionary<string, object?> body = new Dictionary<string, object?>
 		{
 			["chat_id"] = chatId,
 			["message_id"] = messageId,

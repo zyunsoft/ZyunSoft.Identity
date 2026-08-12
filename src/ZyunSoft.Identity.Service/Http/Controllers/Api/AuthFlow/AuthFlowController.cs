@@ -49,17 +49,10 @@ public sealed class AuthFlowController(
 			new IpAddress(address),
 			request.State,
 			cancellationToken: cancellationToken);
-		var authorizationUrl = Url.Page(
-			"/Auth/Flow/Index",
-			pageHandler: null,
-			values: new { flowId = flow.Id.Value, flowSecret = flow.Secret.Value },
-			protocol: Request.Scheme,
-			host: Request.Host.Value,
-			fragment: null);
 		return Ok(new AuthFlowStartDto(
 			flow.Id.Value,
 			flow.Secret.Value,
-			authorizationUrl ?? throw new InvalidOperationException("Auth flow URL cannot be generated."),
+			CreateAuthorizationUrl(flow),
 			flow.State));
 	}
 
@@ -94,7 +87,11 @@ public sealed class AuthFlowController(
 				await userAuthorizationRequestWebSocketNotifier.NotifyCreatedAsync(userId, cancellationToken);
 			}
 
-			return Ok(new AuthFlowStartDto(result.Flow.Id.Value, result.Flow.Secret.Value, State: result.Flow.State));
+			return Ok(new AuthFlowStartDto(
+				result.Flow.Id.Value,
+				result.Flow.Secret.Value,
+				CreateAuthorizationUrl(result.Flow),
+				result.Flow.State));
 		}
 		catch (UserNotFoundException)
 		{
@@ -108,5 +105,17 @@ public sealed class AuthFlowController(
 		{
 			return BadRequest(new IdentityApiErrorDto(IdentityApiErrorCodes.UserAuthorizationRequestInvalid));
 		}
+	}
+
+	private string CreateAuthorizationUrl(Features.AuthFlow.AuthFlow flow)
+	{
+		return Url.Page(
+			"/Auth/Flow/Index",
+			pageHandler: null,
+			values: new { flowId = flow.Id.Value, flowSecret = flow.Secret.Value },
+			protocol: Request.Scheme,
+			host: Request.Host.Value,
+			fragment: null)
+			?? throw new InvalidOperationException("Auth flow URL cannot be generated.");
 	}
 }

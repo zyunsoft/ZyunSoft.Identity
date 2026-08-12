@@ -166,6 +166,8 @@ public sealed class UserProviderManagementWorkflow(
 			{
 				Provider.Telegram => UserNotificationChannel.Telegram,
 				Provider.Discord => UserNotificationChannel.Discord,
+				Provider.None => null,
+				Provider.Google => null,
 				_ => null
 			};
 			if (removedChannel is { } channel)

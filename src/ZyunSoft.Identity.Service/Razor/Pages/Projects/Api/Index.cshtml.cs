@@ -201,7 +201,7 @@ public sealed class IndexModel(
 							clientIpAddressService.GetCurrentIpAddress().ToString(),
 							AuthFlow.CreateIntegrationTestState(),
 							cancellationToken);
-						return Redirect(client.CreateAuthFlowUri(flow).AbsoluteUri);
+						return Redirect(flow.AuthorizationUrl);
 					}
 				case CreateSessionAction:
 					{

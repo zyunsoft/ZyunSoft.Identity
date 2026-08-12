@@ -372,19 +372,6 @@ public sealed class IdentityClient(HttpClient httpClient, Guid projectExternalId
 		return result.ExistingSessionIds.ToHashSet();
 	}
 
-	/// <summary>Формує URL першого відкриття flow у браузері.</summary>
-	public Uri CreateAuthFlowUri(AuthFlowStartDto flow)
-	{
-		ArgumentNullException.ThrowIfNull(flow);
-		if (Uri.TryCreate(flow.AuthorizationUrl, UriKind.Absolute, out Uri? authorizationUrl))
-		{
-			return authorizationUrl;
-		}
-
-		return new Uri(httpClient.BaseAddress ?? throw new InvalidOperationException("Identity base address is not configured."),
-			$"auth/{flow.FlowId:D}?flowSecret={Uri.EscapeDataString(flow.Secret)}");
-	}
-
 	private HttpRequestMessage CreateRequest(HttpMethod method, string requestUri)
 	{
 		if (string.IsNullOrWhiteSpace(projectSecret))

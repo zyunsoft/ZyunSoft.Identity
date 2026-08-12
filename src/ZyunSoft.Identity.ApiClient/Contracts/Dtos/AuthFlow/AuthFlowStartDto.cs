@@ -5,4 +5,4 @@ namespace ZyunSoft.Identity.ApiClient.Contracts.Dtos.AuthFlow;
 /// <param name="Secret">Одноразовий секрет для прив'язки flow до браузера.</param>
 /// <param name="AuthorizationUrl">Абсолютна адреса для відкриття flow у браузері.</param>
 /// <param name="State">Стан, який цільовий проєкт передав для callback.</param>
-public sealed record AuthFlowStartDto(Guid FlowId, string Secret, string? AuthorizationUrl = null, string? State = null);
+public sealed record AuthFlowStartDto(Guid FlowId, string Secret, string AuthorizationUrl, string? State = null);
