@@ -12,8 +12,8 @@ using ProjectAggregate = ZyunSoft.Identity.Service.Features.Project.Project;
 
 namespace ZyunSoft.Identity.Service.Background.ProjectDelivery;
 
-/// <summary>Доставляє інтеграційні події проєкту через RabbitMQ.</summary>
-internal sealed class RabbitProjectDeliveryDispatcher(
+/// <summary>Доставляє інтеграційні події проєкту через налаштований канал.</summary>
+internal sealed class ConfiguredProjectDeliveryDispatcher(
 	IHttpClientFactory httpClientFactory,
 	IConnection rabbitMqConnection,
 	JsonSerializerOptions jsonSerializerOptions) : ProjectDeliveryDispatcher
@@ -106,6 +106,26 @@ internal sealed class RabbitProjectDeliveryDispatcher(
 		_ = request.Headers.TryAddWithoutValidation(ProjectDeliveryHeaderNames.Attempt, attempt.ToString(CultureInfo.InvariantCulture));
 
 		using HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
-		_ = response.EnsureSuccessStatusCode();
+		if (response.IsSuccessStatusCode)
+		{
+			return;
+		}
+
+		var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+		var payload = JsonSerializer.Serialize(message, jsonSerializerOptions);
+		throw new ProjectDeliveryCallbackException(
+			callbackUrl,
+			eventType,
+			deliveryId,
+			attempt,
+			response.StatusCode,
+			Truncate(payload),
+			Truncate(responseBody));
+	}
+
+	private static string Truncate(string value)
+	{
+		const int maxLength = 1800;
+		return value.Length <= maxLength ? value : $"{value[..maxLength]}…";
 	}
 }

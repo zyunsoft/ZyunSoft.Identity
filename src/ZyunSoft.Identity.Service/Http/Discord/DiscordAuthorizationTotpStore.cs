@@ -29,7 +29,7 @@ public sealed class DiscordAuthorizationTotpStore
 	/// <summary>Видаляє тимчасовий код.</summary>
 	public void Remove(string userId, Guid flowId)
 	{
-		values.TryRemove((userId, flowId), out _);
+		_ = values.TryRemove((userId, flowId), out _);
 	}
 
 	private sealed record Pending(string Code, DateTimeOffset ExpiresAt);

@@ -80,7 +80,7 @@ public sealed class TelegramAuthorizationReplyStore
 	/// <summary>Видаляє очікування після успішної обробки коду.</summary>
 	public void Remove(long chatId, Guid flowId)
 	{
-		pending.TryRemove((chatId, flowId), out _);
+		_ = pending.TryRemove((chatId, flowId), out _);
 	}
 }
 
